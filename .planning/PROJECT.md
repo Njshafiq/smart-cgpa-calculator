@@ -61,9 +61,12 @@ Accurate, trustworthy SGPA/CGPA calculation using verified Anna University regul
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| v1 scope: all departments, all Anna University regulations | User wants broad coverage from the start | — Pending |
-| Marksheet import: auto OCR + manual review | Balances automation with accuracy; user corrects uncertain extraction | — Pending |
-| Tech stack: React/TS + Spring Boot monolith + PostgreSQL | User's proposed stack; supports full learning journey | — Pending |
+| v1 scope: all departments, all Anna University regulations | User wants broad coverage from the start | — Pending (strategic; coverage must be validated per regulation before claiming support) |
+| Marksheet import: automatic extraction + review/correction | Minimizes manual input; user confirms uncertain extraction before saving | Confirmed — Phase 1 (D-16 to D-33) |
+| Tech stack: React/TS + Spring Boot monolith + PostgreSQL | User's proposed stack; supports full learning journey | Confirmed — Phase 1 |
+| Guest vs registered data handling | Guest = localStorage; registered = PostgreSQL; auto-migrate on signup | Confirmed — Phase 1 (D-01 to D-04) |
+| Calculation location | Frontend for guests (immediate); frontend+backend for registered (backend authoritative) | Confirmed — Phase 1 (D-08 to D-15) |
+| Subject name visibility | Subject code always shown with full subject name | Confirmed — Mandatory global (D-21 to D-23) |
 
 ## Evolution
 
