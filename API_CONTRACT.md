@@ -1,0 +1,83 @@
+# API Contract
+
+## Marksheet Extraction Endpoints
+
+### 1. Upload Marksheet (Authenticated)
+`POST /api/marksheet/upload`
+- **Request**: `multipart/form-data` with `file: MultipartFile`
+- **Response**: `200 OK` `ExtractionResultDto`
+  ```json
+  {
+    "uploadId": "uuid",
+    "registerNumber": "string",
+    "studentName": "string",
+    "semesterNumber": 1,
+    "regulationYear": "2021",
+    "overallConfidence": 1.00,
+    "needsManualReview": false,
+    "subjects": [
+      {
+        "subjectCode": "CCS341",
+        "subjectName": "Data Warehousing",
+        "credits": 3.0,
+        "grade": "B+",
+        "confidence": 1.00,
+        "needsConfirmation": false,
+        "confirmationReason": "",
+        "isBacklog": false,
+        "sourceFileName": "marksheet.pdf",
+        "pageNumber": 1
+      }
+    ],
+    "rawText": "..."
+  }
+  ```
+
+### 2. Parse Marksheet (Guest Mode)
+`POST /api/marksheet/parse-guest`
+- **Request**: `multipart/form-data` with `file: MultipartFile`
+- **Response**: `200 OK` `ExtractionResultDto` (ephemeral processing, no DB storage required).
+
+## GPA Calculation Endpoints
+
+### 1. Calculate SGPA
+`POST /api/calculator/sgpa`
+- **Request**:
+  ```json
+  {
+    "regulation": "2021",
+    "subjects": [
+      {
+        "subjectCode": "CCS341",
+        "subjectName": "Data Warehousing",
+        "credits": 3.0,
+        "grade": "B+",
+        "isAuditCourse": false
+      }
+    ]
+  }
+  ```
+- **Validation**: Rejects calculation with `400 Bad Request` if any credit is `null` or $\le 0$.
+- **Response**: `200 OK` `CalculationResultDto` (`sgpa`, `totalCreditsEarned`, `totalCreditsRegistered`).
+
+### 2. Calculate CGPA
+`POST /api/calculator/cgpa`
+- **Request**:
+  ```json
+  {
+    "regulation": "2021",
+    "semesters": [
+      [
+        {
+          "subjectCode": "CCS341",
+          "subjectName": "Data Warehousing",
+          "credits": 3.0,
+          "grade": "B+",
+          "isAuditCourse": false
+        }
+      ]
+    ]
+  }
+  ```
+- **Validation**: Rejects calculation with `400 Bad Request` if any subject credits are unconfirmed/null.
+- **Response**: `200 OK` `CalculationResultDto` (`cgpa`, `totalCreditsEarned`, `totalCreditsRegistered`).
