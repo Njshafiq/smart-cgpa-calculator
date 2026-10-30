@@ -200,7 +200,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
                 if (isValidSubjectCode(normalizedCode) && isValidGrade(normalizedGrade) && !seenCodes.contains(normalizedCode)) {
                     seenCodes.add(normalizedCode);
-                    BigDecimal credits = BigDecimal.valueOf(3.0);
+                    BigDecimal credits = null;
                     String finalName = rawName;
 
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
@@ -216,8 +216,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             credits,
                             normalizedGrade,
                             eval.score(),
-                            eval.needsConfirmation(),
-                            eval.reason(),
+                            credits == null || eval.needsConfirmation(),
+                            credits == null ? "Credits not found in curriculum; student verification required" : eval.reason(),
                             normalizedGrade.equals("RA") || normalizedGrade.equals("U")
                     ));
                     continue;
@@ -266,7 +266,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 if (isValidSubjectCode(code) && isValidGrade(grade) && !seenCodes.contains(code)) {
                     seenCodes.add(code);
                     String name = "Subject " + code;
-                    BigDecimal credits = BigDecimal.valueOf(3.0);
+                    BigDecimal credits = null;
 
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
                     if (lookup.isPresent()) {
@@ -281,8 +281,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             credits,
                             grade,
                             eval.score(),
-                            eval.needsConfirmation(),
-                            eval.reason(),
+                            credits == null || eval.needsConfirmation(),
+                            credits == null ? "Credits not found in curriculum; student verification required" : eval.reason(),
                             grade.equals("RA") || grade.equals("U")
                     ));
                 }
