@@ -1,0 +1,14 @@
+target/
+**/target/
+node_modules/
+**/node_modules/
+.env
+uploads/
+test-samples/
+*.png
+*.jpg
+*.jpeg
+*.pdf
+.idea/
+.vscode/
+*.log
