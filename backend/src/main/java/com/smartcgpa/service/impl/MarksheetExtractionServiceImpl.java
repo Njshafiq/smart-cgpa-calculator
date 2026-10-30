@@ -313,8 +313,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private String performOcrOnFile(File file) {
         try {
-            ITesseract tesseract = createTesseractInstance();
-            return tesseract.doOCR(file);
+            BufferedImage orig = javax.imageio.ImageIO.read(file);
+            if (orig == null) {
+                ITesseract tesseract = createTesseractInstance();
+                return tesseract.doOCR(file);
+            }
+            return performNormalizedOcr(orig);
         } catch (Throwable t) {
             log.warn("Tesseract OCR direct failed: {}", t.getMessage());
             return "";
@@ -325,17 +329,42 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         StringBuilder sb = new StringBuilder();
         try {
             PDFRenderer renderer = new PDFRenderer(document);
-            ITesseract tesseract = createTesseractInstance();
             int pages = Math.min(document.getNumberOfPages(), 3); // Read up to first 3 pages
             for (int i = 0; i < pages; i++) {
                 BufferedImage image = renderer.renderImageWithDPI(i, 300);
-                String pageText = tesseract.doOCR(image);
+                String pageText = performNormalizedOcr(image);
                 sb.append(pageText).append("\n");
             }
         } catch (Throwable t) {
             log.warn("PDF rasterization OCR failed: {}", t.getMessage());
         }
         return sb.toString();
+    }
+
+    private String performNormalizedOcr(BufferedImage srcImage) {
+        ITesseract tesseract = createTesseractInstance();
+        try {
+            BufferedImage norm0 = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(srcImage);
+            String text0 = tesseract.doOCR(norm0);
+
+            // Check if rotation needed: if text is empty or very short, try 180 degrees
+            if (text0 == null || text0.trim().length() < 30) {
+                BufferedImage rot180 = com.smartcgpa.service.ocr.ImageNormalizationUtil.rotate(srcImage, 180);
+                BufferedImage norm180 = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(rot180);
+                String text180 = tesseract.doOCR(norm180);
+                if (text180 != null && text180.trim().length() > (text0 == null ? 0 : text0.trim().length())) {
+                    return text180;
+                }
+            }
+            return text0 != null ? text0 : "";
+        } catch (Throwable t) {
+            log.warn("Normalized OCR execution encountered warning: {}", t.getMessage());
+            try {
+                return tesseract.doOCR(srcImage);
+            } catch (Throwable fallbackErr) {
+                return "";
+            }
+        }
     }
 
     public MarksheetExtractionServiceImpl(
