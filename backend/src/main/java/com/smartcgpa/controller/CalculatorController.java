@@ -25,8 +25,8 @@ public class CalculatorController {
     public ResponseEntity<CalculationResultDto> calculateSgpa(@RequestBody SgpaRequest request) {
         if (request.subjects() != null) {
             for (SubjectCalculationItem item : request.subjects()) {
-                if (item.credits() == null || item.credits().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                    throw new IllegalArgumentException("Cannot calculate SGPA: subject '" + item.subjectCode() + "' has missing or unconfirmed credits. Please review and provide credits.");
+                if (item.credits() == null || item.credits().compareTo(java.math.BigDecimal.ZERO) < 0) {
+                    throw new IllegalArgumentException("Cannot calculate SGPA: subject '" + item.subjectCode() + "' has missing or invalid credits. Please review and provide credits.");
                 }
             }
         }
@@ -43,8 +43,8 @@ public class CalculatorController {
             for (List<SubjectCalculationItem> sem : request.semesters()) {
                 if (sem != null) {
                     for (SubjectCalculationItem item : sem) {
-                        if (item.credits() == null || item.credits().compareTo(java.math.BigDecimal.ZERO) <= 0) {
-                            throw new IllegalArgumentException("Cannot calculate CGPA: subject '" + item.subjectCode() + "' has missing or unconfirmed credits. Please review and provide credits.");
+                        if (item.credits() == null || item.credits().compareTo(java.math.BigDecimal.ZERO) < 0) {
+                            throw new IllegalArgumentException("Cannot calculate CGPA: subject '" + item.subjectCode() + "' has missing or invalid credits. Please review and provide credits.");
                         }
                     }
                 }
