@@ -12,6 +12,7 @@ import com.smartcgpa.service.ConfidenceEvaluator;
 import com.smartcgpa.service.CurriculumLookupService;
 import com.smartcgpa.service.FileStorageService;
 import com.smartcgpa.service.MarksheetExtractionService;
+import com.smartcgpa.service.extractor.GenericLayoutAgnosticExtractor;
 import net.sourceforge.tess4j.ITesseract;
 import net.sourceforge.tess4j.Tesseract;
 import org.apache.pdfbox.Loader;
@@ -291,6 +292,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     ));
                 }
             }
+        }
+
+        // Fallback Router: If standard Anna University patterns yield no usable rows,
+        // invoke the generic layout-agnostic parser to reconstruct rows from rawText
+        if (extractedSubjects.isEmpty()) {
+            GenericLayoutAgnosticExtractor genericExtractor = new GenericLayoutAgnosticExtractor(curriculumLookupService, confidenceEvaluator, fileStorageService);
+            ExtractionResultDto fallbackResult = genericExtractor.parseRawText(rawText, null);
+            extractedSubjects.addAll(fallbackResult.subjects());
         }
 
         BigDecimal overallConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
