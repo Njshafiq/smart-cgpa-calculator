@@ -57,7 +57,7 @@
     ]
   }
   ```
-- **Validation**: Rejects calculation with `400 Bad Request` if any credit is `null` or $\le 0$.
+- **Validation**: Rejects calculation with `400 Bad Request` if any credit is `null` or negative (`< 0`). Non-credit mandatory courses with `0` credits are explicitly permitted.
 - **Response**: `200 OK` `CalculationResultDto` (`sgpa`, `totalCreditsEarned`, `totalCreditsRegistered`).
 
 ### 2. Calculate CGPA
@@ -81,3 +81,4 @@
   ```
 - **Validation**: Rejects calculation with `400 Bad Request` if any subject credits are unconfirmed/null.
 - **Response**: `200 OK` `CalculationResultDto` (`cgpa`, `totalCreditsEarned`, `totalCreditsRegistered`).
+
