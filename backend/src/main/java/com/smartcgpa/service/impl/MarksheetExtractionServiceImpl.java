@@ -41,6 +41,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     private final MarksheetUploadRepository uploadRepository;
     private final MarksheetFieldExtractionRepository fieldRepository;
     private final UserRepository userRepository;
+    private final String tesseractDataPath;
 
     // Pattern 1: Classical 4-token with explicit credits, e.g. "CS3351 Digital Principles 4.0 A+"
     private static final Pattern SUBJECT_LINE_PATTERN = Pattern.compile(
@@ -65,13 +66,15 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     private static final Pattern STUDENT_NAME_PATTERN = Pattern.compile("(?i)Name\\s*[:\\.]?\\s*([A-Za-z\\s\\.]+?)(?:\\r?\\n|Program|Batch|Register|$)");
     private static final Pattern SEMESTER_PATTERN = Pattern.compile("(?i)Semester\\s*[:\\-]?\\s*([1-8])");
 
+    @org.springframework.beans.factory.annotation.Autowired
     public MarksheetExtractionServiceImpl(
             FileStorageService fileStorageService,
             CurriculumLookupService curriculumLookupService,
             ConfidenceEvaluator confidenceEvaluator,
             MarksheetUploadRepository uploadRepository,
             MarksheetFieldExtractionRepository fieldRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            @org.springframework.beans.factory.annotation.Value("${app.tesseract.datapath:C:/Program Files/Tesseract-OCR/tessdata}") String tesseractDataPath
     ) {
         this.fileStorageService = fileStorageService;
         this.curriculumLookupService = curriculumLookupService;
@@ -79,6 +82,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         this.uploadRepository = uploadRepository;
         this.fieldRepository = fieldRepository;
         this.userRepository = userRepository;
+        this.tesseractDataPath = tesseractDataPath;
     }
 
     @Override
@@ -334,11 +338,26 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return sb.toString();
     }
 
+    public MarksheetExtractionServiceImpl(
+            FileStorageService fileStorageService,
+            CurriculumLookupService curriculumLookupService,
+            ConfidenceEvaluator confidenceEvaluator,
+            MarksheetUploadRepository uploadRepository,
+            MarksheetFieldExtractionRepository fieldRepository,
+            UserRepository userRepository
+    ) {
+        this(fileStorageService, curriculumLookupService, confidenceEvaluator, uploadRepository, fieldRepository, userRepository, "C:/Program Files/Tesseract-OCR/tessdata");
+    }
+
     private ITesseract createTesseractInstance() {
         ITesseract tesseract = new Tesseract();
-        File defaultPath = new File("C:/Program Files/Tesseract-OCR/tessdata");
-        if (defaultPath.exists()) {
-            tesseract.setDatapath(defaultPath.getAbsolutePath());
+        String path = (tesseractDataPath != null && !tesseractDataPath.isBlank()) ? tesseractDataPath : System.getenv("TESSDATA_PREFIX");
+        if (path == null || path.isBlank()) {
+            path = "C:/Program Files/Tesseract-OCR/tessdata";
+        }
+        File dataDir = new File(path);
+        if (dataDir.exists()) {
+            tesseract.setDatapath(dataDir.getAbsolutePath());
         }
         return tesseract;
     }
