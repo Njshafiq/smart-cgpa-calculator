@@ -13,9 +13,38 @@ public record ExtractedSubjectDto(
         String confirmationReason,
         boolean isBacklog,
         String sourceFileName,
-        Integer pageNumber
+        Integer pageNumber,
+        CreditSource creditSource
 ) {
-    // Backward-compatible constructor
+    // Backward-compatible 10-arg constructor
+    public ExtractedSubjectDto(
+            String subjectCode,
+            String subjectName,
+            BigDecimal credits,
+            String grade,
+            BigDecimal confidence,
+            boolean needsConfirmation,
+            String confirmationReason,
+            boolean isBacklog,
+            String sourceFileName,
+            Integer pageNumber
+    ) {
+        this(
+                subjectCode,
+                subjectName,
+                credits,
+                grade,
+                confidence,
+                needsConfirmation,
+                confirmationReason,
+                isBacklog,
+                sourceFileName,
+                pageNumber,
+                credits != null ? CreditSource.VERIFIED : CreditSource.UNVERIFIED
+        );
+    }
+
+    // Backward-compatible 8-arg constructor
     public ExtractedSubjectDto(
             String subjectCode,
             String subjectName,

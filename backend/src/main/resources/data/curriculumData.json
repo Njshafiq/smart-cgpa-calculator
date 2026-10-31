@@ -157,7 +157,8 @@
     "semester": 6,
     "subjectCode": "MX3089",
     "subjectName": "Industrial Safety",
-    "credits": 3.0
+    "credits": 0.0,
+    "category": "MC"
   },
   {
     "regulation": "2021",

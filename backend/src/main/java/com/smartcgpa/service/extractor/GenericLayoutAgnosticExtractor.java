@@ -1,5 +1,6 @@
 package com.smartcgpa.service.extractor;
 
+import com.smartcgpa.dto.CreditSource;
 import com.smartcgpa.dto.ExtractedSubjectDto;
 import com.smartcgpa.dto.ExtractionResultDto;
 import com.smartcgpa.service.ConfidenceEvaluator;
@@ -75,14 +76,27 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                 String reason = snap.wasSnapped() ? "Code corrected from OCR text ('" + originalCode + "'); please confirm" : "";
 
                 Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", finalCode);
+                CreditSource creditSource;
                 if (lookup.isPresent()) {
                     subjectName = lookup.get().subjectName();
+                    BigDecimal verifiedCredits = lookup.get().defaultCredits();
                     if (credits == null) {
-                        credits = lookup.get().defaultCredits();
+                        credits = verifiedCredits;
+                        creditSource = CreditSource.VERIFIED;
+                    } else {
+                        creditSource = CreditSource.EXTRACTED;
+                        if (credits.compareTo(verifiedCredits) != 0) {
+                            needsConfirmation = true;
+                            String diffMsg = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
+                            reason = reason.isEmpty() ? diffMsg : reason + "; " + diffMsg;
+                        }
                     }
-                } else if (credits == null) {
-                    needsConfirmation = true;
-                    reason = reason.isEmpty() ? "Credits not found in curriculum; student verification required" : reason + "; Credits not found";
+                } else {
+                    creditSource = credits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                    if (credits == null) {
+                        needsConfirmation = true;
+                        reason = reason.isEmpty() ? "Credits not found in curriculum; student verification required" : reason + "; Credits not found";
+                    }
                 }
 
                 ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, row.grade(), credits, "2021");
@@ -99,7 +113,8 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                         finalReason,
                         row.grade().equals("RA") || row.grade().equals("U"),
                         sourceFileName,
-                        1
+                        1,
+                        creditSource
                 ));
             }
         }
@@ -120,3 +135,4 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
         );
     }
 }
+

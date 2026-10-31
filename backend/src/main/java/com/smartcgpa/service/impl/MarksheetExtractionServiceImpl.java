@@ -1,5 +1,6 @@
 package com.smartcgpa.service.impl;
 
+import com.smartcgpa.dto.CreditSource;
 import com.smartcgpa.dto.ExtractedSubjectDto;
 import com.smartcgpa.dto.ExtractionResultDto;
 import com.smartcgpa.entity.MarksheetFieldExtractionEntity;
@@ -207,11 +208,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     seenCodes.add(normalizedCode);
                     BigDecimal credits = null;
                     String finalName = rawName;
+                    CreditSource creditSource = CreditSource.UNVERIFIED;
 
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
                     if (lookup.isPresent()) {
                         finalName = lookup.get().subjectName();
                         credits = lookup.get().defaultCredits();
+                        creditSource = CreditSource.VERIFIED;
                     }
 
                     ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, "2021");
@@ -223,7 +226,10 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             eval.score(),
                             credits == null || eval.needsConfirmation(),
                             credits == null ? "Credits not found in curriculum; student verification required" : eval.reason(),
-                            normalizedGrade.equals("RA") || normalizedGrade.equals("U")
+                            normalizedGrade.equals("RA") || normalizedGrade.equals("U"),
+                            null,
+                            null,
+                            creditSource
                     ));
                     continue;
                 }
@@ -239,11 +245,17 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
                 if (isValidSubjectCode(code) && isValidGrade(grade) && !seenCodes.contains(code)) {
                     seenCodes.add(code);
+                    CreditSource creditSource = CreditSource.EXTRACTED;
+                    boolean discrepancy = false;
+                    String discrepancyReason = "";
+
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
                     if (lookup.isPresent()) {
                         name = lookup.get().subjectName();
-                        if (credits.compareTo(BigDecimal.ZERO) == 0) {
-                            credits = lookup.get().defaultCredits();
+                        BigDecimal verifiedCredits = lookup.get().defaultCredits();
+                        if (credits.compareTo(verifiedCredits) != 0) {
+                            discrepancy = true;
+                            discrepancyReason = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
                         }
                     }
 
@@ -254,9 +266,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             credits,
                             grade,
                             eval.score(),
-                            eval.needsConfirmation(),
-                            eval.reason(),
-                            grade.equals("RA") || grade.equals("U")
+                            discrepancy || eval.needsConfirmation(),
+                            discrepancy ? discrepancyReason : eval.reason(),
+                            grade.equals("RA") || grade.equals("U"),
+                            null,
+                            null,
+                            creditSource
                     ));
                     continue;
                 }
@@ -272,11 +287,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     seenCodes.add(code);
                     String name = "Subject " + code;
                     BigDecimal credits = null;
+                    CreditSource creditSource = CreditSource.UNVERIFIED;
 
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
                     if (lookup.isPresent()) {
                         name = lookup.get().subjectName();
                         credits = lookup.get().defaultCredits();
+                        creditSource = CreditSource.VERIFIED;
                     }
 
                     ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(code, grade, credits, "2021");
@@ -288,7 +305,10 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             eval.score(),
                             credits == null || eval.needsConfirmation(),
                             credits == null ? "Credits not found in curriculum; student verification required" : eval.reason(),
-                            grade.equals("RA") || grade.equals("U")
+                            grade.equals("RA") || grade.equals("U"),
+                            null,
+                            null,
+                            creditSource
                     ));
                 }
             }

@@ -17,7 +17,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   onCancel,
   isGuest = false,
 }) => {
-  const [subjects, setSubjects] = useState<any[]>(extractionData.subjects || []);
+  const [subjects, setSubjects] = useState<any[]>(
+    (extractionData.subjects || []).map((s: any) => ({
+      ...s,
+      originalCredits: s.credits,
+    }))
+  );
   const [semesterNumber, setSemesterNumber] = useState(extractionData.semesterNumber || 1);
   const [regulation] = useState(extractionData.regulationYear || '2021');
   const [saving, setSaving] = useState(false);
@@ -26,7 +31,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const updateSubject = (idx: number, field: string, val: any) => {
     setSubjects((prev) => {
       const copy = [...prev];
-      copy[idx] = { ...copy[idx], [field]: val };
+      const updated = { ...copy[idx], [field]: val };
+      if (field === 'credits') {
+        updated.creditSource = 'MANUAL';
+      }
+      copy[idx] = updated;
       return copy;
     });
   };
@@ -151,7 +160,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
             <tr>
               <th className="py-3 px-4">Subject [Code — Name] (Rule D-21)</th>
-              <th className="py-3 px-4 w-28">Credits</th>
+              <th className="py-3 px-4 w-32">Credits & Source</th>
               <th className="py-3 px-4 w-28">Grade</th>
               <th className="py-3 px-4 w-32">Confidence</th>
             </tr>
@@ -159,8 +168,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <tbody className="divide-y divide-slate-100">
             {subjects.map((sub, idx) => {
               const isWarning = sub.needsConfirmation || Number(sub.confidence) < 0.85;
+              const source = sub.creditSource || (sub.credits !== null && sub.credits !== undefined ? 'VERIFIED' : 'UNVERIFIED');
+              const isManualDiff = source === 'MANUAL' && sub.originalCredits !== undefined && sub.originalCredits !== null && Number(sub.credits) !== Number(sub.originalCredits);
+
               return (
-                <tr key={idx} className={isWarning ? 'bg-amber-50/40' : 'hover:bg-slate-50/50'}>
+                <tr key={idx} className={isWarning || isManualDiff ? 'bg-amber-50/40' : 'hover:bg-slate-50/50'}>
                   <td className="py-3 px-4 space-y-1">
                     <div className="flex items-center gap-2">
                       <input
@@ -180,23 +192,43 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       <SubjectBadge subjectCode={sub.subjectCode} subjectName={sub.subjectName} />
                     </div>
                   </td>
-                  <td className="py-3 px-4">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      placeholder="Required"
-                      value={sub.credits === null || sub.credits === undefined ? '' : sub.credits}
-                      onChange={(e) => {
-                        const val = e.target.value === '' ? null : parseFloat(e.target.value);
-                        updateSubject(idx, 'credits', val);
-                      }}
-                      className={`w-full px-2 py-1 text-xs border rounded font-semibold ${
-                        sub.credits === null || sub.credits === undefined || sub.credits === ''
-                          ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
-                          : 'bg-white border-slate-200'
-                      }`}
-                    />
+                  <td className="py-3 px-4 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        placeholder="Required"
+                        value={sub.credits === null || sub.credits === undefined ? '' : sub.credits}
+                        onChange={(e) => {
+                          const val = e.target.value === '' ? null : parseFloat(e.target.value);
+                          updateSubject(idx, 'credits', val);
+                        }}
+                        className={`w-20 px-2 py-1 text-xs border rounded font-semibold ${
+                          sub.credits === null || sub.credits === undefined || sub.credits === ''
+                            ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      />
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                          source === 'VERIFIED'
+                            ? 'bg-blue-100 text-blue-800'
+                            : source === 'EXTRACTED'
+                            ? 'bg-purple-100 text-purple-800'
+                            : source === 'MANUAL'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {source}
+                      </span>
+                    </div>
+                    {isManualDiff && (
+                      <p className="text-[10px] text-amber-700 font-semibold leading-tight">
+                        Warning: Manually entered credits ({sub.credits}) differ from curriculum standard ({sub.originalCredits}).
+                      </p>
+                    )}
                     {(sub.credits === null || sub.credits === undefined || sub.credits === '') && (
                       <p className="text-[10px] text-red-600 mt-1 font-medium leading-tight">
                         {sub.confirmationReason || 'Credits required for calculation'}
@@ -230,6 +262,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       </div>
 
       {/* Verified Calculation Preview */}
+      {calculated.message && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-xl p-3 text-xs flex items-center gap-2">
+          <span className="font-semibold block">{calculated.message}</span>
+        </div>
+      )}
+
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-6 text-sm">
           <div>
