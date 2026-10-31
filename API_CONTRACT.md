@@ -26,12 +26,19 @@
         "confirmationReason": "",
         "isBacklog": false,
         "sourceFileName": "marksheet.pdf",
-        "pageNumber": 1
+        "pageNumber": 1,
+        "creditSource": "VERIFIED"
       }
     ],
     "rawText": "..."
   }
   ```
+
+### Credit Source Values:
+- `VERIFIED`: Populated directly from official curriculum standards (e.g. `MX3089: 0.0`, `OBT351: 3.0`).
+- `EXTRACTED`: Parsed directly from the marksheet document. If this value contradicts verified curriculum standards, the extracted value is preserved and flagged with `needsConfirmation: true`.
+- `MANUAL`: Student edited credit value on the review page.
+- `UNVERIFIED`: Subject code was not found in the verified university curriculum table. Defaults to `null` credits with `needsConfirmation: true`.
 
 ### 2. Parse Marksheet (Guest Mode)
 `POST /api/marksheet/parse-guest`
