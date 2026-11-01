@@ -28,7 +28,7 @@ app:
     expiration-ms: 86400000 # 24 hours
   auth:
     google:
-      client-id: ${GOOGLE_CLIENT_ID:}
+      client-id: ${GOOGLE_CLIENT_ID:524344057438-vg8ka3psk4obb202qgn96plpbjgci58t.apps.googleusercontent.com}
   storage:
     upload-dir: ${APP_STORAGE_DIR:uploads/marksheets}
   tesseract:
