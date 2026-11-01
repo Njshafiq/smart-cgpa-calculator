@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SubjectBadge } from '../common/SubjectBadge';
 import { calculateSgpa } from '../../utils/calculator';
 import { guestStorage } from '../../services/storage/guestStorage';
+import { authService } from '../../services/authService';
 import { AlertTriangle, Save } from 'lucide-react';
 
 interface ReviewCorrectionProps {
@@ -86,7 +87,21 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         });
         onSaved();
       } else {
-        const token = localStorage.getItem('smart_cgpa_auth_token');
+        const token = authService.getToken();
+        if (!token) {
+          guestStorage.saveSemester({
+            semesterNumber,
+            regulation,
+            sgpa: calculated.gpa,
+            totalCreditsRegistered: calculated.totalCreditsRegistered,
+            totalCreditsEarned: calculated.totalCreditsEarned,
+            subjects: payload.subjects,
+            createdAt: new Date().toISOString(),
+          });
+          onSaved();
+          return;
+        }
+
         const res = await fetch('/api/records/semesters', {
           method: 'POST',
           headers: {
@@ -97,6 +112,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         });
 
         if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            authService.clearSession();
+            guestStorage.saveSemester({
+              semesterNumber,
+              regulation,
+              sgpa: calculated.gpa,
+              totalCreditsRegistered: calculated.totalCreditsRegistered,
+              totalCreditsEarned: calculated.totalCreditsEarned,
+              subjects: payload.subjects,
+              createdAt: new Date().toISOString(),
+            });
+            onSaved();
+            return;
+          }
           const err = await res.json().catch(() => ({}));
           throw new Error(err.message || 'Failed to persist semester record');
         }
