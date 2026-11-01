@@ -27,12 +27,42 @@
         "isBacklog": false,
         "sourceFileName": "marksheet.pdf",
         "pageNumber": 1,
-        "creditSource": "VERIFIED"
+        "creditSource": "VERIFIED",
+        "evidence": {
+          "university": "Anna University",
+          "regulation": "2021",
+          "department": "Computer Science and Engineering",
+          "semester": 6,
+          "subjectCode": "CCS341",
+          "subjectName": "Data Warehousing",
+          "credits": 3.0,
+          "category": "PEC",
+          "sourceDocument": "R2021_CSE_Revised.pdf",
+          "sourcePage": 11,
+          "textExcerpt": "CCS341 Data Warehousing 3 0 0 3 PEC",
+          "boundingBox": { "x": 0.1, "y": 0.45, "width": 0.8, "height": 0.05 },
+          "verificationStatus": "VERIFIED_OFFICIAL"
+        }
       }
     ],
     "rawText": "..."
   }
   ```
+
+### Curriculum Evidence Object (`CurriculumEvidenceDto`)
+- `university`: University name (e.g. "Anna University").
+- `regulation`: Regulation year (e.g. "2021").
+- `department`: Academic department.
+- `semester`: Prescribed semester.
+- `subjectCode`: Official course code.
+- `subjectName`: Official full subject title.
+- `credits`: Verified academic credits (e.g. `0.0` for `MX3089`, `3.0` for `OBT351`).
+- `category`: Course classification (e.g. `MC`, `OEC`, `PCC`, `PEC`).
+- `sourceDocument`: Official syllabus file in `curriculum-sources/`.
+- `sourcePage`: Exact 1-based page number in the source PDF.
+- `textExcerpt`: Actual table row text extracted directly from the PDF.
+- `boundingBox`: Optional normalized coordinates `{ x, y, width, height }` for PDF row highlight.
+- `verificationStatus`: `VERIFIED_OFFICIAL`, `UNVERIFIED`, or `DISCREPANCY_FLAGGED`.
 
 ### Credit Source Values:
 - `VERIFIED`: Populated directly from official curriculum standards (e.g. `MX3089: 0.0`, `OBT351: 3.0`).

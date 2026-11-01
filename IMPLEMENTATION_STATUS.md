@@ -1,9 +1,19 @@
 # Implementation Status
 
-## Current Status: Phase 2 / Task 4 Complete
+## Current Status: Task 6 (AI Architecture & Evidence-Based Verification) — Step 1 Complete
 
 ### Completed Features & Enhancements
 - **Branch**: `feature/generic-marksheet-extraction`
+- **Task 6 Step 1 (Architecture & DTO Design)**:
+  - Formulated provider-agnostic vision extraction architecture (`VisionExtractionProvider`) supporting GeminiVision and open-weight models with timeouts, quota handling, and OCR fallback.
+  - Formulated `AcademicDataResolver` for deterministic curriculum resolution protecting `MX3089 = 0.0` and `OBT351 = 3.0`.
+  - Implemented core DTO contracts:
+    - `CurriculumEvidenceDto`: Official PDF source document, exact page, text excerpt, and verification status.
+    - `BoundingBoxDto`: Normalized coordinates for visual curriculum row highlighting.
+    - `RawVisionObservationDto`: Structured observation model for vision extraction providers.
+    - `VisionSubjectObservationDto`: Unverified subject observations (code, name, credits, grade, status).
+    - `ExtractedSubjectDto`: Extended with optional `CurriculumEvidenceDto evidence` via backward-compatible constructors.
+  - Preserved backward compatibility across all 23 backend tests and frontend production build.
 - **Official Curriculum Verification (Task 4)**:
   - Downloaded official Anna University Regulation 2021 curriculum PDFs directly from the Centre for Academic Courses portal (`cac.annauniv.edu`) into `curriculum-sources/`.
   - Audited all curriculum entries against official university syllabi:

@@ -88,6 +88,22 @@ This document tracks all user prompts, design decisions, architectural modificat
 
 ---
 
+### 8. Task 6: AI Vision Architecture + Curriculum Intelligence + Evidence-Based Review
+- **User Prompt:**
+  > "TASK 6 — AI Model Architecture + Curriculum Intelligence + Evidence-Based Review... Implement incrementally: 1. Architecture and DTO design. 2. Vision provider interface and Gemini adapter. 3. AcademicDataResolver. 4. Curriculum evidence retrieval. 5. Evidence persistence. 6. Side-by-side review UI. 7. End-to-end testing... First report the proposed class structure and identify which existing classes can be reused. Then implement the first logical component and stop."
+- **Implemented Actions (Step 1 - Architecture & DTO Design)**:
+  - Designed the provider-independent AI vision architecture (`VisionExtractionProvider`) and fallback pipeline (PDFBox ➔ Tesseract OCR ➔ Layout-Agnostic Parser ➔ Vision AI ➔ Student Review).
+  - Designed `AcademicDataResolver` mapping unverified AI/OCR observations to official curriculum standards, protecting facts (`MX3089 = 0.0 MC`, `OBT351 = 3.0 OEC`).
+  - Implemented core DTOs:
+    - `BoundingBoxDto`: Normalized bounding box coordinates (`x`, `y`, `width`, `height`).
+    - `CurriculumEvidenceDto`: Encapsulates university, regulation, department, semester, verified credits/name, exact source PDF filename, page number, text excerpt, and verification status.
+    - `VisionSubjectObservationDto`: Unverified raw observations extracted by AI vision models.
+    - `RawVisionObservationDto`: Structured document-level vision output matching the ingestion pipeline.
+    - `ExtractedSubjectDto`: Extended with nullable `CurriculumEvidenceDto evidence` via backward-compatible constructors.
+  - Verified that all 23 backend tests pass and frontend builds cleanly with zero errors.
+
+---
+
 ## Key Invariants & Rules Preserved Across All Tasks
 
 1. **Deterministic Calculation**: All GPA calculations use Java `BigDecimal` / TypeScript equivalents with `HALF_UP` rounding to 2 decimal places.
@@ -95,3 +111,4 @@ This document tracks all user prompts, design decisions, architectural modificat
 3. **Zero Silent Guessing**: If credits or grades cannot be determined with certainty, they are never silently defaulted; they require student confirmation.
 4. **Tenant Isolation & Guest Mode**: Authenticated data is isolated by user UUID; guest students can calculate and parse marksheets locally in `localStorage` without forced login or phone number requirement.
 5. **No PII in Git**: Sample documents, raw OCR outputs, and unanonymized student data are strictly excluded via `.gitignore`.
+
