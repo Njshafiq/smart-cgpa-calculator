@@ -1,0 +1,97 @@
+# Post-Phase 6 Task History & Project Memory
+
+This document tracks all user prompts, design decisions, architectural modifications, and bug fixes conducted **after** the completion of the initial 6 MVP phases (Plans `01-01` through `06-01`).
+
+---
+
+## Chronological Prompt & Task Tracking
+
+### 1. Task 1: Discovery & Characterization (Generic Extraction Initiative)
+- **User Prompt:**
+  > "Task: Extend the Existing CGPA Calculator Without Rebuilding It... Evolve the Anna University-focused marksheet extractor into a flexible, document-agnostic academic data extraction system, while keeping everything that already works... Working conditions: new git branch, sample documents in `test-samples/`, anonymize fixtures, do not restart GSD planning."
+- **Implemented Actions:**
+  - Created and checked out git branch `feature/generic-marksheet-extraction`.
+  - Added `.gitignore` protections for `test-samples/`, `uploads/`, `curriculum-sources/`, and raw fixtures.
+  - Authored characterization test `AnnaUnivMarksheetCharacterizationTest.java` locking in baseline behavior.
+  - Documented existing architecture in `IMPLEMENTATION_STATUS.md`.
+
+---
+
+### 2. Task 2: Targeted Bug Fixes, Configurable OCR & Adapter Pattern
+- **User Prompt:**
+  > "Approved: proceed with Task 2, with these adjustments. Step 1: Fix B+ truncation bug in SHORT_SUBJECT_PATTERN. Step 2: Remove silent credit defaults (3.0 default). Step 3: Make tessdata configurable. Step 4: Add DocumentExtractor interface and adapter. Step 5: Additive fields sourceFileName/pageNumber with Flyway V4."
+- **Implemented Actions:**
+  - **Bug Fix**: Modified regex in `SHORT_SUBJECT_PATTERN` so `B+` and `A+` grades are never truncated to `B` or `A`. Added `ShortSubjectPatternRegressionTest.java`.
+  - **Zero Silent Assumptions**: Removed hardcoded `BigDecimal.valueOf(3.0)` fallback. Unmatched courses receive `credits: null`, `needsConfirmation: true`, and explicit explanation.
+  - **Configurability**: Externalized Tesseract datapath to Spring property `app.tesseract.datapath` with fallback to environment variable `TESSDATA_PREFIX` and local Windows path default.
+  - **Adapter Architecture**: Created `DocumentExtractor` interface and wrapped existing logic inside `AnnaUniversityExtractorAdapter`.
+  - **Additive DB Schema**: Created Flyway migration `V4__add_source_file_and_page_to_extractions.sql` adding nullable `source_file_name` and `page_number` columns.
+
+---
+
+### 3. Task 3: Normalization, Layout-Agnostic Parser & Code Snapping
+- **User Prompt:**
+  > "Approved: proceed with Task 3 end to end... Fix A: In CalculatorController, reject only null credits, not 0. Fix B: Frontend: null credit empty & highlighted, Calculate disabled until filled. 3a: Image normalization. 3b: Layout-agnostic row parser. 3c: Code snapping."
+- **Implemented Actions:**
+  - **Non-Credit Course Support**: Updated `CalculatorController` and `CalculatorWidget.tsx` to support 0-credit mandatory/audit courses (`credits >= 0`). Highlighted empty credits in red with confirmation required before calculating.
+  - **Image Preprocessing**: Built `ImageNormalizationUtil.java` using native Java imaging (`BufferedImage`) for auto-rotation (0° and 180° orientation scoring) and contrast/threshold enhancement without external heavy dependencies.
+  - **Layout-Agnostic Extraction**: Implemented `LayoutAgnosticRowParser.java` and `GenericLayoutAgnosticExtractor.java` grouping Tesseract word-level TSV/hOCR tokens by Y coordinates, tolerating pipes, tables, and serial numbers.
+  - **Curriculum Snapping**: Built `CurriculumCodeSnapper.java` with Levenshtein edit distance matching (threshold 1, or 2 for ≥6 character codes) favoring OCR confusion pairs (`S`/`5`, `O`/`0`, `I`/`1`, `B`/`8`, `G`/`C`).
+
+---
+
+### 4. Task 4 (Part 1): MX3089 Credit Diagnosis & Curriculum Audit
+- **User Prompt:**
+  > "Task 4 (diagnosis first, then fix)... Bug: I uploaded a PDF containing MX3089 (Industrial Safety). On review page credits pre-filled with wrong value, not null... Reproduce, trace credit origin, show git diff of curriculumData.json, search backend for remaining default credits, list all MX-prefix courses, run tests."
+- **Implemented Actions:**
+  - Identified that `MX3089` was incorrectly listed with 3 credits in `curriculumData.json` from a previous unverified commit.
+  - Audited backend code for any lingering credit fallbacks.
+  - Reported all `MX*` mandatory non-credit courses and proposed official syllabus verification.
+
+---
+
+### 5. Task 4 (Part 2): Official Anna University Curriculum Download
+- **User Prompt:**
+  > "Download the official R2021 curriculum PDFs for your department(s) from Anna University’s site. Put them in d:/ALL_Projects/CGPA/curriculum-sources/... Spot-check about 10 courses against the PDFs, including MX3089."
+- **Implemented Actions:**
+  - Downloaded official R2021 syllabus documents directly from Anna University Centre for Academic Courses (`cac.annauniv.edu`) into `curriculum-sources/`.
+  - Verified against official PDF:
+    - **`MX3089` (Industrial Safety)**: Category `MC` (Mandatory Course II), Semester 6, **0 credits**.
+    - **`OBT351` (Food, Nutrition and Health)**: Category `OEC` (Open Elective I), **3 credits**.
+
+---
+
+### 6. Task 4 (Part 3): Official Curriculum Verification & Credit Source Architecture
+- **User Prompt:**
+  > "Proceed with Task 4 using the official Anna University R2021 CSE Revised PDF findings: 1. MX3089 to 0 credits, MC, VERIFIED. 2. Preserve OBT351 with 3 credits. 3. Remove unverified guess entries. 4. Explicit extracted 0-credit never overwritten. 5. Flag extracted vs curriculum discrepancies. 6. Unknown codes get null credits, UNVERIFIED, needsConfirmation. 7. CreditSource enum. 8. Badge & warning in ReviewCorrection.tsx. 9. Handle 0-credit semesters. 10. Add tests."
+- **Implemented Actions:**
+  - Created `CreditSource` enum: `VERIFIED`, `EXTRACTED`, `MANUAL`, `UNVERIFIED`.
+  - Added `creditSource` to `ExtractedSubjectDto`.
+  - Prevented curriculum lookup from overwriting explicitly extracted 0-credit values.
+  - Added discrepancy detection: if extracted credits differ from verified curriculum credits, extracted value is preserved and marked for student review.
+  - Updated `ReviewCorrection.tsx`: added color-coded credit source badges (`VERIFIED`, `EXTRACTED`, `MANUAL`, `UNVERIFIED`) and discrepancy warning banner.
+  - Handled 0-credit semesters gracefully without division by zero (`0.00` SGPA with informative note).
+  - Authored comprehensive test suite `Task4CurriculumVerificationTest.java`.
+
+---
+
+### 7. Task 5: Resolving HTTP 403 Forbidden on Marksheet Upload
+- **User Prompt:**
+  > "Failed to extract marksheet / Request URL: http://localhost:5173/api/marksheet/upload / Request method: POST / Status code: 403 Forbidden"
+- **Implemented Actions:**
+  - **Root Cause**: Unauthenticated or expired browser sessions routed marksheet uploads to the protected endpoint `/api/marksheet/upload` without valid JWT credentials, causing Spring Security to return HTTP 403.
+  - **Fix in `authService.ts`**: Added JWT expiration checking (`exp` claim); corrupted or expired tokens are immediately cleared so `getUser()` returns `null`.
+  - **Fix in `MarksheetUploader.tsx`**:
+    - Unauthenticated uploads dynamically route to public `/api/marksheet/parse-guest`.
+    - If an authenticated request returns 401 or 403, it automatically falls back to `/api/marksheet/parse-guest`, ensuring the student is never blocked from extracting their marksheet.
+  - **Data Preservation in `ReviewCorrection.tsx` & `AcademicDashboard.tsx`**: Failed authenticated saves/fetches fall back to local `guestStorage` so student marks and calculations are never lost.
+
+---
+
+## Key Invariants & Rules Preserved Across All Tasks
+
+1. **Deterministic Calculation**: All GPA calculations use Java `BigDecimal` / TypeScript equivalents with `HALF_UP` rounding to 2 decimal places.
+2. **Rule D-21**: Every subject code display must include the full official subject name (`[code] — [name]`).
+3. **Zero Silent Guessing**: If credits or grades cannot be determined with certainty, they are never silently defaulted; they require student confirmation.
+4. **Tenant Isolation & Guest Mode**: Authenticated data is isolated by user UUID; guest students can calculate and parse marksheets locally in `localStorage` without forced login or phone number requirement.
+5. **No PII in Git**: Sample documents, raw OCR outputs, and unanonymized student data are strictly excluded via `.gitignore`.
