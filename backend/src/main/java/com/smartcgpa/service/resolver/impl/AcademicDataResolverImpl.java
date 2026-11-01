@@ -1,0 +1,293 @@
+package com.smartcgpa.service.resolver.impl;
+
+import com.smartcgpa.dto.CreditSource;
+import com.smartcgpa.dto.CurriculumEvidenceDto;
+import com.smartcgpa.dto.ExtractedSubjectDto;
+import com.smartcgpa.dto.RawVisionObservationDto;
+import com.smartcgpa.dto.VisionSubjectObservationDto;
+import com.smartcgpa.service.ConfidenceEvaluator;
+import com.smartcgpa.service.CurriculumLookupService;
+import com.smartcgpa.service.resolver.AcademicDataResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.*;
+
+@Service
+public class AcademicDataResolverImpl implements AcademicDataResolver {
+
+    private static final Logger log = LoggerFactory.getLogger(AcademicDataResolverImpl.class);
+
+    private final CurriculumLookupService curriculumLookupService;
+    private final ConfidenceEvaluator confidenceEvaluator;
+
+    private static final String[] KNOWN_CURRICULUM_CODES = {
+            "HS3152", "MA3151", "PH3151", "CY3151", "GE3151",
+            "HS3252", "MA3251", "CS3251", "GE3251", "GE3252",
+            "CCS341", "CCS345", "CCS354", "CCS355", "CCS356", "CCW331",
+            "IT3681", "CCS372", "CS3691", "MX3089", "OBT351",
+            "CS3352", "CB3491", "CS3551",
+            "HS8151", "MA8151", "PH8151", "GE8151"
+    };
+
+    public AcademicDataResolverImpl(CurriculumLookupService curriculumLookupService,
+                                   ConfidenceEvaluator confidenceEvaluator) {
+        this.curriculumLookupService = curriculumLookupService;
+        this.confidenceEvaluator = confidenceEvaluator;
+    }
+
+    @Override
+    public ExtractedSubjectDto resolveSubject(ExtractedSubjectDto extracted, ResolutionContext context) {
+        if (extracted == null) {
+            return null;
+        }
+
+        String rawCode = extracted.subjectCode();
+        String code = rawCode != null ? rawCode.trim().toUpperCase(Locale.ROOT) : "";
+        String regulation = (context != null && context.regulationYear() != null && !context.regulationYear().isBlank())
+                ? context.regulationYear().trim() : "2021";
+
+        if (code.isEmpty()) {
+            return new ExtractedSubjectDto(
+                    "",
+                    extracted.subjectName() != null ? extracted.subjectName() : "Unknown Subject",
+                    extracted.credits(),
+                    cleanGrade(extracted.grade()),
+                    BigDecimal.ZERO,
+                    true,
+                    "Subject code is missing or empty",
+                    false,
+                    extracted.sourceFileName(),
+                    extracted.pageNumber(),
+                    CreditSource.UNVERIFIED,
+                    null
+            );
+        }
+
+        String finalCode = code;
+        String finalName = extracted.subjectName();
+        BigDecimal finalCredits = extracted.credits();
+        CreditSource creditSource = CreditSource.UNVERIFIED;
+        boolean needsConfirmation = false;
+        String confirmationReason = "";
+
+        // 1. Exact Curriculum Lookup (Highest Priority)
+        Optional<CurriculumLookupService.SubjectInfo> exactMatch = curriculumLookupService.lookupSubject(regulation, code);
+
+        if (exactMatch.isPresent()) {
+            CurriculumLookupService.SubjectInfo official = exactMatch.get();
+            finalName = official.subjectName();
+            BigDecimal officialCredits = official.defaultCredits();
+
+            if (finalCredits == null) {
+                // No credit in document; populate verified credits from curriculum
+                finalCredits = officialCredits;
+                creditSource = CreditSource.VERIFIED;
+            } else {
+                // Document contained explicit credit value
+                if (finalCredits.compareTo(officialCredits) == 0) {
+                    // Exact credit agreement
+                    creditSource = CreditSource.VERIFIED;
+                } else {
+                    // Conflicting credits: PRESERVE extracted credit value, flag for review
+                    creditSource = CreditSource.EXTRACTED;
+                    needsConfirmation = true;
+                    confirmationReason = "Extracted credits (" + finalCredits + ") differ from official curriculum (" + officialCredits + "); student verification required";
+                }
+            }
+        } else {
+            // 2. Exact match not found: Check fuzzy candidates
+            List<String> candidates = findFuzzyCandidates(code);
+
+            if (candidates.size() > 1) {
+                // Ambiguous: multiple candidates. Never silently replace!
+                finalCode = code;
+                finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
+                creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                needsConfirmation = true;
+                confirmationReason = "Ambiguous subject code; multiple curriculum candidates found. Student verification required";
+            } else if (candidates.size() == 1) {
+                // Single candidate suggestion from OCR typo
+                String suggestedCode = candidates.get(0);
+                finalCode = suggestedCode;
+                Optional<CurriculumLookupService.SubjectInfo> suggestedInfo = curriculumLookupService.lookupSubject(regulation, suggestedCode);
+                if (suggestedInfo.isPresent()) {
+                    finalName = suggestedInfo.get().subjectName();
+                    if (finalCredits == null) {
+                        finalCredits = suggestedInfo.get().defaultCredits();
+                    }
+                } else if (finalName == null || finalName.isBlank()) {
+                    finalName = "Subject " + suggestedCode;
+                }
+                creditSource = CreditSource.UNVERIFIED;
+                needsConfirmation = true;
+                confirmationReason = "Code suggested from OCR text (" + code + " -> " + suggestedCode + "); student confirmation required";
+            } else {
+                // Unknown code: 0 candidates
+                finalCode = code;
+                finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
+                creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                needsConfirmation = true;
+                confirmationReason = finalCredits == null
+                        ? "Credits not found in curriculum; student verification required"
+                        : "Subject code not found in verified curriculum; student verification required";
+            }
+        }
+
+        // Clean grade and evaluate status
+        String grade = cleanGrade(extracted.grade());
+        boolean isBacklog = isFailGrade(grade);
+
+        // Confidence evaluation
+        ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, grade, finalCredits, regulation);
+        BigDecimal confidence = extracted.confidence() != null ? extracted.confidence() : eval.score();
+
+        if (finalCredits == null) {
+            needsConfirmation = true;
+            if (confirmationReason.isEmpty()) {
+                confirmationReason = "Credits not found in curriculum; student verification required";
+            }
+        } else if (eval.needsConfirmation() && !needsConfirmation && finalCredits.compareTo(BigDecimal.ZERO) > 0) {
+            needsConfirmation = true;
+            if (confirmationReason.isEmpty()) {
+                confirmationReason = eval.reason();
+            }
+        }
+
+        return new ExtractedSubjectDto(
+                finalCode,
+                finalName,
+                finalCredits,
+                grade,
+                confidence,
+                needsConfirmation,
+                confirmationReason,
+                isBacklog,
+                extracted.sourceFileName(),
+                extracted.pageNumber(),
+                creditSource,
+                extracted.evidence()
+        );
+    }
+
+    @Override
+    public List<ExtractedSubjectDto> resolveSubjects(List<ExtractedSubjectDto> subjects, ResolutionContext context) {
+        if (subjects == null) {
+            return Collections.emptyList();
+        }
+        List<ExtractedSubjectDto> resolved = new ArrayList<>(subjects.size());
+        for (ExtractedSubjectDto sub : subjects) {
+            resolved.add(resolveSubject(sub, context));
+        }
+        return resolved;
+    }
+
+    @Override
+    public ExtractedSubjectDto resolveVisionSubject(VisionSubjectObservationDto visionSubject, ResolutionContext context) {
+        if (visionSubject == null) {
+            return null;
+        }
+
+        // Wrap raw vision observation into an intermediate unverified ExtractedSubjectDto
+        ExtractedSubjectDto intermediate = new ExtractedSubjectDto(
+                visionSubject.rawSubjectCode(),
+                visionSubject.rawSubjectName(),
+                visionSubject.rawCredits(),
+                visionSubject.rawGrade(),
+                BigDecimal.valueOf(0.90),
+                false,
+                "",
+                false,
+                null,
+                null,
+                CreditSource.UNVERIFIED,
+                null
+        );
+
+        return resolveSubject(intermediate, context);
+    }
+
+    @Override
+    public List<ExtractedSubjectDto> resolveVisionObservations(RawVisionObservationDto visionResult, ResolutionContext context) {
+        if (visionResult == null || visionResult.subjects() == null) {
+            return Collections.emptyList();
+        }
+
+        ResolutionContext effectiveContext = context != null ? context : ResolutionContext.of(
+                visionResult.detectedUniversity(),
+                visionResult.detectedRegulation(),
+                visionResult.detectedDepartment(),
+                visionResult.detectedSemester()
+        );
+
+        List<ExtractedSubjectDto> resolved = new ArrayList<>();
+        for (VisionSubjectObservationDto obs : visionResult.subjects()) {
+            resolved.add(resolveVisionSubject(obs, effectiveContext));
+        }
+        return resolved;
+    }
+
+    // --- Fuzzy candidate detection ---
+
+    private List<String> findFuzzyCandidates(String code) {
+        List<String> matches = new ArrayList<>();
+        String normalizedQuery = normalizeConfusion(code);
+
+        for (String candidate : KNOWN_CURRICULUM_CODES) {
+            int maxDist = candidate.length() >= 6 ? 2 : 1;
+            int dist = weightedDistance(code, candidate);
+            if (dist <= maxDist || normalizeConfusion(candidate).equals(normalizedQuery)) {
+                matches.add(candidate);
+            }
+        }
+        return matches;
+    }
+
+    private static String normalizeConfusion(String str) {
+        return str.replace('5', 'S')
+                .replace('0', 'O')
+                .replace('1', 'I')
+                .replace('8', 'B')
+                .replace('G', 'C');
+    }
+
+    private static int weightedDistance(String s1, String s2) {
+        if (Math.abs(s1.length() - s2.length()) > 2) return 99;
+        int d = 0;
+        int minLen = Math.min(s1.length(), s2.length());
+        for (int i = 0; i < minLen; i++) {
+            char c1 = s1.charAt(i);
+            char c2 = s2.charAt(i);
+            if (c1 != c2) {
+                if (isConfusionPair(c1, c2)) {
+                    d += 1;
+                } else {
+                    d += 2;
+                }
+            }
+        }
+        d += Math.abs(s1.length() - s2.length()) * 2;
+        return d;
+    }
+
+    private static boolean isConfusionPair(char a, char b) {
+        return (a == 'S' && b == '5') || (a == '5' && b == 'S')
+                || (a == 'O' && b == '0') || (a == '0' && b == 'O')
+                || (a == 'I' && b == '1') || (a == '1' && b == 'I')
+                || (a == 'B' && b == '8') || (a == '8' && b == 'B')
+                || (a == 'C' && b == 'G') || (a == 'G' && b == 'C');
+    }
+
+    private String cleanGrade(String raw) {
+        if (raw == null) return "";
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private boolean isFailGrade(String grade) {
+        if (grade == null) return false;
+        String g = grade.trim().toUpperCase(Locale.ROOT);
+        return g.equals("RA") || g.equals("U") || g.equals("SA") || g.equals("W") || g.equals("AB");
+    }
+}

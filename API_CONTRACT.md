@@ -75,6 +75,20 @@
   - Provider **never** assigns `CreditSource.VERIFIED` directly.
   - Verification is deferred exclusively to `AcademicDataResolver`.
 
+### Academic Data Resolver Contract (`AcademicDataResolver`)
+- **Interface**: `com.smartcgpa.service.resolver.AcademicDataResolver`
+- **Implementation**: `com.smartcgpa.service.resolver.impl.AcademicDataResolverImpl`
+- **Resolution Pipeline**:
+  1. Exact subject-code lookup against official curriculum (highest priority).
+  2. Multi-regulation support (R2021, R2017, etc.) with department and semester context.
+  3. Preserves explicit zero-credits (`0.0` for `MX3089`) with `CreditSource.VERIFIED`.
+  4. Preserves extracted credits when conflicting with official curriculum, flagging discrepancies with `CreditSource.EXTRACTED` and `needsConfirmation: true`.
+  5. Missing credits remain `null` with `CreditSource.UNVERIFIED` and `needsConfirmation: true`.
+  6. Ambiguous codes (multiple fuzzy candidates) are **never silently replaced**; original code is preserved and flagged.
+  7. Single fuzzy OCR typos suggest candidates with `needsConfirmation: true` and `CreditSource.UNVERIFIED` (never establishes VERIFIED status without student confirmation).
+  8. AI vision observations (`VisionSubjectObservationDto`) are strictly treated as unverified until independently resolved against verified curriculum records.
+  9. Deterministic GPA calculation engine is completely isolated; resolver never calculates SGPA or CGPA.
+
 ### Credit Source Values:
 - `VERIFIED`: Populated directly from official curriculum standards (e.g. `MX3089: 0.0`, `OBT351: 3.0`).
 - `EXTRACTED`: Parsed directly from the marksheet document. If this value contradicts verified curriculum standards, the extracted value is preserved and flagged with `needsConfirmation: true`.

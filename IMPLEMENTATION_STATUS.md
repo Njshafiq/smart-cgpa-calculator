@@ -1,9 +1,23 @@
 # Implementation Status
 
-## Current Status: Task 6 (AI Architecture & Evidence-Based Verification) — Step 2 Complete
+## Current Status: Academic Data Resolver (Task 1) Complete
 
 ### Completed Features & Enhancements
 - **Branch**: `feature/generic-marksheet-extraction`
+- **Academic Data Resolver (Task 1)**:
+  - Created `AcademicDataResolver` interface and `AcademicDataResolverImpl` service.
+  - Multi-regulation resolution (`ResolutionContext`: university, regulation, department, semester).
+  - Strict exact subject-code priority matching against official curriculum standards.
+  - Mandatory Facts Protected: `MX3089 = 0.0 MC` (`VERIFIED`), `OBT351 = 3.0 OEC` (`VERIFIED`).
+  - Explicit extracted zero credits preserved without false penalties.
+  - Distinguishes missing credits (`null`) from legitimate zero-credit mandatory/audit courses (`0.0`).
+  - Discrepancy detection: preserves extracted credit values when contradicting curriculum, setting `CreditSource.EXTRACTED` and flagging with detailed explanation.
+  - Unknown subject codes remain `CreditSource.UNVERIFIED` and missing credits remain `null`.
+  - Ambiguous codes (multiple fuzzy candidates) are never silently replaced; original code is preserved and flagged.
+  - Single OCR typos suggest candidates with `CreditSource.UNVERIFIED` and student confirmation required.
+  - Gemini Vision observations (`VisionSubjectObservationDto`) are independently resolved; unverified AI outputs never directly assign `VERIFIED` status without curriculum validation.
+  - GPA calculation engine remains strictly untouched and decoupled.
+  - Added 13 comprehensive unit tests in `AcademicDataResolverTest` (54/54 backend tests passing).
 - **Task 6 Step 2 (Vision Provider Interface & Gemini Adapter)**:
   - Created provider-independent `VisionExtractionProvider` interface returning `RawVisionObservationDto`.
   - Implemented `VisionCircuitBreaker` tracking consecutive failures, cooldown windows, and immediate trip on HTTP 429 quota exhaustion.

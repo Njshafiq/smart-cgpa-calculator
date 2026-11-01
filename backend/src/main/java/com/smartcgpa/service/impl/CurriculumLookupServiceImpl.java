@@ -32,7 +32,10 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
                                 entry.subjectCode(),
                                 entry.subjectName(),
                                 BigDecimal.valueOf(entry.credits()),
-                                true
+                                true,
+                                entry.category(),
+                                entry.semester(),
+                                entry.department()
                         ));
                     }
                 }

@@ -108,6 +108,20 @@ This document tracks all user prompts, design decisions, architectural modificat
   - Externalized configuration properties: `app.vision.gemini.api-key` (`GEMINI_API_KEY`), `app.vision.gemini.model` (`GEMINI_MODEL`), and `app.vision.gemini.timeout-seconds` (`GEMINI_TIMEOUT`).
   - Authored comprehensive test suite `GeminiVisionProviderTest` covering 18 test cases (success, quota exhaustion, auth failure, server error, timeouts, circuit breaker states, unverified observation assertions).
   - Verified all 41 backend tests pass and frontend builds with 0 errors.
+- **Implemented Actions (Task 1 - Academic Data Resolver)**:
+  - Implemented `AcademicDataResolver` interface and `AcademicDataResolverImpl` service.
+  - Guaranteed exact code matching priority against official curriculum catalog.
+  - Enforced all 13 mandatory resolution rules:
+    - Protected facts: `R2021 CSE MX3089 = 0.0 MC` (`VERIFIED`), `OBT351 = 3.0 OEC` (`VERIFIED`).
+    - Preserved extracted values, including explicit zero credits.
+    - Missing credits remain null; distinguished from legitimate 0-credit subjects.
+    - Conflicting extracted and curriculum credits flagged for student review, preserving extracted value with `CreditSource.EXTRACTED`.
+    - Unknown codes remain `CreditSource.UNVERIFIED`.
+    - Ambiguous fuzzy matches never silently replace codes.
+    - Vision observations (Gemini) strictly unverified until independently matched against curriculum.
+    - Isolated from GPA calculation engine.
+  - Added 13 automated tests in `AcademicDataResolverTest`.
+  - Verified all 54 backend tests pass and frontend builds with 0 errors.
 
 ---
 
