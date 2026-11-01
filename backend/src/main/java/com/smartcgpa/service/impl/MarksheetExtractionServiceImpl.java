@@ -474,17 +474,6 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         }
     }
 
-    public MarksheetExtractionServiceImpl(
-            FileStorageService fileStorageService,
-            CurriculumLookupService curriculumLookupService,
-            ConfidenceEvaluator confidenceEvaluator,
-            MarksheetUploadRepository uploadRepository,
-            MarksheetFieldExtractionRepository fieldRepository,
-            UserRepository userRepository
-    ) {
-        this(fileStorageService, curriculumLookupService, confidenceEvaluator, uploadRepository, fieldRepository, userRepository, "C:/Program Files/Tesseract-OCR/tessdata");
-    }
-
     private ITesseract createTesseractInstance() {
         ITesseract tesseract = new Tesseract();
         String path = (tesseractDataPath != null && !tesseractDataPath.isBlank()) ? tesseractDataPath : System.getenv("TESSDATA_PREFIX");

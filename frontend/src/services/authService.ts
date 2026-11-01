@@ -73,6 +73,21 @@ export const authService = {
     return data;
   },
 
+  async loginWithGoogle(idToken: string): Promise<AuthResponse> {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || err.message || 'Google authentication failed');
+    }
+    const data: AuthResponse = await res.json();
+    this.setSession(data);
+    return data;
+  },
+
   async requestPasswordReset(email: string): Promise<{ message: string; resetToken?: string }> {
     const res = await fetch('/api/auth/forgot-password', {
       method: 'POST',
