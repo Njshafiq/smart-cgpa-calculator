@@ -101,6 +101,13 @@ This document tracks all user prompts, design decisions, architectural modificat
     - `RawVisionObservationDto`: Structured document-level vision output matching the ingestion pipeline.
     - `ExtractedSubjectDto`: Extended with nullable `CurriculumEvidenceDto evidence` via backward-compatible constructors.
   - Verified that all 23 backend tests pass and frontend builds cleanly with zero errors.
+- **Implemented Actions (Step 2 - Vision Provider Interface & Gemini Adapter)**:
+  - Created `VisionExtractionProvider` interface returning unverified `RawVisionObservationDto`.
+  - Implemented `VisionCircuitBreaker` with 3-failure threshold, 60s standard cooldown, and immediate 5-minute cooldown on HTTP 429 quota exhaustion.
+  - Implemented `GeminiVisionProvider` calling the Gemini REST API with structured JSON output, markdown fence stripping, configurable model and timeouts, and decoupled HTTP transport.
+  - Externalized configuration properties: `app.vision.gemini.api-key` (`GEMINI_API_KEY`), `app.vision.gemini.model` (`GEMINI_MODEL`), and `app.vision.gemini.timeout-seconds` (`GEMINI_TIMEOUT`).
+  - Authored comprehensive test suite `GeminiVisionProviderTest` covering 18 test cases (success, quota exhaustion, auth failure, server error, timeouts, circuit breaker states, unverified observation assertions).
+  - Verified all 41 backend tests pass and frontend builds with 0 errors.
 
 ---
 

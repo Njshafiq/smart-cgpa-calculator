@@ -1,0 +1,42 @@
+package com.smartcgpa.service.vision;
+
+import com.smartcgpa.dto.RawVisionObservationDto;
+
+/**
+ * Provider-independent interface for AI-assisted vision extraction of academic documents.
+ *
+ * <p>Implementations wrap a specific AI model (e.g. Gemini, future open-weight models)
+ * and return raw, unverified observations. All fields in the returned DTO are treated
+ * as unverified until validated by the AcademicDataResolver against official curriculum
+ * records.</p>
+ *
+ * <h3>Safety contract</h3>
+ * <ul>
+ *   <li>Vision providers must never assign {@code CreditSource.VERIFIED}.</li>
+ *   <li>Vision providers must never compute SGPA or CGPA.</li>
+ *   <li>All credits returned are unverified observations.</li>
+ * </ul>
+ */
+public interface VisionExtractionProvider {
+
+    /**
+     * Unique identifier for this provider (e.g. "gemini-2.0-flash").
+     */
+    String getProviderId();
+
+    /**
+     * Whether this provider is currently available (API key configured, not circuit-broken).
+     */
+    boolean isAvailable();
+
+    /**
+     * Extract structured academic observations from a document image.
+     *
+     * @param imageBytes  raw image bytes (PNG/JPEG) of a single page
+     * @param mimeType    image MIME type ("image/png" or "image/jpeg")
+     * @param contextHint optional free-text hint (e.g. "Anna University semester marksheet")
+     * @return unverified observations; {@code success=false} on provider errors
+     */
+    RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint);
+}
+

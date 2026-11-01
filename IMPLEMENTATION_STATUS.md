@@ -1,9 +1,27 @@
 # Implementation Status
 
-## Current Status: Task 6 (AI Architecture & Evidence-Based Verification) — Step 1 Complete
+## Current Status: Task 6 (AI Architecture & Evidence-Based Verification) — Step 2 Complete
 
 ### Completed Features & Enhancements
 - **Branch**: `feature/generic-marksheet-extraction`
+- **Task 6 Step 2 (Vision Provider Interface & Gemini Adapter)**:
+  - Created provider-independent `VisionExtractionProvider` interface returning `RawVisionObservationDto`.
+  - Implemented `VisionCircuitBreaker` tracking consecutive failures, cooldown windows, and immediate trip on HTTP 429 quota exhaustion.
+  - Implemented `GeminiVisionProvider` calling the Gemini `generateContent` REST API with structured JSON output prompt, configurable model (`gemini-2.0-flash`), configurable timeout (default 30s), and decoupled HTTP transport.
+  - Added comprehensive unit test suite `GeminiVisionProviderTest` with 18 automated test cases covering:
+    - Successful extraction with multiple subjects and grades
+    - Markdown code fence stripping (```json ... ```)
+    - Null and missing field tolerance
+    - Malformed JSON responses and missing candidate handling
+    - HTTP 429 quota exhaustion immediate circuit opening
+    - Fast-fail when circuit breaker is OPEN
+    - HTTP 401/403 authentication failures
+    - HTTP 500/503 server errors
+    - Request timeout recording
+    - Unavailable state when API key is missing
+    - Circuit breaker reset on success and transition to HALF_OPEN after cooldown
+    - Guarantee that vision output never sets verified credits
+  - Preserved backward compatibility: all 41 backend tests pass (`BUILD SUCCESS`).
 - **Task 6 Step 1 (Architecture & DTO Design)**:
   - Formulated provider-agnostic vision extraction architecture (`VisionExtractionProvider`) supporting GeminiVision and open-weight models with timeouts, quota handling, and OCR fallback.
   - Formulated `AcademicDataResolver` for deterministic curriculum resolution protecting `MX3089 = 0.0` and `OBT351 = 3.0`.

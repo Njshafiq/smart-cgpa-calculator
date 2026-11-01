@@ -30,4 +30,9 @@ app:
     upload-dir: ${APP_STORAGE_DIR:uploads/marksheets}
   tesseract:
     datapath: ${TESSDATA_PREFIX:C:/Program Files/Tesseract-OCR/tessdata}
+  vision:
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.0-flash}
+      timeout-seconds: ${GEMINI_TIMEOUT:30}
 

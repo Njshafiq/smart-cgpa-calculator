@@ -64,6 +64,17 @@
 - `boundingBox`: Optional normalized coordinates `{ x, y, width, height }` for PDF row highlight.
 - `verificationStatus`: `VERIFIED_OFFICIAL`, `UNVERIFIED`, or `DISCREPANCY_FLAGGED`.
 
+### Vision Extraction Provider Contract (`VisionExtractionProvider`)
+- **Interface**: `com.smartcgpa.service.vision.VisionExtractionProvider`
+- **Implementations**: `GeminiVisionProvider` (`gemini-vision`) with fallback to OCR/manual review.
+- **Circuit Breaker**: `VisionCircuitBreaker` with states `CLOSED`, `OPEN`, `HALF_OPEN`.
+  - Trips `OPEN` after 3 consecutive failures (60s cooldown) or on HTTP 429 quota exhaustion (5m cooldown).
+  - While `OPEN`, calls fast-fail to conventional OCR/manual pipeline without outbound API latency.
+- **Observation Output (`RawVisionObservationDto`)**:
+  - All extracted fields (`rawSubjectCode`, `rawSubjectName`, `rawCredits`, `rawGrade`) are **unverified observations**.
+  - Provider **never** assigns `CreditSource.VERIFIED` directly.
+  - Verification is deferred exclusively to `AcademicDataResolver`.
+
 ### Credit Source Values:
 - `VERIFIED`: Populated directly from official curriculum standards (e.g. `MX3089: 0.0`, `OBT351: 3.0`).
 - `EXTRACTED`: Parsed directly from the marksheet document. If this value contradicts verified curriculum standards, the extracted value is preserved and flagged with `needsConfirmation: true`.

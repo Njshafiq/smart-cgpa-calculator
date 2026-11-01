@@ -1,0 +1,310 @@
+package com.smartcgpa.service.vision;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartcgpa.dto.RawVisionObservationDto;
+import com.smartcgpa.dto.VisionSubjectObservationDto;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.*;
+
+/**
+ * Gemini Vision provider for AI-assisted academic document extraction.
+ *
+ * <p>Calls the Gemini generateContent REST API with a structured prompt
+ * that requests JSON output matching our observation DTOs. All returned
+ * fields are <strong>unverified observations</strong>.</p>
+ *
+ * <p>Configuration is via environment variables / Spring properties:
+ * <ul>
+ *   <li>{@code GEMINI_API_KEY} / {@code app.vision.gemini.api-key}</li>
+ *   <li>{@code app.vision.gemini.model} (default: gemini-2.0-flash)</li>
+ *   <li>{@code app.vision.gemini.timeout-seconds} (default: 30)</li>
+ * </ul>
+ */
+@Service
+public class GeminiVisionProvider implements VisionExtractionProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(GeminiVisionProvider.class);
+    private static final String PROVIDER_ID = "gemini-vision";
+
+    public record HttpResponseWrapper(int statusCode, String body) {}
+
+    @FunctionalInterface
+    public interface HttpPostSender {
+        HttpResponseWrapper sendPost(String url, String requestBody, int timeoutSeconds) throws Exception;
+    }
+
+    @Value("${app.vision.gemini.api-key:${GEMINI_API_KEY:}}")
+    private String apiKey;
+
+    @Value("${app.vision.gemini.model:gemini-2.0-flash}")
+    private String modelName;
+
+    @Value("${app.vision.gemini.timeout-seconds:30}")
+    private int timeoutSeconds;
+
+    private final VisionCircuitBreaker circuitBreaker;
+    private final ObjectMapper objectMapper;
+    private HttpClient httpClient;
+    private HttpPostSender httpPostSender;
+    private boolean configured = false;
+
+    @Autowired
+    public GeminiVisionProvider(VisionCircuitBreaker circuitBreaker) {
+        this.circuitBreaker = circuitBreaker;
+        this.objectMapper = new ObjectMapper();
+    }
+
+    /** Constructor for unit testing with injected HTTP sender. */
+    GeminiVisionProvider(VisionCircuitBreaker circuitBreaker, String apiKey, String modelName,
+                         int timeoutSeconds, HttpPostSender httpPostSender) {
+        this.circuitBreaker = circuitBreaker;
+        this.objectMapper = new ObjectMapper();
+        this.apiKey = apiKey;
+        this.modelName = modelName;
+        this.timeoutSeconds = timeoutSeconds;
+        this.httpPostSender = httpPostSender;
+        this.configured = apiKey != null && !apiKey.isBlank();
+    }
+
+    @PostConstruct
+    void init() {
+        configured = apiKey != null && !apiKey.isBlank();
+        if (configured) {
+            if (httpPostSender == null) {
+                httpClient = HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(timeoutSeconds))
+                        .build();
+                httpPostSender = (url, body, timeout) -> {
+                    HttpRequest request = HttpRequest.newBuilder()
+                            .uri(URI.create(url))
+                            .header("Content-Type", "application/json")
+                            .timeout(Duration.ofSeconds(timeout))
+                            .POST(HttpRequest.BodyPublishers.ofString(body))
+                            .build();
+                    HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                    return new HttpResponseWrapper(resp.statusCode(), resp.body());
+                };
+            }
+            log.info("GeminiVisionProvider configured with model={}, timeout={}s", modelName, timeoutSeconds);
+        } else {
+            log.info("GeminiVisionProvider disabled: no API key configured (set GEMINI_API_KEY or app.vision.gemini.api-key)");
+        }
+    }
+
+    @Override
+    public String getProviderId() {
+        return PROVIDER_ID;
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return configured && circuitBreaker.allowRequest();
+    }
+
+    @Override
+    public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint) {
+        if (!configured) {
+            return errorResult("Gemini Vision not configured (no API key)");
+        }
+        if (!circuitBreaker.allowRequest()) {
+            return errorResult("Gemini Vision circuit breaker is OPEN; falling back to OCR/manual review");
+        }
+
+        try {
+            String base64Image = Base64.getEncoder().encodeToString(imageBytes);
+            String requestBody = buildRequestJson(base64Image, mimeType, contextHint);
+
+            String url = String.format(
+                    "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
+                    modelName, apiKey);
+
+            HttpResponseWrapper response = httpPostSender.sendPost(url, requestBody, timeoutSeconds);
+
+            return handleResponse(response);
+
+        } catch (java.net.http.HttpTimeoutException e) {
+            log.warn("Gemini Vision request timed out after {}s", timeoutSeconds);
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini Vision request timed out");
+        } catch (Exception e) {
+            if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("timed out")) {
+                circuitBreaker.recordFailure();
+                return errorResult("Gemini Vision request timed out");
+            }
+            log.error("Gemini Vision request failed: {}", e.getMessage());
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini Vision request failed: " + e.getMessage());
+        }
+    }
+
+    // --- Internal helpers ---
+
+    RawVisionObservationDto handleResponse(HttpResponseWrapper response) {
+        int statusCode = response.statusCode();
+
+        if (statusCode == 429) {
+            circuitBreaker.recordQuotaExhaustion();
+            return errorResult("Gemini API quota exhausted (HTTP 429). Falling back to OCR/manual review.");
+        }
+        if (statusCode == 401 || statusCode == 403) {
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini API authentication failed (HTTP " + statusCode + "). Check GEMINI_API_KEY.");
+        }
+        if (statusCode >= 500) {
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini API server error (HTTP " + statusCode + ")");
+        }
+        if (statusCode != 200) {
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini API unexpected response (HTTP " + statusCode + ")");
+        }
+
+        try {
+            RawVisionObservationDto result = parseGeminiResponse(response.body());
+            circuitBreaker.recordSuccess();
+            return result;
+        } catch (Exception e) {
+            log.warn("Failed to parse Gemini response JSON: {}", e.getMessage());
+            circuitBreaker.recordFailure();
+            return errorResult("Failed to parse Gemini response: " + e.getMessage());
+        }
+    }
+
+    RawVisionObservationDto parseGeminiResponse(String responseBody) throws JsonProcessingException {
+        JsonNode root = objectMapper.readTree(responseBody);
+
+        // Navigate Gemini response: candidates[0].content.parts[0].text
+        JsonNode candidates = root.path("candidates");
+        if (!candidates.isArray() || candidates.isEmpty()) {
+            throw new IllegalArgumentException("No candidates in Gemini response");
+        }
+        JsonNode firstCandidate = candidates.get(0);
+        JsonNode parts = firstCandidate.path("content").path("parts");
+        if (!parts.isArray() || parts.isEmpty()) {
+            throw new IllegalArgumentException("No content parts in Gemini response");
+        }
+        String textContent = parts.get(0).path("text").asText("");
+
+        // Strip markdown code fences if present
+        textContent = textContent.trim();
+        if (textContent.startsWith("```json")) {
+            textContent = textContent.substring(7);
+        } else if (textContent.startsWith("```")) {
+            textContent = textContent.substring(3);
+        }
+        if (textContent.endsWith("```")) {
+            textContent = textContent.substring(0, textContent.length() - 3);
+        }
+        textContent = textContent.trim();
+
+        JsonNode extracted = objectMapper.readTree(textContent);
+        return mapJsonToObservation(extracted);
+    }
+
+    private RawVisionObservationDto mapJsonToObservation(JsonNode node) {
+        String university = node.path("university").asText(null);
+        String institution = node.path("institution").asText(null);
+        String department = node.path("department").asText(null);
+        String regulation = node.path("regulation").asText(null);
+        Integer semester = node.has("semester") && !node.path("semester").isNull()
+                ? node.path("semester").asInt() : null;
+        String registerNumber = node.path("registerNumber").asText(null);
+        String studentName = node.path("studentName").asText(null);
+
+        List<VisionSubjectObservationDto> subjects = new ArrayList<>();
+        JsonNode subjectsNode = node.path("subjects");
+        if (subjectsNode.isArray()) {
+            for (JsonNode s : subjectsNode) {
+                String code = s.path("subjectCode").asText(null);
+                String name = s.path("subjectName").asText(null);
+                BigDecimal credits = null;
+                if (s.has("credits") && !s.path("credits").isNull()) {
+                    try {
+                        credits = new BigDecimal(s.path("credits").asText());
+                    } catch (NumberFormatException ignored) {}
+                }
+                String grade = s.path("grade").asText(null);
+                String status = s.path("status").asText(null);
+                subjects.add(new VisionSubjectObservationDto(code, name, credits, grade, status));
+            }
+        }
+
+        return new RawVisionObservationDto(
+                university, institution, department, regulation, semester,
+                registerNumber, studentName, subjects, PROVIDER_ID, true, null
+        );
+    }
+
+    private String buildRequestJson(String base64Image, String mimeType, String contextHint) throws JsonProcessingException {
+        String prompt = buildPrompt(contextHint);
+
+        // Build the Gemini API request structure
+        Map<String, Object> inlineData = new LinkedHashMap<>();
+        inlineData.put("mimeType", mimeType);
+        inlineData.put("data", base64Image);
+
+        Map<String, Object> imagePart = Map.of("inlineData", inlineData);
+        Map<String, Object> textPart = Map.of("text", prompt);
+
+        Map<String, Object> content = Map.of("parts", List.of(imagePart, textPart));
+        Map<String, Object> requestBody = Map.of("contents", List.of(content));
+
+        return objectMapper.writeValueAsString(requestBody);
+    }
+
+    private String buildPrompt(String contextHint) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("You are analyzing an academic marksheet or grade sheet document image.\n");
+        if (contextHint != null && !contextHint.isBlank()) {
+            sb.append("Context: ").append(contextHint).append("\n");
+        }
+        sb.append("\nExtract ALL visible information and return ONLY valid JSON (no markdown, no explanation) ");
+        sb.append("with this exact structure:\n");
+        sb.append("{\n");
+        sb.append("  \"university\": \"string or null\",\n");
+        sb.append("  \"institution\": \"string or null\",\n");
+        sb.append("  \"department\": \"string or null\",\n");
+        sb.append("  \"regulation\": \"string or null (e.g. '2021')\",\n");
+        sb.append("  \"semester\": number_or_null,\n");
+        sb.append("  \"registerNumber\": \"string or null\",\n");
+        sb.append("  \"studentName\": \"string or null\",\n");
+        sb.append("  \"subjects\": [\n");
+        sb.append("    {\n");
+        sb.append("      \"subjectCode\": \"string\",\n");
+        sb.append("      \"subjectName\": \"string or null\",\n");
+        sb.append("      \"credits\": \"number or null\",\n");
+        sb.append("      \"grade\": \"string (O, A+, A, B+, B, C, U, RA, SA, W)\",\n");
+        sb.append("      \"status\": \"string or null (PASS, FAIL, RA, ABSENT)\"\n");
+        sb.append("    }\n");
+        sb.append("  ]\n");
+        sb.append("}\n\n");
+        sb.append("Rules:\n");
+        sb.append("- Extract exactly what is visible. Do not invent or guess values.\n");
+        sb.append("- If a field is not visible, set it to null.\n");
+        sb.append("- Subject codes are alphanumeric (e.g. CS3251, MX3089, HS3152).\n");
+        sb.append("- Return ONLY the JSON object, no additional text.\n");
+        return sb.toString();
+    }
+
+    private RawVisionObservationDto errorResult(String message) {
+        return new RawVisionObservationDto(
+                null, null, null, null, null, null, null,
+                Collections.emptyList(), PROVIDER_ID, false, message
+        );
+    }
+}
+
