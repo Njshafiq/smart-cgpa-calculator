@@ -98,6 +98,29 @@
 ### 2. Parse Marksheet (Guest Mode)
 `POST /api/marksheet/parse-guest`
 - **Request**: `multipart/form-data` with `file: MultipartFile`
+- **Response**: `200 OK` `ExtractionResultDto` (identical format to authenticated extraction, ephemeral storage without DB record).
+
+### 3. Curriculum Evidence Endpoints
+
+#### Retrieve Subject Evidence
+`GET /api/curriculum/evidence`
+- **Parameters**:
+  - `university` (optional, default `"Anna University"`)
+  - `regulation` (optional, default `"2021"`)
+  - `department` (optional, default `"CSE"`)
+  - `subjectCode` (required, e.g. `"MX3089"`, `"OBT351"`)
+  - `semester` (optional, e.g. `6`)
+- **Response**: `200 OK` `CurriculumEvidenceDto` or `404 Not Found`
+
+#### Render Curriculum PDF Page Image
+`GET /api/curriculum/page-image`
+- **Parameters**:
+  - `document` (required, e.g. `"R2021_CSE_Revised.pdf"`)
+  - `page` (required, 1-based page number)
+  - `dpi` (optional, default `150`)
+- **Security**: Strict path traversal validation (rejects `..`, `/`, `\` outside `curriculum-sources/`).
+- **Response**: `200 OK` `image/png` with `Cache-Control: public, max-age=86400`.
+
 - **Response**: `200 OK` `ExtractionResultDto` (ephemeral processing, no DB storage required).
 
 ## GPA Calculation Endpoints

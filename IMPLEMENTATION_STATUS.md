@@ -1,9 +1,44 @@
 # Implementation Status
 
-## Current Status: Academic Data Resolver (Task 1) Complete
+## Current Status: Tasks 2, 3, and 4 Complete (Curriculum Evidence, Side-by-Side Review UI, Complete Workflow)
 
 ### Completed Features & Enhancements
 - **Branch**: `feature/generic-marksheet-extraction`
+- **Curriculum Evidence Extraction Engine (Task 2)**:
+  - Created `CurriculumEvidenceRepository` interface and `PdfBoxCurriculumEvidenceRepository` implementation.
+  - Apache PDFBox 3.0.3 extracts curriculum table rows, exact 1-based page numbers, and text excerpts from official Anna University syllabus PDFs (`R2021_CSE_Revised.pdf`, `R2021_IT.pdf`, `R2021_CSE_Original.pdf`).
+  - Computes top-down normalized bounding boxes (`x`, `y`, `width`, `height` in 0.0–1.0 coordinate space) for visual row highlighting.
+  - On-demand PDF page rendering via `PDFRenderer` (`/api/curriculum/page-image`) to PNG bytes with proper resource closing and caching headers (`max-age=86400`).
+  - Security: Directory traversal defense prohibiting path separators (`..`, `/`, `\`) outside `curriculum-sources/`.
+  - Added REST endpoint: `GET /api/curriculum/evidence` and `GET /api/curriculum/page-image` (permitted for public access in `SecurityConfig`).
+  - Added unit and controller tests: `PdfBoxCurriculumEvidenceRepositoryTest` and `CurriculumEvidenceControllerTest` (12/12 tests passing).
+- **Side-by-Side Marksheet & Curriculum Review UI (Task 3)**:
+  - Completely redesigned `ReviewCorrection.tsx` into a responsive side-by-side inspection studio.
+  - **Left Panel**:
+    - Extracted subjects table with Rule D-21 (`[Code — Name]`), credit source badges (`VERIFIED`, `EXTRACTED`, `MANUAL`, `UNVERIFIED`), grade, and status.
+    - Tab to view original uploaded document (PDF via iframe or image via zoomable canvas) with zoom in/out controls.
+  - **Right Panel (Curriculum Evidence)**:
+    - Interactive row selection: clicking any subject row updates the evidence panel immediately.
+    - Displays official source PDF filename, page number, course category (`MC`, `OEC`, `PEC`, `PCC`), and text excerpt.
+    - Live PDF page excerpt rendering with animated SVG/HTML bounding box highlight positioned precisely over the matching row.
+    - Credit discrepancy resolution banner: allows student to adopt official credits or keep extracted values.
+    - Collapsible evidence panel toggle.
+  - **Confirmation & Non-Credit Support**:
+    - Validates that non-credit courses (e.g. `MX3089 = 0.0`) are valid and permitted.
+    - Blocks submission only when credits are missing (`null`) with helpful visual alerts.
+- **Complete Marksheet Extraction Workflow Integration (Task 4)**:
+  - Full end-to-end extraction pipeline:
+    1. Digital PDF text extraction via PDFBox.
+    2. Scanned PDF and image extraction via Tesseract OCR + `ImageNormalizationUtil`.
+    3. Layout-agnostic parser fallback (`GenericLayoutAgnosticExtractor`).
+    4. Optional Gemini Vision fallback (`VisionExtractionProvider` + `VisionCircuitBreaker`) when conventional extraction yields 0 rows.
+    5. Complete resolution via `AcademicDataResolverImpl`: matches against official curriculum catalog, protects facts (`MX3089 = 0.0 MC`, `OBT351 = 3.0 OEC`), flags discrepancies, and attaches verified `CurriculumEvidenceDto`.
+    6. Side-by-side student review and discrepancy resolution.
+    7. Explicit confirmation and validation.
+    8. Deterministic Java `BigDecimal` GPA calculation engine with half-up rounding (2 decimal places).
+    9. Persistence: Authenticated users save to PostgreSQL with duplicate overwrite protection; guests persist to browser `localStorage`.
+  - Comprehensive end-to-end integration test suite: `WorkflowIntegrationTest` (covering all 20 workflow requirements).
+  - Test suite status: **73/73 backend tests passing**; frontend build **0 errors** (`tsc -b && vite build`).
 - **Academic Data Resolver (Task 1)**:
   - Created `AcademicDataResolver` interface and `AcademicDataResolverImpl` service.
   - Multi-regulation resolution (`ResolutionContext`: university, regulation, department, semester).

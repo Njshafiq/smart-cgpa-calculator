@@ -35,4 +35,7 @@ app:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-2.0-flash}
       timeout-seconds: ${GEMINI_TIMEOUT:30}
+  curriculum:
+    sources-dir: ${CURRICULUM_SOURCES_DIR:curriculum-sources}
+
 

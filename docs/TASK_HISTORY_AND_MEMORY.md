@@ -125,6 +125,58 @@ This document tracks all user prompts, design decisions, architectural modificat
 
 ---
 
+### 9. Task 2: Curriculum Evidence Extraction Engine
+- **User Prompt:**
+  > "Implement an actual curriculum evidence extraction engine using Apache PDFBox 3.0.3. Retrieve evidence from official Anna University curriculum PDFs... Requirements: CurriculumEvidenceRepository, PdfBoxCurriculumEvidenceRepository, search correct PDF, identify matching row, extract text and coordinates, normalize bounding boxes 0-1, render PDF page on demand, close resources, path traversal prevention, API endpoints, comprehensive tests."
+- **Implemented Actions:**
+  - Created `CurriculumEvidenceRepository` interface and `PdfBoxCurriculumEvidenceRepository` implementation.
+  - PDFBox 3.0.3 scans official curriculum PDFs (`R2021_CSE_Revised.pdf`, `R2021_IT.pdf`, `R2021_CSE_Original.pdf`) indexing 249+ curriculum table rows.
+  - Extracts 1-based page numbers, line text excerpts, categories (`MC`, `OEC`, `PEC`, `PCC`), verified credits, and normalized bounding boxes (`x`, `y`, `width`, `height` in 0.0–1.0 top-down coordinate space).
+  - Implemented on-demand PDF page rendering to PNG image bytes using `org.apache.pdfbox.rendering.PDFRenderer` with proper resource closing.
+  - Secured against path traversal: prohibits `..`, `/`, `\` outside `curriculum-sources/`.
+  - Created `CurriculumEvidenceController` with endpoints `GET /api/curriculum/evidence` and `GET /api/curriculum/page-image` (permitted for public access in `SecurityConfig`).
+  - Authored test suites `PdfBoxCurriculumEvidenceRepositoryTest` and `CurriculumEvidenceControllerTest` (12 tests passing).
+
+---
+
+### 10. Task 3: Side-by-Side Marksheet & Curriculum Review UI
+- **User Prompt:**
+  > "Build a reliable student review interface that displays: 1. The original uploaded marksheet. 2. Extracted subject information. 3. Matching official Anna University curriculum evidence. Responsive side-by-side review experience..."
+- **Implemented Actions:**
+  - Redesigned `ReviewCorrection.tsx` into a responsive 2-column inspection studio (`lg:grid-cols-12`).
+  - **Left Panel (7 cols)**:
+    - Interactive subjects table with Rule D-21 badges (`[Code — Name]`), credit source tags (`VERIFIED`, `EXTRACTED`, `MANUAL`, `UNVERIFIED`), grade editing, and row selection.
+    - Tabbed original document viewer supporting PDF iframe or zoomable image preview with zoom in/out controls.
+  - **Right Panel (5 cols)**:
+    - Official curriculum evidence card for selected subject.
+    - Displays official source PDF, page number, category, and text excerpt.
+    - Rendered official curriculum page image with animated, normalized bounding box overlay highlight.
+    - Discrepancy resolution card: allows student to adopt official credits or keep extracted credits.
+    - Collapsible panel toggle.
+  - **Validation & Non-Credit Support**:
+    - Supports legitimate 0-credit mandatory/audit courses (`MX3089 = 0.0 MC`).
+    - Disables confirm button and highlights row in red only when credits are missing (`null`).
+  - Updated `MarksheetUploader.tsx` to pass `fileUrl` and `fileType` via blob object URLs.
+  - Frontend compiled cleanly with zero TypeScript errors (`tsc -b && vite build`).
+
+---
+
+### 11. Task 4: Complete Marksheet Extraction Workflow Integration
+- **User Prompt:**
+  > "Connect all existing extraction, verification, evidence and student review components into one complete working workflow for both guest and registered students... Conventional first: PDFBox -> Tesseract -> Generic parser -> ConfidenceEvaluator -> Optional Gemini fallback -> AcademicDataResolver + CurriculumEvidence -> ReviewCorrection -> Confirmation -> Deterministic GPA calculation & persistence."
+- **Implemented Actions:**
+  - Integrated `AcademicDataResolver` and `VisionExtractionProvider` into `MarksheetExtractionServiceImpl`.
+  - Configured fallback priority: conventional extraction first (PDFBox, Tesseract with normalization, generic parser).
+  - If 0 rows are yielded and `visionProvider.isAvailable()`, invokes Gemini Vision fallback respecting the circuit breaker and resolves unverified observations through `AcademicDataResolver`.
+  - All observations pass through `AcademicDataResolver`, which queries official curriculum records, attaches official PDF evidence from `CurriculumEvidenceRepository`, and flags discrepancies while preserving original extracted values.
+  - GPA calculation remains 100% deterministic using Java `BigDecimal` / TypeScript equivalents with half-up rounding.
+  - Authored comprehensive integration test suite `WorkflowIntegrationTest` covering all 20 required scenarios (digital PDF, scanned, generic parser, Gemini fallback, Gemini unavailable, zero credits, missing credits, discrepancy flagging, evidence retrieval, deterministic calculation, guest ephemeral isolation).
+  - All 73 backend tests pass (`BUILD SUCCESS`). Frontend builds with 0 errors.
+
+---
+
+---
+
 ## Key Invariants & Rules Preserved Across All Tasks
 
 1. **Deterministic Calculation**: All GPA calculations use Java `BigDecimal` / TypeScript equivalents with `HALF_UP` rounding to 2 decimal places.

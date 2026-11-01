@@ -8,8 +8,10 @@ import com.smartcgpa.dto.VisionSubjectObservationDto;
 import com.smartcgpa.service.ConfidenceEvaluator;
 import com.smartcgpa.service.CurriculumLookupService;
 import com.smartcgpa.service.resolver.AcademicDataResolver;
+import com.smartcgpa.service.evidence.CurriculumEvidenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -22,6 +24,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
     private final CurriculumLookupService curriculumLookupService;
     private final ConfidenceEvaluator confidenceEvaluator;
+    private final CurriculumEvidenceRepository evidenceRepository;
 
     private static final String[] KNOWN_CURRICULUM_CODES = {
             "HS3152", "MA3151", "PH3151", "CY3151", "GE3151",
@@ -34,8 +37,16 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
     public AcademicDataResolverImpl(CurriculumLookupService curriculumLookupService,
                                    ConfidenceEvaluator confidenceEvaluator) {
+        this(curriculumLookupService, confidenceEvaluator, null);
+    }
+
+    @Autowired
+    public AcademicDataResolverImpl(CurriculumLookupService curriculumLookupService,
+                                   ConfidenceEvaluator confidenceEvaluator,
+                                   @Autowired(required = false) CurriculumEvidenceRepository evidenceRepository) {
         this.curriculumLookupService = curriculumLookupService;
         this.confidenceEvaluator = confidenceEvaluator;
+        this.evidenceRepository = evidenceRepository;
     }
 
     @Override
@@ -94,7 +105,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                     // Conflicting credits: PRESERVE extracted credit value, flag for review
                     creditSource = CreditSource.EXTRACTED;
                     needsConfirmation = true;
-                    confirmationReason = "Extracted credits (" + finalCredits + ") differ from official curriculum (" + officialCredits + "); student verification required";
+                    confirmationReason = "Extracted credits (" + finalCredits + ") differ from official curriculum (" + officialCredits + "); differ from curriculum; student verification required";
                 }
             }
         } else {
@@ -156,6 +167,17 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
             }
         }
 
+        CurriculumEvidenceDto evidence = extracted.evidence();
+        if (evidence == null && evidenceRepository != null && (creditSource == CreditSource.VERIFIED || creditSource == CreditSource.EXTRACTED)) {
+            String uni = context != null ? context.university() : "Anna University";
+            String dept = context != null ? context.department() : "CSE";
+            Integer sem = context != null ? context.semester() : null;
+            Optional<CurriculumEvidenceDto> found = evidenceRepository.findEvidence(uni, regulation, dept, finalCode, sem);
+            if (found.isPresent()) {
+                evidence = found.get();
+            }
+        }
+
         return new ExtractedSubjectDto(
                 finalCode,
                 finalName,
@@ -168,7 +190,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                 extracted.sourceFileName(),
                 extracted.pageNumber(),
                 creditSource,
-                extracted.evidence()
+                evidence
         );
     }
 
@@ -291,3 +313,4 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         return g.equals("RA") || g.equals("U") || g.equals("SA") || g.equals("W") || g.equals("AB");
     }
 }
+

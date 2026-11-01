@@ -95,7 +95,12 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtracti
         );
         return;
       }
-      onExtractionComplete(data);
+      onExtractionComplete({
+        ...data,
+        uploadedFile: selected,
+        fileUrl: URL.createObjectURL(selected),
+        fileType: selected.type,
+      });
     } catch (err: any) {
       setError(err.message || 'Error uploading file');
     } finally {
