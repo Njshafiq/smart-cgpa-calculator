@@ -137,3 +137,4 @@ class PdfBoxCurriculumEvidenceRepositoryTest {
         assertThrows(IllegalArgumentException.class, () -> repository.renderPageImage("R2021_CSE_Revised.pdf", 0, 150));
     }
 }
+

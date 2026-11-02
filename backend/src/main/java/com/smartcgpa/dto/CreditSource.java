@@ -6,3 +6,4 @@ public enum CreditSource {
     MANUAL,
     UNVERIFIED
 }
+

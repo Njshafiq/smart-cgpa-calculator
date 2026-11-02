@@ -9,3 +9,4 @@ public record BoundingBoxDto(
         float width,
         float height
 ) {}
+

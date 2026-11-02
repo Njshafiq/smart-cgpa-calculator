@@ -88,3 +88,4 @@ public interface AcademicDataResolver {
      */
     List<ExtractedSubjectDto> resolveVisionObservations(RawVisionObservationDto visionResult, ResolutionContext context);
 }
+

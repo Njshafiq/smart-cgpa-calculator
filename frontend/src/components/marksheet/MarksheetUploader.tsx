@@ -87,16 +87,17 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtracti
       }
 
       const data = await res.json();
-      if (!data.subjects || data.subjects.length === 0) {
+      if (!data.isAcademicDocument && (!data.subjects || data.subjects.length === 0)) {
         setError(
-          'Document uploaded is not an Anna University semester marksheet. No subject courses/grades table was found (Detected: Register No: ' +
+          'Uploaded document does not appear to be an academic marksheet or grade sheet. No subject courses or grades were found (Detected: Register No: ' +
             (data.registerNumber || 'None') +
-            '). Please upload an official semester marksheet / grade sheet.'
+            '). Please upload a valid semester marksheet, grade card, or examination record from any university.'
         );
         return;
       }
       onExtractionComplete({
         ...data,
+        subjects: data.subjects || [],
         uploadedFile: selected,
         fileUrl: URL.createObjectURL(selected),
         fileType: selected.type,

@@ -219,9 +219,12 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         String university = node.path("university").asText(null);
         String institution = node.path("institution").asText(null);
         String department = node.path("department").asText(null);
+        String degree = node.path("degree").asText(null);
         String regulation = node.path("regulation").asText(null);
         Integer semester = node.has("semester") && !node.path("semester").isNull()
                 ? node.path("semester").asInt() : null;
+        String academicYear = node.path("academicYear").asText(null);
+        String examinationPeriod = node.path("examinationPeriod").asText(null);
         String registerNumber = node.path("registerNumber").asText(null);
         String studentName = node.path("studentName").asText(null);
 
@@ -239,13 +242,34 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                 }
                 String grade = s.path("grade").asText(null);
                 String status = s.path("status").asText(null);
-                subjects.add(new VisionSubjectObservationDto(code, name, credits, grade, status));
+
+                BigDecimal internalMarks = null;
+                if (s.has("internalMarks") && !s.path("internalMarks").isNull()) {
+                    try {
+                        internalMarks = new BigDecimal(s.path("internalMarks").asText());
+                    } catch (NumberFormatException ignored) {}
+                }
+                BigDecimal externalMarks = null;
+                if (s.has("externalMarks") && !s.path("externalMarks").isNull()) {
+                    try {
+                        externalMarks = new BigDecimal(s.path("externalMarks").asText());
+                    } catch (NumberFormatException ignored) {}
+                }
+                BigDecimal totalMarks = null;
+                if (s.has("totalMarks") && !s.path("totalMarks").isNull()) {
+                    try {
+                        totalMarks = new BigDecimal(s.path("totalMarks").asText());
+                    } catch (NumberFormatException ignored) {}
+                }
+
+                subjects.add(new VisionSubjectObservationDto(code, name, credits, grade, status, internalMarks, externalMarks, totalMarks));
             }
         }
 
         return new RawVisionObservationDto(
                 university, institution, department, regulation, semester,
-                registerNumber, studentName, subjects, PROVIDER_ID, true, null
+                registerNumber, studentName, subjects, PROVIDER_ID, true, null,
+                degree, academicYear, examinationPeriod
         );
     }
 
@@ -268,7 +292,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     private String buildPrompt(String contextHint) {
         StringBuilder sb = new StringBuilder();
-        sb.append("You are analyzing an academic marksheet or grade sheet document image.\n");
+        sb.append("You are analyzing an academic marksheet, university grade sheet, or student counselling examination record image from ANY university.\n");
         if (contextHint != null && !contextHint.isBlank()) {
             sb.append("Context: ").append(contextHint).append("\n");
         }
@@ -278,8 +302,11 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         sb.append("  \"university\": \"string or null\",\n");
         sb.append("  \"institution\": \"string or null\",\n");
         sb.append("  \"department\": \"string or null\",\n");
-        sb.append("  \"regulation\": \"string or null (e.g. '2021')\",\n");
+        sb.append("  \"degree\": \"string or null (e.g. 'B.E.', 'B.Tech', 'B.Sc')\",\n");
+        sb.append("  \"regulation\": \"string or null (e.g. '2021', '2017')\",\n");
         sb.append("  \"semester\": number_or_null,\n");
+        sb.append("  \"academicYear\": \"string or null (e.g. '2022-2023')\",\n");
+        sb.append("  \"examinationPeriod\": \"string or null (e.g. 'April / May 2024')\",\n");
         sb.append("  \"registerNumber\": \"string or null\",\n");
         sb.append("  \"studentName\": \"string or null\",\n");
         sb.append("  \"subjects\": [\n");
@@ -287,15 +314,22 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         sb.append("      \"subjectCode\": \"string\",\n");
         sb.append("      \"subjectName\": \"string or null\",\n");
         sb.append("      \"credits\": \"number or null\",\n");
-        sb.append("      \"grade\": \"string (O, A+, A, B+, B, C, U, RA, SA, W)\",\n");
-        sb.append("      \"status\": \"string or null (PASS, FAIL, RA, ABSENT)\"\n");
+        sb.append("      \"grade\": \"string or null (O, A+, A, B+, B, C, P, S, U, RA, SA, W)\",\n");
+        sb.append("      \"status\": \"string or null (PASS, FAIL, RA, ABSENT, CLEARED)\",\n");
+        sb.append("      \"internalMarks\": \"number or null\",\n");
+        sb.append("      \"externalMarks\": \"number or null\",\n");
+        sb.append("      \"totalMarks\": \"number or null\"\n");
         sb.append("    }\n");
         sb.append("  ]\n");
         sb.append("}\n\n");
         sb.append("Rules:\n");
         sb.append("- Extract exactly what is visible. Do not invent or guess values.\n");
-        sb.append("- If a field is not visible, set it to null.\n");
-        sb.append("- Subject codes are alphanumeric (e.g. CS3251, MX3089, HS3152).\n");
+        sb.append("- University-agnostic: Support documents from any university or educational institution.\n");
+        sb.append("- Handwritten records: Read handwritten subject names, codes, marks, and letter grades accurately.\n");
+        sb.append("- Semester headings: If page states 'FIRST SEMESTER' or 'THIRD SEMESTER' or 'FIFTH SEMESTER', set semester to 1, 3, 5 etc.\n");
+        sb.append("- If a field (e.g. registerNumber or credits) is not visible, set it to null.\n");
+        sb.append("- Do not extract signatures, counsellor remarks ('Comments by Counsellor'), or summary GPA fields as subjects.\n");
+        sb.append("- Subject codes are alphanumeric (e.g. CS3251, MX3089, HS3152, MA3354, 18CS51, CS101).\n");
         sb.append("- Return ONLY the JSON object, no additional text.\n");
         return sb.toString();
     }

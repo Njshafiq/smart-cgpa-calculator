@@ -45,13 +45,11 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
 
     @Override
     public ExtractionResultDto extract(UUID userId, MultipartFile file) {
-        // Implementation for router usage
         return extractEphemeral(file);
     }
 
     @Override
     public ExtractionResultDto extractEphemeral(MultipartFile file) {
-        // Not used directly without rawText
         return parseRawText("", file.getOriginalFilename());
     }
 
@@ -59,47 +57,98 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
         List<ExtractedSubjectDto> subjects = new ArrayList<>();
         Set<String> seenCodes = new HashSet<>();
 
+        String detectedUniv = AcademicDocumentDetector.detectUniversityName(rawText);
+        String detectedInst = AcademicDocumentDetector.detectInstitutionName(rawText);
+        String detectedDept = AcademicDocumentDetector.detectDepartment(rawText);
+        String detectedDegree = AcademicDocumentDetector.detectDegree(rawText);
+        String detectedAcadYear = AcademicDocumentDetector.detectAcademicYear(rawText);
+        String detectedExamPeriod = AcademicDocumentDetector.detectExaminationPeriod(rawText);
+        boolean isExplicitOtherUniv = (detectedUniv != null && !detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
+        boolean checkAnnaCurriculum = !isExplicitOtherUniv;
+        boolean isAnnaUniv = (detectedUniv != null && detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
+
         String[] lines = rawText.split("\\r?\\n");
         for (String line : lines) {
             LayoutAgnosticRowParser.ParsedRow row = LayoutAgnosticRowParser.parseLine(line);
-            if (row != null && !seenCodes.contains(row.subjectCode())) {
+            if (row != null) {
                 String originalCode = row.subjectCode();
-                CurriculumCodeSnapper.SnappedResult snap = CurriculumCodeSnapper.snap(originalCode, curriculumLookupService, "2021");
-                String finalCode = snap.resolvedCode();
-
-                if (seenCodes.contains(finalCode)) continue;
-                seenCodes.add(finalCode);
-
+                String finalCode = originalCode;
                 String subjectName = row.subjectName();
                 BigDecimal credits = row.credits();
-                boolean needsConfirmation = snap.wasSnapped();
-                String reason = snap.wasSnapped() ? "Code corrected from OCR text ('" + originalCode + "'); please confirm" : "";
+                boolean needsConfirmation = false;
+                String reason = "";
 
-                Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", finalCode);
-                CreditSource creditSource;
-                if (lookup.isPresent()) {
-                    subjectName = lookup.get().subjectName();
-                    BigDecimal verifiedCredits = lookup.get().defaultCredits();
-                    if (credits == null) {
-                        credits = verifiedCredits;
-                        creditSource = CreditSource.VERIFIED;
-                    } else {
-                        creditSource = CreditSource.EXTRACTED;
-                        if (credits.compareTo(verifiedCredits) != 0) {
+                if (!originalCode.isEmpty()) {
+                    if (checkAnnaCurriculum) {
+                        CurriculumCodeSnapper.SnappedResult snap = CurriculumCodeSnapper.snap(originalCode, curriculumLookupService, "2021");
+                        finalCode = snap.resolvedCode();
+                        needsConfirmation = snap.wasSnapped();
+                        reason = snap.wasSnapped() ? "Code corrected from OCR text ('" + originalCode + "'); please confirm" : "";
+                    }
+
+                    if (seenCodes.contains(finalCode)) continue;
+                    seenCodes.add(finalCode);
+                } else {
+                    // Handwritten row where code was empty but subjectName is present
+                    if (checkAnnaCurriculum) {
+                        Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName("2021", subjectName);
+                        if (nameMatch.isPresent()) {
+                            finalCode = nameMatch.get().subjectCode();
+                            if (seenCodes.contains(finalCode)) continue;
+                            seenCodes.add(finalCode);
+
+                            subjectName = nameMatch.get().subjectName();
+                            credits = nameMatch.get().defaultCredits();
                             needsConfirmation = true;
-                            String diffMsg = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
-                            reason = reason.isEmpty() ? diffMsg : reason + "; " + diffMsg;
+                            reason = "Subject code suggested from name ('" + row.subjectName() + "' -> " + finalCode + "); please confirm";
+                        } else {
+                            finalCode = "";
+                            needsConfirmation = true;
+                            reason = "Subject code could not be determined; student verification required";
+                        }
+                    } else {
+                        finalCode = "";
+                        needsConfirmation = true;
+                        reason = "Subject code could not be determined; student verification required";
+                    }
+                }
+
+                CreditSource creditSource;
+                if (checkAnnaCurriculum && !finalCode.isEmpty()) {
+                    Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", finalCode);
+                    if (lookup.isPresent()) {
+                        subjectName = lookup.get().subjectName();
+                        BigDecimal verifiedCredits = lookup.get().defaultCredits();
+                        if (credits == null) {
+                            credits = verifiedCredits;
+                            creditSource = CreditSource.VERIFIED;
+                        } else {
+                            creditSource = CreditSource.EXTRACTED;
+                            if (credits.compareTo(verifiedCredits) != 0) {
+                                needsConfirmation = true;
+                                String diffMsg = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
+                                reason = reason.isEmpty() ? diffMsg : reason + "; " + diffMsg;
+                            }
+                        }
+                    } else {
+                        creditSource = credits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                        if (credits == null) {
+                            needsConfirmation = true;
+                            reason = reason.isEmpty() ? "Credits not found in curriculum; student verification required" : reason + "; Credits not found";
                         }
                     }
                 } else {
                     creditSource = credits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                    if (subjectName == null || subjectName.isBlank()) {
+                        subjectName = finalCode.isEmpty() ? "Unknown Subject" : "Subject " + finalCode;
+                    }
                     if (credits == null) {
                         needsConfirmation = true;
-                        reason = reason.isEmpty() ? "Credits not found in curriculum; student verification required" : reason + "; Credits not found";
+                        reason = reason.isEmpty() ? "Credits not found on document; student verification required" : reason;
                     }
                 }
 
-                ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, row.grade(), credits, "2021");
+                ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, row.grade(), credits, checkAnnaCurriculum ? "2021" : null);
                 boolean finalConfirmation = needsConfirmation || eval.needsConfirmation() || credits == null;
                 String finalReason = reason.isEmpty() ? eval.reason() : reason;
 
@@ -111,28 +160,43 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                         eval.score(),
                         finalConfirmation,
                         finalReason,
-                        row.grade().equals("RA") || row.grade().equals("U"),
+                        "RA".equalsIgnoreCase(row.grade()) || "U".equalsIgnoreCase(row.grade()) || "FAIL".equalsIgnoreCase(row.status()),
                         sourceFileName,
                         1,
-                        creditSource
+                        creditSource,
+                        null,
+                        row.status(),
+                        row.internalMarks(),
+                        row.externalMarks(),
+                        row.totalMarks()
                 ));
             }
         }
 
         BigDecimal overall = confidenceEvaluator.computeOverallConfidence(subjects);
         boolean reviewRequired = subjects.isEmpty() || subjects.stream().anyMatch(ExtractedSubjectDto::needsConfirmation);
+        Integer detectedSem = AcademicDocumentDetector.detectSemesterNumber(rawText);
+        int finalSem = detectedSem != null ? detectedSem : 1;
+        boolean isAcademic = AcademicDocumentDetector.hasAcademicSignals(rawText) || !subjects.isEmpty();
 
         return new ExtractionResultDto(
                 null,
                 null,
-                "Student",
-                1,
-                "2021",
+                null,
+                finalSem,
+                isAnnaUniv ? "2021" : null,
                 overall,
                 reviewRequired,
                 subjects,
-                rawText
+                rawText,
+                isAcademic,
+                detectedUniv,
+                detectedInst,
+                detectedDept,
+                detectedDegree,
+                null,
+                detectedAcadYear,
+                detectedExamPeriod
         );
     }
 }
-

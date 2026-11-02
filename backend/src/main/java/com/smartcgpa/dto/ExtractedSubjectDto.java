@@ -15,8 +15,47 @@ public record ExtractedSubjectDto(
         String sourceFileName,
         Integer pageNumber,
         CreditSource creditSource,
-        CurriculumEvidenceDto evidence
+        CurriculumEvidenceDto evidence,
+        String status,
+        BigDecimal internalMarks,
+        BigDecimal externalMarks,
+        BigDecimal totalMarks
 ) {
+    // Backward-compatible 12-arg constructor
+    public ExtractedSubjectDto(
+            String subjectCode,
+            String subjectName,
+            BigDecimal credits,
+            String grade,
+            BigDecimal confidence,
+            boolean needsConfirmation,
+            String confirmationReason,
+            boolean isBacklog,
+            String sourceFileName,
+            Integer pageNumber,
+            CreditSource creditSource,
+            CurriculumEvidenceDto evidence
+    ) {
+        this(
+                subjectCode,
+                subjectName,
+                credits,
+                grade,
+                confidence,
+                needsConfirmation,
+                confirmationReason,
+                isBacklog,
+                sourceFileName,
+                pageNumber,
+                creditSource,
+                evidence,
+                null,
+                null,
+                null,
+                null
+        );
+    }
+
     // Backward-compatible 11-arg constructor
     public ExtractedSubjectDto(
             String subjectCode,
@@ -43,6 +82,10 @@ public record ExtractedSubjectDto(
                 sourceFileName,
                 pageNumber,
                 creditSource,
+                null,
+                null,
+                null,
+                null,
                 null
         );
     }
@@ -72,6 +115,10 @@ public record ExtractedSubjectDto(
                 sourceFileName,
                 pageNumber,
                 credits != null ? CreditSource.VERIFIED : CreditSource.UNVERIFIED,
+                null,
+                null,
+                null,
+                null,
                 null
         );
     }
@@ -87,6 +134,23 @@ public record ExtractedSubjectDto(
             String confirmationReason,
             boolean isBacklog
     ) {
-        this(subjectCode, subjectName, credits, grade, confidence, needsConfirmation, confirmationReason, isBacklog, null, null, credits != null ? CreditSource.VERIFIED : CreditSource.UNVERIFIED, null);
+        this(
+                subjectCode,
+                subjectName,
+                credits,
+                grade,
+                confidence,
+                needsConfirmation,
+                confirmationReason,
+                isBacklog,
+                null,
+                null,
+                credits != null ? CreditSource.VERIFIED : CreditSource.UNVERIFIED,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
     }
 }

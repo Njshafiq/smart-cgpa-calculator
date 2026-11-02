@@ -12,7 +12,10 @@ import {
   ZoomIn,
   ZoomOut,
   HelpCircle,
-  Columns
+  Columns,
+  Building2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 interface BoundingBox {
@@ -48,7 +51,11 @@ interface SubjectItem {
   needsConfirmation?: boolean;
   confirmationReason?: string;
   isBacklog?: boolean;
-  creditSource?: 'VERIFIED' | 'EXTRACTED' | 'MANUAL' | 'UNVERIFIED';
+  status?: string;
+  internalMarks?: number | null;
+  externalMarks?: number | null;
+  totalMarks?: number | null;
+  creditSource?: 'VERIFIED' | 'EXTRACTED' | 'AI_SUGGESTED' | 'MANUAL' | 'UNVERIFIED';
   evidence?: CurriculumEvidence | null;
 }
 
@@ -59,21 +66,59 @@ interface ReviewCorrectionProps {
   isGuest?: boolean;
 }
 
+const STANDARD_UNIVERSITIES = [
+  'Anna University',
+  'Visvesvaraya Technological University (VTU)',
+  'Jawaharlal Nehru Technological University (JNTU)',
+  'Other / Autonomous Institution',
+];
+
 export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   extractionData,
   onSaved,
   onCancel,
   isGuest = false,
 }) => {
+  // University identification state
+  const initialUniv = extractionData.universityName || 'Anna University';
+  const isKnownUniv = STANDARD_UNIVERSITIES.slice(0, 3).includes(initialUniv);
+  const [selectedUniversity, setSelectedUniversity] = useState<string>(
+    isKnownUniv ? initialUniv : 'Other / Autonomous Institution'
+  );
+  const [customUniversity, setCustomUniversity] = useState<string>(
+    isKnownUniv ? '' : initialUniv || ''
+  );
+
+  const effectiveUniversity =
+    selectedUniversity === 'Other / Autonomous Institution'
+      ? customUniversity.trim() || 'Other Institution'
+      : selectedUniversity;
+
+  const isAnnaUniv = effectiveUniversity.toLowerCase().includes('anna');
+
+  // Metadata states
+  const [showMetadata, setShowMetadata] = useState(true);
+  const [studentName, setStudentName] = useState(extractionData.studentName || '');
+  const [registerNumber, setRegisterNumber] = useState(extractionData.registerNumber || '');
+  const [institutionName, setInstitutionName] = useState(extractionData.institutionName || '');
+  const [department, setDepartment] = useState(extractionData.department || '');
+  const [degree, setDegree] = useState(extractionData.degree || 'B.E.');
+  const [academicYear, setAcademicYear] = useState(extractionData.academicYear || '');
+  const [examinationPeriod, setExaminationPeriod] = useState(extractionData.examinationPeriod || '');
+  const [semesterNumber, setSemesterNumber] = useState(extractionData.semesterNumber || 1);
+  const [regulation, setRegulation] = useState(extractionData.regulationYear || (isAnnaUniv ? '2021' : 'Standard'));
+
+  // Subjects state
   const [subjects, setSubjects] = useState<SubjectItem[]>(
     (extractionData.subjects || []).map((s: any) => ({
       ...s,
       originalCredits: s.credits,
-      creditSource: s.creditSource || (s.credits !== null && s.credits !== undefined ? 'VERIFIED' : 'UNVERIFIED'),
+      creditSource:
+        s.creditSource ||
+        (s.credits !== null && s.credits !== undefined ? (isAnnaUniv ? 'VERIFIED' : 'EXTRACTED') : 'UNVERIFIED'),
     }))
   );
-  const [semesterNumber, setSemesterNumber] = useState(extractionData.semesterNumber || 1);
-  const [regulation] = useState(extractionData.regulationYear || '2021');
+
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,16 +132,16 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
   const selectedSubject = subjects[selectedIndex] || null;
 
-  // On selecting a subject, if evidence is missing, attempt to fetch it from backend
+  // On selecting a subject, fetch evidence ONLY for Anna University
   useEffect(() => {
-    if (!selectedSubject || selectedSubject.evidence) return;
+    if (!isAnnaUniv || !selectedSubject || selectedSubject.evidence) return;
 
     let isMounted = true;
     const fetchEvidence = async () => {
       setEvidenceLoading(true);
       try {
         const res = await fetch(
-          `/api/curriculum/evidence?regulation=${regulation}&department=CSE&subjectCode=${encodeURIComponent(
+          `/api/curriculum/evidence?regulation=${regulation || '2021'}&department=CSE&subjectCode=${encodeURIComponent(
             selectedSubject.subjectCode
           )}`
         );
@@ -117,7 +162,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [selectedIndex, selectedSubject?.subjectCode, regulation]);
+  }, [selectedIndex, selectedSubject?.subjectCode, regulation, isAnnaUniv]);
 
   const updateSubject = (idx: number, field: keyof SubjectItem, val: any) => {
     setSubjects((prev) => {
@@ -160,7 +205,8 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       credits: s.credits !== null && s.credits !== undefined ? Number(s.credits) : 0,
       grade: s.grade,
       isAuditCourse: false,
-    }))
+    })),
+    effectiveUniversity
   );
 
   const handleSave = async () => {
@@ -173,11 +219,16 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       sgpa: calculated.gpa,
       totalCreditsRegistered: calculated.totalCreditsRegistered,
       totalCreditsEarned: calculated.totalCreditsEarned,
+      forceOverwrite: true,
       subjects: subjects.map((s) => ({
         subjectCode: s.subjectCode,
         subjectName: s.subjectName,
         credits: Number(s.credits) || 0,
         grade: s.grade,
+        status: s.status,
+        internalMarks: s.internalMarks,
+        externalMarks: s.externalMarks,
+        totalMarks: s.totalMarks,
         creditSource: s.creditSource,
         evidence: s.evidence,
       })),
@@ -191,6 +242,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           sgpa: calculated.gpa,
           totalCreditsRegistered: calculated.totalCreditsRegistered,
           totalCreditsEarned: calculated.totalCreditsEarned,
+          universityName: effectiveUniversity,
+          institutionName,
+          departmentName: department,
+          degree,
+          academicYear,
+          examinationPeriod,
           subjects: payload.subjects,
           createdAt: new Date().toISOString(),
         });
@@ -204,6 +261,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             sgpa: calculated.gpa,
             totalCreditsRegistered: calculated.totalCreditsRegistered,
             totalCreditsEarned: calculated.totalCreditsEarned,
+            universityName: effectiveUniversity,
+            institutionName,
+            departmentName: department,
+            degree,
+            academicYear,
+            examinationPeriod,
             subjects: payload.subjects,
             createdAt: new Date().toISOString(),
           });
@@ -229,6 +292,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               sgpa: calculated.gpa,
               totalCreditsRegistered: calculated.totalCreditsRegistered,
               totalCreditsEarned: calculated.totalCreditsEarned,
+              universityName: effectiveUniversity,
+              institutionName,
+              departmentName: department,
+              degree,
+              academicYear,
+              examinationPeriod,
               subjects: payload.subjects,
               createdAt: new Date().toISOString(),
             });
@@ -262,11 +331,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <div className="flex items-center space-x-2">
             <h2 className="text-xl font-bold text-slate-900">Review & Verify Academic Marksheet</h2>
             <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              Evidence-Based Verification
+              University-Agnostic
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Compare extracted grades and courses against original document and official Anna University syllabus.
+            Extract academic information first, verify university and curriculum second, and calculate GPA deterministically.
           </p>
         </div>
         <div className="flex items-center space-x-3">
@@ -286,23 +355,177 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <select
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(parseInt(e.target.value))}
-              className="text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white"
+              className="text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-                <option key={s} value={s}>Semester {s}</option>
+                <option key={s} value={s}>
+                  Semester {s}
+                </option>
               ))}
             </select>
           </div>
         </div>
       </div>
 
+      {/* University Identification & Academic Context Section */}
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Building2 className="w-4 h-4 text-indigo-600" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              University & Institution Identification
+            </span>
+          </div>
+          <button
+            onClick={() => setShowMetadata(!showMetadata)}
+            className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1"
+          >
+            <span>{showMetadata ? 'Collapse Details' : 'Edit Document Details'}</span>
+            {showMetadata ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+          <div>
+            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+              University
+            </label>
+            <select
+              value={selectedUniversity}
+              onChange={(e) => {
+                setSelectedUniversity(e.target.value);
+                if (e.target.value.toLowerCase().includes('anna')) {
+                  setRegulation('2021');
+                }
+              }}
+              className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+            >
+              {STANDARD_UNIVERSITIES.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+            {selectedUniversity === 'Other / Autonomous Institution' && (
+              <input
+                type="text"
+                placeholder="Enter university or institution name"
+                value={customUniversity}
+                onChange={(e) => setCustomUniversity(e.target.value)}
+                className="w-full mt-2 text-xs border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              />
+            )}
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+              College / Institution
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. College of Engineering"
+              value={institutionName}
+              onChange={(e) => setInstitutionName(e.target.value)}
+              className="w-full text-xs border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+            />
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+              Regulation / Grading Scale
+            </label>
+            {isAnnaUniv ? (
+              <select
+                value={regulation}
+                onChange={(e) => setRegulation(e.target.value)}
+                className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              >
+                <option value="2021">Anna Univ Regulation 2021 (O, A+, A...)</option>
+                <option value="2017">Anna Univ Regulation 2017 (S, A, B...)</option>
+              </select>
+            ) : (
+              <input
+                type="text"
+                placeholder="e.g. Standard 10-Point Scale"
+                value={regulation}
+                onChange={(e) => setRegulation(e.target.value)}
+                className="w-full text-xs font-semibold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              />
+            )}
+          </div>
+        </div>
+
+        {showMetadata && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/70">
+            <div>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Student Name</label>
+              <input
+                type="text"
+                value={studentName}
+                placeholder="Optional"
+                onChange={(e) => setStudentName(e.target.value)}
+                className="w-full mt-0.5 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Register / Roll No</label>
+              <input
+                type="text"
+                value={registerNumber}
+                placeholder="Optional"
+                onChange={(e) => setRegisterNumber(e.target.value)}
+                className="w-full mt-0.5 text-xs font-mono border rounded px-2 py-1 bg-white text-slate-800"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Degree & Branch</label>
+              <div className="flex gap-1 mt-0.5">
+                <input
+                  type="text"
+                  value={degree}
+                  placeholder="Degree"
+                  onChange={(e) => setDegree(e.target.value)}
+                  className="w-16 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                />
+                <input
+                  type="text"
+                  value={department}
+                  placeholder="Department / Branch"
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="flex-1 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Exam Period / Year</label>
+              <div className="flex gap-1 mt-0.5">
+                <input
+                  type="text"
+                  value={examinationPeriod}
+                  placeholder="Period"
+                  onChange={(e) => setExaminationPeriod(e.target.value)}
+                  className="flex-1 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                />
+                <input
+                  type="text"
+                  value={academicYear}
+                  placeholder="Year"
+                  onChange={(e) => setAcademicYear(e.target.value)}
+                  className="w-20 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {hasUncertainty && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-amber-900">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
-            <span className="font-bold block">Extraction Requires Student Confirmation (Rule IMP-04)</span>
+            <span className="font-bold block">Extraction Requires Student Confirmation</span>
             <p className="text-amber-800">
-              Some fields have discrepancies or require credit confirmation. Verify courses below against official syllabus evidence before committing.
+              Some fields have missing credits or require verification. Confirm or edit courses below before saving.
             </p>
           </div>
         </div>
@@ -318,7 +541,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       <div className={`grid gap-6 ${showEvidencePanel ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
         {/* LEFT PANEL: Marksheet & Subject Table */}
         <div className={`space-y-4 ${showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
-          {/* Sub-tabs for Left Panel: Subjects Table vs Marksheet Document */}
+          {/* Sub-tabs */}
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center space-x-2">
               <button
@@ -345,7 +568,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 </button>
               )}
             </div>
-            <span className="text-xs text-slate-400 font-medium">Click row to inspect curriculum</span>
+            <span className="text-xs text-slate-400 font-medium">Click row to inspect evidence</span>
           </div>
 
           {leftTab === 'subjects' ? (
@@ -357,7 +580,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     <th className="py-3 px-3">Subject [Code — Name] (Rule D-21)</th>
                     <th className="py-3 px-3 w-32">Credits</th>
                     <th className="py-3 px-3 w-20">Grade</th>
-                    <th className="py-3 px-3 w-24">Status</th>
+                    <th className="py-3 px-3 w-24">Marks/Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -388,14 +611,14 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                               type="text"
                               value={sub.subjectCode}
                               onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
-                              className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white"
+                              className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
                               onClick={(e) => e.stopPropagation()}
                             />
                             <input
                               type="text"
                               value={sub.subjectName}
                               onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
-                              className="flex-1 px-1.5 py-1 text-xs border rounded bg-white"
+                              className="flex-1 px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
                               onClick={(e) => e.stopPropagation()}
                             />
                           </div>
@@ -418,22 +641,24 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                               className={`w-16 px-1.5 py-1 text-xs border rounded font-semibold ${
                                 sub.credits === null || sub.credits === undefined
                                   ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
-                                  : 'bg-white border-slate-200'
+                                  : 'bg-white border-slate-200 text-slate-800'
                               }`}
                               onClick={(e) => e.stopPropagation()}
                             />
                             <span
                               className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
                                 source === 'VERIFIED'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : source === 'EXTRACTED'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : source === 'AI_SUGGESTED'
                                   ? 'bg-purple-100 text-purple-800'
+                                  : source === 'EXTRACTED'
+                                  ? 'bg-blue-100 text-blue-800'
                                   : source === 'MANUAL'
                                   ? 'bg-amber-100 text-amber-800'
                                   : 'bg-red-100 text-red-800'
                               }`}
                             >
-                              {source}
+                              {source === 'AI_SUGGESTED' ? 'AI SUGGESTED' : source}
                             </span>
                           </div>
                           {hasConflict && (
@@ -452,12 +677,24 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                             type="text"
                             value={sub.grade}
                             onChange={(e) => updateSubject(idx, 'grade', e.target.value.toUpperCase())}
-                            className="w-12 px-1 py-1 text-xs border rounded bg-white font-bold text-center"
+                            className="w-12 px-1 py-1 text-xs border rounded bg-white font-bold text-center text-slate-800"
                             onClick={(e) => e.stopPropagation()}
                           />
                         </td>
-                        <td className="py-2.5 px-3">
-                          {sub.evidence ? (
+                        <td className="py-2.5 px-3 space-y-1">
+                          {sub.totalMarks !== null && sub.totalMarks !== undefined ? (
+                            <span className="text-xs font-mono font-bold text-slate-700 block">
+                              Marks: {sub.totalMarks}
+                            </span>
+                          ) : sub.status ? (
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              sub.status.toUpperCase() === 'PASS' || sub.status.toUpperCase() === 'CLEARED'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-rose-50 text-rose-700'
+                            }`}>
+                              {sub.status}
+                            </span>
+                          ) : sub.evidence ? (
                             <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
                               Official
@@ -535,7 +772,23 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               )}
             </div>
 
-            {selectedSubject ? (
+            {!isAnnaUniv ? (
+              <div className="border border-slate-200 rounded-xl p-5 text-center text-xs text-slate-600 space-y-2.5 bg-slate-50">
+                <Building2 className="w-8 h-8 text-indigo-500 mx-auto" />
+                <p className="font-bold text-slate-800 text-sm">
+                  {effectiveUniversity}
+                </p>
+                <p className="text-[11px] text-slate-500 leading-relaxed max-w-xs mx-auto">
+                  Automated curriculum syllabus verification is currently active for Anna University. For other universities, please verify your credits and grades directly from your document or syllabus.
+                </p>
+                <div className="pt-2 text-left bg-white border border-slate-200 rounded-lg p-3 text-xs space-y-1">
+                  <span className="font-bold text-slate-700 block">Calculation Method:</span>
+                  <p className="text-slate-600 text-[11px]">
+                    Using standard university 10-point scale: O/S=10, A+=9, A=8, B+=7, B=6, C=5, P/D/E=4, F=0 with exact half-up rounding.
+                  </p>
+                </div>
+              </div>
+            ) : selectedSubject ? (
               <div className="space-y-4">
                 {/* Subject Details & Discrepancy Action */}
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
@@ -709,7 +962,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-6 text-sm">
           <div>
-            <span className="text-xs text-slate-500 block">Verified SGPA</span>
+            <span className="text-xs text-slate-500 block">Calculated SGPA</span>
             <span className="text-2xl font-black text-indigo-700">{calculated.gpa.toFixed(2)}</span>
           </div>
           <div>
@@ -720,6 +973,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <span className="text-xs text-slate-500 block">Credits</span>
             <span className="text-lg font-bold text-slate-800">
               {calculated.totalCreditsEarned} / {calculated.totalCreditsRegistered}
+            </span>
+          </div>
+          <div>
+            <span className="text-xs text-slate-500 block">Grading Scale</span>
+            <span className="text-xs font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200">
+              {isAnnaUniv ? `Anna Univ R${regulation}` : '10-Point Scale'}
             </span>
           </div>
         </div>

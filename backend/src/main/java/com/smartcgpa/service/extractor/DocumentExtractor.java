@@ -30,3 +30,4 @@ public interface DocumentExtractor {
      */
     ExtractionResultDto extractEphemeral(MultipartFile file);
 }
+

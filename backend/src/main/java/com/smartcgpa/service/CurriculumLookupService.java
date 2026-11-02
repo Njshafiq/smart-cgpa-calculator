@@ -20,6 +20,8 @@ public interface CurriculumLookupService {
     }
     
     Optional<SubjectInfo> lookupSubject(String regulationYear, String subjectCode);
+    Optional<SubjectInfo> lookupSubjectByName(String regulationYear, String subjectName);
+    java.util.Collection<SubjectInfo> getAllSubjects(String regulationYear);
     boolean isCurriculumSupported(String university, String regulationYear, String department);
 }
 

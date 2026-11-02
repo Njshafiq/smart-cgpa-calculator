@@ -11,5 +11,19 @@ public record VisionSubjectObservationDto(
         String rawSubjectName,
         BigDecimal rawCredits,
         String rawGrade,
-        String status
-) {}
+        String status,
+        BigDecimal internalMarks,
+        BigDecimal externalMarks,
+        BigDecimal totalMarks
+) {
+    // Backward-compatible 5-arg constructor
+    public VisionSubjectObservationDto(
+            String rawSubjectCode,
+            String rawSubjectName,
+            BigDecimal rawCredits,
+            String rawGrade,
+            String status
+    ) {
+        this(rawSubjectCode, rawSubjectName, rawCredits, rawGrade, status, null, null, null);
+    }
+}

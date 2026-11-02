@@ -106,3 +106,4 @@ class GenericLayoutAgnosticExtractorTest {
         assertTrue(res.needsManualReview(), "Must flag manual review required");
     }
 }
+

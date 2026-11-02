@@ -8,3 +8,4 @@ public record GoogleUserClaims(
         String pictureUrl
 ) {
 }
+

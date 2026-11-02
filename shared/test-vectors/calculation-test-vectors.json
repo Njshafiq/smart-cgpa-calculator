@@ -1,0 +1,116 @@
+[
+  {
+    "id": "vector-1-perfect-o-2021",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "HS3152", "subjectName": "English", "credits": 3.0, "grade": "O" },
+      { "subjectCode": "MA3151", "subjectName": "Maths", "credits": 4.0, "grade": "O" }
+    ],
+    "expectedSgpa": "10.00",
+    "expectedPercentage": "100.00",
+    "expectedEarnedCredits": "7.00"
+  },
+  {
+    "id": "vector-2-half-up-rounding-2021",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Subject 1", "credits": 3.0, "grade": "A+" },
+      { "subjectCode": "S2", "subjectName": "Subject 2", "credits": 4.0, "grade": "A" },
+      { "subjectCode": "S3", "subjectName": "Subject 3", "credits": 3.0, "grade": "B+" }
+    ],
+    "expectedSgpa": "8.00",
+    "expectedPercentage": "80.00",
+    "expectedEarnedCredits": "10.00"
+  },
+  {
+    "id": "vector-3-single-arrear-2021",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Subject 1", "credits": 4.0, "grade": "O" },
+      { "subjectCode": "S2", "subjectName": "Subject 2", "credits": 3.0, "grade": "RA" }
+    ],
+    "expectedSgpa": "5.71",
+    "expectedPercentage": "57.10",
+    "expectedEarnedCredits": "4.00"
+  },
+  {
+    "id": "vector-4-r2017-standard-grading",
+    "regulation": "2017",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Subject 1", "credits": 4.0, "grade": "S" },
+      { "subjectCode": "S2", "subjectName": "Subject 2", "credits": 4.0, "grade": "A" },
+      { "subjectCode": "S3", "subjectName": "Subject 3", "credits": 3.0, "grade": "B" }
+    ],
+    "expectedSgpa": "9.09",
+    "expectedPercentage": "90.90",
+    "expectedEarnedCredits": "11.00"
+  },
+  {
+    "id": "vector-5-r2017-arrear-u-grade",
+    "regulation": "2017",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Subject 1", "credits": 4.0, "grade": "U" },
+      { "subjectCode": "S2", "subjectName": "Subject 2", "credits": 4.0, "grade": "C" }
+    ],
+    "expectedSgpa": "3.50",
+    "expectedPercentage": "35.00",
+    "expectedEarnedCredits": "4.00"
+  },
+  {
+    "id": "vector-6-audit-and-zero-credits",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Credit Course", "credits": 3.0, "grade": "A" },
+      { "subjectCode": "AUD1", "subjectName": "Audit Course", "credits": 0.0, "grade": "O", "isAuditCourse": true }
+    ],
+    "expectedSgpa": "8.00",
+    "expectedPercentage": "80.00",
+    "expectedEarnedCredits": "3.00"
+  },
+  {
+    "id": "vector-7-complex-rounding-boundary",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Course 1", "credits": 3.0, "grade": "B" },
+      { "subjectCode": "S2", "subjectName": "Course 2", "credits": 3.0, "grade": "B+" },
+      { "subjectCode": "S3", "subjectName": "Course 3", "credits": 1.5, "grade": "O" }
+    ],
+    "expectedSgpa": "7.20",
+    "expectedPercentage": "72.00",
+    "expectedEarnedCredits": "7.50"
+  },
+  {
+    "id": "vector-8-all-arrears",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Course 1", "credits": 4.0, "grade": "RA" },
+      { "subjectCode": "S2", "subjectName": "Course 2", "credits": 3.0, "grade": "RA" }
+    ],
+    "expectedSgpa": "0.00",
+    "expectedPercentage": "0.00",
+    "expectedEarnedCredits": "0.00"
+  },
+  {
+    "id": "vector-9-fractional-credits-lab",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "L1", "subjectName": "Lab 1", "credits": 1.5, "grade": "O" },
+      { "subjectCode": "L2", "subjectName": "Lab 2", "credits": 1.5, "grade": "A+" }
+    ],
+    "expectedSgpa": "9.50",
+    "expectedPercentage": "95.00",
+    "expectedEarnedCredits": "3.00"
+  },
+  {
+    "id": "vector-10-lowest-pass-grade",
+    "regulation": "2021",
+    "subjects": [
+      { "subjectCode": "S1", "subjectName": "Course 1", "credits": 4.0, "grade": "C" },
+      { "subjectCode": "S2", "subjectName": "Course 2", "credits": 4.0, "grade": "C" }
+    ],
+    "expectedSgpa": "5.00",
+    "expectedPercentage": "50.00",
+    "expectedEarnedCredits": "8.00"
+  }
+]
+

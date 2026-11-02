@@ -292,3 +292,4 @@ class AcademicDataResolverTest {
         assertEquals(CreditSource.VERIFIED, list.get(1).creditSource());
     }
 }
+

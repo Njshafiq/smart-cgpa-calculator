@@ -45,3 +45,4 @@ public class AnnaUniversityExtractorAdapter implements DocumentExtractor {
         return delegateService.processEphemeralMarksheet(file);
     }
 }
+

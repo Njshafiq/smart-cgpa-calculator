@@ -56,3 +56,4 @@ class GoogleAuthLiveTest {
                 .isInstanceOf(InvalidGoogleTokenException.class);
     }
 }
+

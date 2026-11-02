@@ -25,3 +25,4 @@ public record CurriculumEvidenceDto(
     public static final String STATUS_UNVERIFIED = "UNVERIFIED";
     public static final String STATUS_DISCREPANCY = "DISCREPANCY_FLAGGED";
 }
+

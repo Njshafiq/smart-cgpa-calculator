@@ -84,3 +84,4 @@ class ShortSubjectPatternRegressionTest {
         assertEquals("B+", cySubject.get().grade(), "Grade B+ must not be truncated to B");
     }
 }
+

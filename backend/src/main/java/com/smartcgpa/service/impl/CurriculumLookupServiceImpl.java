@@ -58,6 +58,55 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
     }
 
     @Override
+    public Optional<SubjectInfo> lookupSubjectByName(String regulationYear, String subjectName) {
+        if (subjectName == null || subjectName.isBlank()) {
+            return Optional.empty();
+        }
+        String cleanTarget = cleanName(subjectName);
+        if (cleanTarget.length() < 3) {
+            return Optional.empty();
+        }
+
+        String reg = regulationYear != null ? regulationYear.trim() : "2021";
+        SubjectInfo bestMatch = null;
+        int bestScore = 0;
+
+        for (Map.Entry<String, SubjectInfo> entry : curriculumCache.entrySet()) {
+            if (entry.getKey().startsWith(reg + ":")) {
+                SubjectInfo info = entry.getValue();
+                String cleanInfo = cleanName(info.subjectName());
+                if (cleanInfo.equals(cleanTarget)) {
+                    return Optional.of(info); // Exact match
+                }
+                if (cleanInfo.contains(cleanTarget) || cleanTarget.contains(cleanInfo)) {
+                    int score = Math.min(cleanInfo.length(), cleanTarget.length());
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMatch = info;
+                    }
+                }
+            }
+        }
+        return Optional.ofNullable(bestMatch);
+    }
+
+    @Override
+    public Collection<SubjectInfo> getAllSubjects(String regulationYear) {
+        String reg = regulationYear != null ? regulationYear.trim() : "2021";
+        List<SubjectInfo> results = new ArrayList<>();
+        for (Map.Entry<String, SubjectInfo> entry : curriculumCache.entrySet()) {
+            if (entry.getKey().startsWith(reg + ":")) {
+                results.add(entry.getValue());
+            }
+        }
+        return results;
+    }
+
+    private String cleanName(String name) {
+        return name.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
+    }
+
+    @Override
     public boolean isCurriculumSupported(String university, String regulationYear, String department) {
         if (university == null || !university.toLowerCase(Locale.ROOT).contains("anna")) {
             return false;
