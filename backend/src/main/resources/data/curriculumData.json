@@ -5,7 +5,7 @@
     "semester": 1,
     "subjectCode": "HS3152",
     "subjectName": "Professional English - I",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -13,7 +13,7 @@
     "semester": 1,
     "subjectCode": "MA3151",
     "subjectName": "Matrices and Calculus",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2021",
@@ -21,7 +21,7 @@
     "semester": 1,
     "subjectCode": "PH3151",
     "subjectName": "Engineering Physics",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -29,7 +29,7 @@
     "semester": 1,
     "subjectCode": "CY3151",
     "subjectName": "Engineering Chemistry",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -37,7 +37,39 @@
     "semester": 1,
     "subjectCode": "GE3151",
     "subjectName": "Problem Solving and Python Programming",
-    "credits": 3.0
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE3152",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "BS3171",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE3171",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE3172",
+    "subjectName": "English Laboratory",
+    "credits": 1
   },
   {
     "regulation": "2021",
@@ -45,7 +77,7 @@
     "semester": 2,
     "subjectCode": "HS3252",
     "subjectName": "Professional English - II",
-    "credits": 2.0
+    "credits": 2
   },
   {
     "regulation": "2021",
@@ -53,7 +85,7 @@
     "semester": 2,
     "subjectCode": "MA3251",
     "subjectName": "Statistics and Numerical Methods",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2021",
@@ -61,7 +93,7 @@
     "semester": 2,
     "subjectCode": "CS3251",
     "subjectName": "Programming in C",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -69,7 +101,7 @@
     "semester": 2,
     "subjectCode": "GE3251",
     "subjectName": "Engineering Graphics",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2021",
@@ -77,7 +109,119 @@
     "semester": 2,
     "subjectCode": "GE3252",
     "subjectName": "Tamils and Technology",
-    "credits": 1.0
+    "credits": 1
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "PH3256",
+    "subjectName": "Physics for Information Science",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "BE3251",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "GE3271",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "CS3271",
+    "subjectName": "Programming in C Laboratory",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "GE3272",
+    "subjectName": "Communication Laboratory / Foreign Language",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "MA3354",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3351",
+    "subjectName": "Digital Principles and Computer Organization",
+    "credits": 4
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3352",
+    "subjectName": "Foundations of Data Science",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3301",
+    "subjectName": "Data Structures",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3391",
+    "subjectName": "Object Oriented Programming",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3311",
+    "subjectName": "Data Structures Laboratory",
+    "credits": 1.5
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3381",
+    "subjectName": "Object Oriented Programming Laboratory",
+    "credits": 1.5
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS3361",
+    "subjectName": "Data Science Laboratory",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "GE3361",
+    "subjectName": "Professional Development",
+    "credits": 1
   },
   {
     "regulation": "2021",
@@ -85,7 +229,7 @@
     "semester": 6,
     "subjectCode": "CCS341",
     "subjectName": "Data Warehousing",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -93,7 +237,7 @@
     "semester": 6,
     "subjectCode": "CCS345",
     "subjectName": "Ethics and AI",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -101,7 +245,7 @@
     "semester": 6,
     "subjectCode": "CCS354",
     "subjectName": "Network Security",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -109,7 +253,7 @@
     "semester": 6,
     "subjectCode": "CCS355",
     "subjectName": "Neural Networks and Deep Learning",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -117,7 +261,7 @@
     "semester": 6,
     "subjectCode": "CCS356",
     "subjectName": "Object Oriented Software Engineering",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2021",
@@ -125,7 +269,7 @@
     "semester": 6,
     "subjectCode": "CCW331",
     "subjectName": "Business Analytics",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -141,7 +285,7 @@
     "semester": 6,
     "subjectCode": "CCS372",
     "subjectName": "Virtualization",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -149,7 +293,7 @@
     "semester": 6,
     "subjectCode": "CS3691",
     "subjectName": "Embedded Systems and IoT",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2021",
@@ -157,7 +301,7 @@
     "semester": 6,
     "subjectCode": "MX3089",
     "subjectName": "Industrial Safety",
-    "credits": 0.0,
+    "credits": 0,
     "category": "MC"
   },
   {
@@ -166,7 +310,7 @@
     "semester": 6,
     "subjectCode": "OBT351",
     "subjectName": "Food, Nutrition and Health",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -174,7 +318,7 @@
     "semester": 3,
     "subjectCode": "CS3352",
     "subjectName": "Foundations of Data Science",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -182,7 +326,7 @@
     "semester": 5,
     "subjectCode": "CB3491",
     "subjectName": "Cryptography and Cyber Security",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2021",
@@ -190,7 +334,7 @@
     "semester": 5,
     "subjectCode": "CS3551",
     "subjectName": "Distributed Computing",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2017",
@@ -198,7 +342,7 @@
     "semester": 1,
     "subjectCode": "HS8151",
     "subjectName": "Communicative English",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2017",
@@ -206,7 +350,7 @@
     "semester": 1,
     "subjectCode": "MA8151",
     "subjectName": "Engineering Mathematics - I",
-    "credits": 4.0
+    "credits": 4
   },
   {
     "regulation": "2017",
@@ -214,7 +358,7 @@
     "semester": 1,
     "subjectCode": "PH8151",
     "subjectName": "Engineering Physics",
-    "credits": 3.0
+    "credits": 3
   },
   {
     "regulation": "2017",
@@ -222,6 +366,78 @@
     "semester": 1,
     "subjectCode": "GE8151",
     "subjectName": "Problem Solving and Python Programming",
-    "credits": 3.0
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3452",
+    "subjectName": "Theory of Computation",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3491",
+    "subjectName": "Artificial Intelligence and Machine Learning",
+    "credits": 4
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3492",
+    "subjectName": "Database Management Systems",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "GE3451",
+    "subjectName": "Environmental Sciences and Sustainability",
+    "credits": 2
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3401",
+    "subjectName": "Algorithms",
+    "credits": 4
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3451",
+    "subjectName": "Introduction to Operating Systems",
+    "credits": 3
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3461",
+    "subjectName": "Operating Systems Laboratory",
+    "credits": 1.5
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS3481",
+    "subjectName": "Database Management Systems Laboratory",
+    "credits": 1.5
+  },
+  {
+    "regulation": "2021",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "NM1076",
+    "subjectName": "Cyber Security / Emerging Technologies (Naan Mudhalvan)",
+    "credits": 2
   }
 ]

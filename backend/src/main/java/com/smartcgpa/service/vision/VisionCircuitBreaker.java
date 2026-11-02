@@ -29,8 +29,8 @@ public class VisionCircuitBreaker {
     private volatile Instant openedAt = Instant.MIN;
 
     private int failureThreshold = 3;
-    private Duration cooldownDuration = Duration.ofSeconds(60);
-    private Duration quotaCooldownDuration = Duration.ofMinutes(5);
+    private Duration cooldownDuration = Duration.ofSeconds(15);
+    private Duration quotaCooldownDuration = Duration.ofSeconds(30);
 
     public VisionCircuitBreaker() {}
 

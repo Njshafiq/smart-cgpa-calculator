@@ -6,16 +6,23 @@ interface SubjectBadgeProps {
   className?: string;
 }
 
-export const SubjectBadge: React.FC<SubjectBadgeProps> = ({ subjectCode, subjectName, className = '' }) => {
+export const SubjectBadge: React.FC<SubjectBadgeProps> = ({
+  subjectCode,
+  subjectName,
+  className = '',
+}) => {
   const code = (subjectCode || 'CODE').trim().toUpperCase();
   const name = (subjectName || 'Subject Name').trim();
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200/70 shadow-sm ${className}`}>
-      <span className="font-mono font-bold text-indigo-700">{code}</span>
-      <span className="text-slate-400">—</span>
-      <span className="truncate max-w-[220px]" title={name}>{name}</span>
-    </span>
+    <div className={`inline-flex items-center gap-2 text-xs ${className}`}>
+      <span className="font-mono font-bold text-indigo-700 bg-indigo-50/90 px-2.5 py-1 rounded-lg border border-indigo-200/70 shadow-2xs tracking-tight shrink-0">
+        {code}
+      </span>
+      <span className="text-slate-300 font-bold">•</span>
+      <span className="font-medium text-slate-800 truncate max-w-[240px] sm:max-w-md" title={name}>
+        {name}
+      </span>
+    </div>
   );
 };
-

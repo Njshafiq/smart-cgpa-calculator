@@ -27,3 +27,4 @@ VALUES
     ('JNTU', 'Jawaharlal Nehru Technological University', 'https://jntuh.ac.in'),
     ('OTHER', 'Other / Autonomous Institution', '')
 ON CONFLICT (code) DO NOTHING;
+

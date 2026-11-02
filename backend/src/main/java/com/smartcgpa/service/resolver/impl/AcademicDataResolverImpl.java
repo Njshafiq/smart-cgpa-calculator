@@ -56,7 +56,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         }
 
         String rawCode = extracted.subjectCode();
-        String code = rawCode != null ? rawCode.trim().toUpperCase(Locale.ROOT) : "";
+        String code = rawCode != null ? rawCode.trim().replaceAll("\\s+", "").toUpperCase(Locale.ROOT) : "";
         String university = context != null ? context.university() : null;
         boolean isExplicitOtherUniv = (university != null && !university.isBlank() && !university.toLowerCase(Locale.ROOT).contains("anna"));
         boolean checkAnnaCurriculum = !isExplicitOtherUniv;
@@ -98,6 +98,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         CreditSource creditSource = CreditSource.UNVERIFIED;
         boolean needsConfirmation = false;
         String confirmationReason = "";
+        CurriculumEvidenceDto evidence = extracted.evidence();
 
         // Perform verified curriculum matching when Anna University is active (not explicitly another university)
         if (checkAnnaCurriculum && regulation != null) {
@@ -122,38 +123,69 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                     }
                 }
             } else {
-                // 2. Fuzzy candidates
-                List<String> candidates = findFuzzyCandidates(code, regulation);
-
-                if (candidates.size() > 1) {
-                    finalCode = code;
-                    finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
-                    creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
-                    needsConfirmation = true;
-                    confirmationReason = "Ambiguous subject code; multiple curriculum candidates found. Student verification required";
-                } else if (candidates.size() == 1) {
-                    String suggestedCode = candidates.get(0);
-                    finalCode = suggestedCode;
-                    Optional<CurriculumLookupService.SubjectInfo> suggestedInfo = curriculumLookupService.lookupSubject(regulation, suggestedCode);
-                    if (suggestedInfo.isPresent()) {
-                        finalName = suggestedInfo.get().subjectName();
-                        if (finalCredits == null) {
-                            finalCredits = suggestedInfo.get().defaultCredits();
+                boolean foundInEvidence = false;
+                if (evidenceRepository != null) {
+                    String uni = university != null ? university : "Anna University";
+                    String dept = (context != null && context.department() != null) ? context.department() : "CSE";
+                    Integer sem = context != null ? context.semester() : null;
+                    Optional<CurriculumEvidenceDto> pdfEvidence = evidenceRepository.findEvidence(uni, regulation, dept, code, sem);
+                    if (pdfEvidence.isPresent()) {
+                        CurriculumEvidenceDto ev = pdfEvidence.get();
+                        if (ev.subjectName() != null && !ev.subjectName().startsWith("Subject ")) {
+                            finalName = ev.subjectName();
                         }
-                    } else if (finalName == null || finalName.isBlank()) {
-                        finalName = "Subject " + suggestedCode;
+                        if (ev.credits() != null) {
+                            BigDecimal officialCredits = ev.credits();
+                            if (finalCredits == null) {
+                                finalCredits = officialCredits;
+                                creditSource = CreditSource.VERIFIED;
+                            } else if (finalCredits.compareTo(officialCredits) == 0) {
+                                creditSource = CreditSource.VERIFIED;
+                            } else {
+                                creditSource = CreditSource.EXTRACTED;
+                                needsConfirmation = true;
+                                confirmationReason = "Extracted credits (" + finalCredits + ") differ from curriculum (differ from official curriculum: " + officialCredits + "); student verification required";
+                            }
+                        }
+                        evidence = ev;
+                        foundInEvidence = true;
                     }
-                    creditSource = CreditSource.UNVERIFIED;
-                    needsConfirmation = true;
-                    confirmationReason = "Code suggested from OCR text (" + code + " -> " + suggestedCode + "); student confirmation required";
-                } else {
-                    finalCode = code;
-                    finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
-                    creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
-                    needsConfirmation = true;
-                    confirmationReason = finalCredits == null
-                            ? "Credits not found in curriculum; student verification required"
-                            : "Subject code not found in verified curriculum; student verification required";
+                }
+
+                if (!foundInEvidence) {
+                    // 2. Fuzzy candidates
+                    List<String> candidates = findFuzzyCandidates(code, regulation);
+
+                    if (candidates.size() > 1) {
+                        finalCode = code;
+                        finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
+                        creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                        needsConfirmation = true;
+                        confirmationReason = "Ambiguous subject code; multiple curriculum candidates found. Student verification required";
+                    } else if (candidates.size() == 1) {
+                        String suggestedCode = candidates.get(0);
+                        finalCode = suggestedCode;
+                        Optional<CurriculumLookupService.SubjectInfo> suggestedInfo = curriculumLookupService.lookupSubject(regulation, suggestedCode);
+                        if (suggestedInfo.isPresent()) {
+                            finalName = suggestedInfo.get().subjectName();
+                            if (finalCredits == null) {
+                                finalCredits = suggestedInfo.get().defaultCredits();
+                            }
+                        } else if (finalName == null || finalName.isBlank()) {
+                            finalName = "Subject " + suggestedCode;
+                        }
+                        creditSource = CreditSource.UNVERIFIED;
+                        needsConfirmation = true;
+                        confirmationReason = "Code suggested from OCR text (" + code + " -> " + suggestedCode + "); student confirmation required";
+                    } else {
+                        finalCode = code;
+                        finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
+                        creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                        needsConfirmation = true;
+                        confirmationReason = finalCredits == null
+                                ? "Credits not found in curriculum; student verification required"
+                                : "Subject code not found in verified curriculum; student verification required";
+                    }
                 }
             }
         } else {
@@ -187,7 +219,6 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
             }
         }
 
-        CurriculumEvidenceDto evidence = extracted.evidence();
         if (checkAnnaCurriculum && evidence == null && evidenceRepository != null && (creditSource == CreditSource.VERIFIED || creditSource == CreditSource.EXTRACTED)) {
             String uni = university != null ? university : "Anna University";
             String dept = context != null && context.department() != null ? context.department() : "CSE";

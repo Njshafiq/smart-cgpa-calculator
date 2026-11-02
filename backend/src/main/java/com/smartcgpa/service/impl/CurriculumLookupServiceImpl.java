@@ -47,7 +47,7 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
 
     private String makeKey(String regulation, String subjectCode) {
         String reg = regulation != null ? regulation.trim() : "2021";
-        String code = subjectCode != null ? subjectCode.trim().toUpperCase(Locale.ROOT) : "";
+        String code = subjectCode != null ? subjectCode.replaceAll("\\s+", "").toUpperCase(Locale.ROOT) : "";
         return reg + ":" + code;
     }
 

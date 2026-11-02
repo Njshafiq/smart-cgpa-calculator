@@ -50,7 +50,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     @Value("${app.vision.gemini.api-key:${GEMINI_API_KEY:}}")
     private String apiKey;
 
-    @Value("${app.vision.gemini.model:gemini-2.0-flash}")
+    @Value("${app.vision.gemini.model:gemini-3.5-flash-lite}")
     private String modelName;
 
     @Value("${app.vision.gemini.timeout-seconds:30}")
@@ -61,6 +61,9 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     private HttpClient httpClient;
     private HttpPostSender httpPostSender;
     private boolean configured = false;
+    private List<String> apiKeys = new ArrayList<>();
+    private final java.util.concurrent.atomic.AtomicInteger currentKeyIndex = new java.util.concurrent.atomic.AtomicInteger(0);
+    private final java.util.concurrent.atomic.AtomicReference<String> currentActiveKey = new java.util.concurrent.atomic.AtomicReference<>();
 
     @Autowired
     public GeminiVisionProvider(VisionCircuitBreaker circuitBreaker) {
@@ -77,29 +80,47 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         this.modelName = modelName;
         this.timeoutSeconds = timeoutSeconds;
         this.httpPostSender = httpPostSender;
-        this.configured = apiKey != null && !apiKey.isBlank();
+        initKeys();
+    }
+
+    private void initKeys() {
+        if (apiKey != null && !apiKey.isBlank()) {
+            this.apiKeys = Arrays.stream(apiKey.split(","))
+                    .map(String::trim)
+                    .filter(k -> !k.isBlank())
+                    .toList();
+            this.configured = !this.apiKeys.isEmpty();
+            if (this.configured) {
+                this.currentActiveKey.set(this.apiKeys.get(0));
+            }
+        } else {
+            this.configured = false;
+        }
     }
 
     @PostConstruct
     void init() {
-        configured = apiKey != null && !apiKey.isBlank();
+        initKeys();
         if (configured) {
             if (httpPostSender == null) {
                 httpClient = HttpClient.newBuilder()
                         .connectTimeout(Duration.ofSeconds(timeoutSeconds))
                         .build();
                 httpPostSender = (url, body, timeout) -> {
-                    HttpRequest request = HttpRequest.newBuilder()
+                    HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
                             .uri(URI.create(url))
                             .header("Content-Type", "application/json")
                             .timeout(Duration.ofSeconds(timeout))
-                            .POST(HttpRequest.BodyPublishers.ofString(body))
-                            .build();
-                    HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                            .POST(HttpRequest.BodyPublishers.ofString(body));
+                    String keyToUse = currentActiveKey.get();
+                    if (keyToUse != null && !keyToUse.isBlank()) {
+                        reqBuilder.header("x-goog-api-key", keyToUse);
+                    }
+                    HttpResponse<String> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
                     return new HttpResponseWrapper(resp.statusCode(), resp.body());
                 };
             }
-            log.info("GeminiVisionProvider configured with model={}, timeout={}s", modelName, timeoutSeconds);
+            log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
         } else {
             log.info("GeminiVisionProvider disabled: no API key configured (set GEMINI_API_KEY or app.vision.gemini.api-key)");
         }
@@ -117,7 +138,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     @Override
     public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint) {
-        if (!configured) {
+        if (!configured || apiKeys.isEmpty()) {
             return errorResult("Gemini Vision not configured (no API key)");
         }
         if (!circuitBreaker.allowRequest()) {
@@ -125,16 +146,43 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         }
 
         try {
-            String base64Image = Base64.getEncoder().encodeToString(imageBytes);
+            byte[] optimizedBytes = optimizeImageForVision(imageBytes);
+            String base64Image = Base64.getEncoder().encodeToString(optimizedBytes);
             String requestBody = buildRequestJson(base64Image, mimeType, contextHint);
 
             String url = String.format(
-                    "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
-                    modelName, apiKey);
+                    "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
+                    modelName);
 
-            HttpResponseWrapper response = httpPostSender.sendPost(url, requestBody, timeoutSeconds);
+            HttpResponseWrapper lastResponse = null;
+            for (int attempt = 0; attempt < apiKeys.size(); attempt++) {
+                int idx = (currentKeyIndex.get() + attempt) % apiKeys.size();
+                String activeKey = apiKeys.get(idx);
+                currentActiveKey.set(activeKey);
 
-            return handleResponse(response);
+                lastResponse = httpPostSender.sendPost(url, requestBody, timeoutSeconds);
+
+                if (lastResponse.statusCode() == 200) {
+                    currentKeyIndex.set(idx);
+                    return handleResponse(lastResponse);
+                }
+
+                if (lastResponse.statusCode() == 429 && apiKeys.size() > 1) {
+                    log.warn("Gemini API key #{} of {} hit quota limit (429). Failing over to next key...", idx + 1, apiKeys.size());
+                    continue;
+                }
+
+                if (apiKeys.size() == 1) {
+                    return handleResponse(lastResponse);
+                }
+            }
+
+            if (lastResponse != null) {
+                return handleResponse(lastResponse);
+            }
+
+            circuitBreaker.recordQuotaExhaustion();
+            return errorResult("All configured Gemini API keys exhausted quota. Falling back to OCR/manual review.");
 
         } catch (java.net.http.HttpTimeoutException e) {
             log.warn("Gemini Vision request timed out after {}s", timeoutSeconds);
@@ -151,12 +199,49 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         }
     }
 
+    private byte[] optimizeImageForVision(byte[] imageBytes) {
+        if (imageBytes == null || imageBytes.length < 500_000) {
+            return imageBytes;
+        }
+        try {
+            java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(imageBytes);
+            java.awt.image.BufferedImage original = javax.imageio.ImageIO.read(bais);
+            if (original == null) {
+                return imageBytes;
+            }
+            int maxDim = 1600;
+            int width = original.getWidth();
+            int height = original.getHeight();
+            if (width <= maxDim && height <= maxDim && imageBytes.length <= 1_000_000) {
+                return imageBytes;
+            }
+            double scale = Math.min((double) maxDim / width, (double) maxDim / height);
+            int newWidth = (int) (width * scale);
+            int newHeight = (int) (height * scale);
+            java.awt.image.BufferedImage resized = new java.awt.image.BufferedImage(newWidth, newHeight, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g2d = resized.createGraphics();
+            g2d.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2d.drawImage(original, 0, 0, newWidth, newHeight, java.awt.Color.WHITE, null);
+            g2d.dispose();
+
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(resized, "jpeg", baos);
+            byte[] compressed = baos.toByteArray();
+            log.info("Compressed marksheet for vision AI: {} KB -> {} KB (token reduction)",
+                    imageBytes.length / 1024, compressed.length / 1024);
+            return compressed;
+        } catch (Exception e) {
+            return imageBytes;
+        }
+    }
+
     // --- Internal helpers ---
 
     RawVisionObservationDto handleResponse(HttpResponseWrapper response) {
         int statusCode = response.statusCode();
 
         if (statusCode == 429) {
+            log.warn("Gemini 429 response body: {}", response.body());
             circuitBreaker.recordQuotaExhaustion();
             return errorResult("Gemini API quota exhausted (HTTP 429). Falling back to OCR/manual review.");
         }
@@ -285,7 +370,16 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         Map<String, Object> textPart = Map.of("text", prompt);
 
         Map<String, Object> content = Map.of("parts", List.of(imagePart, textPart));
-        Map<String, Object> requestBody = Map.of("contents", List.of(content));
+        
+        Map<String, Object> generationConfig = new LinkedHashMap<>();
+        generationConfig.put("responseMimeType", "application/json");
+        generationConfig.put("temperature", 0.1);
+        generationConfig.put("maxOutputTokens", 8192);
+
+        Map<String, Object> requestBody = Map.of(
+                "contents", List.of(content),
+                "generationConfig", generationConfig
+        );
 
         return objectMapper.writeValueAsString(requestBody);
     }
@@ -324,7 +418,9 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         sb.append("}\n\n");
         sb.append("Rules:\n");
         sb.append("- Extract exactly what is visible. Do not invent or guess values.\n");
+        sb.append("- Orientation: If the document image is upside-down or rotated, read it carefully in the proper orientation.\n");
         sb.append("- University-agnostic: Support documents from any university or educational institution.\n");
+        sb.append("- Printed tables: If a 'CREDITS' column exists (e.g. 3, 4, 2), extract each course's credits accurately.\n");
         sb.append("- Handwritten records: Read handwritten subject names, codes, marks, and letter grades accurately.\n");
         sb.append("- Semester headings: If page states 'FIRST SEMESTER' or 'THIRD SEMESTER' or 'FIFTH SEMESTER', set semester to 1, 3, 5 etc.\n");
         sb.append("- If a field (e.g. registerNumber or credits) is not visible, set it to null.\n");

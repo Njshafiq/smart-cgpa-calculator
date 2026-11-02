@@ -1,17 +1,50 @@
-import React, { useState } from 'react';
-import { UploadCloud, AlertCircle, Loader2 } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import {
+  UploadCloud,
+  AlertCircle,
+  Loader2,
+  CheckCircle2,
+  FileText,
+  Image as ImageIcon,
+  X,
+  RefreshCw,
+  Sparkles,
+  ArrowRight,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { authService } from '../../services/authService';
 
+export interface UploadedMarksheetResult {
+  id: string;
+  file: File;
+  status: 'pending' | 'uploading' | 'completed' | 'error';
+  errorMessage?: string;
+  data?: any;
+}
+
 interface MarksheetUploaderProps {
-  onExtractionComplete: (data: any) => void;
+  onExtractionComplete?: (data: any) => void;
+  onBatchComplete?: (results: any[]) => void;
   isGuest?: boolean;
 }
 
-export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtractionComplete, isGuest = false }) => {
+export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
+  onExtractionComplete,
+  onBatchComplete,
+  isGuest = false,
+}) => {
   const [isDragging, setIsDragging] = useState(false);
-  const [, setFile] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [fileQueue, setFileQueue] = useState<UploadedMarksheetResult[]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [globalError, setGlobalError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -27,35 +60,65 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtracti
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      validateAndProcess(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      addFilesToQueue(Array.from(e.dataTransfer.files));
     }
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      validateAndProcess(e.target.files[0]);
+    if (e.target.files && e.target.files.length > 0) {
+      addFilesToQueue(Array.from(e.target.files));
     }
   };
 
-  const validateAndProcess = async (selected: File) => {
-    setError(null);
-    if (selected.size > 10 * 1024 * 1024) {
-      setError('File exceeds 10MB limit. Please upload a smaller marksheet.');
-      return;
-    }
+  const addFilesToQueue = (newFiles: File[]) => {
+    setGlobalError(null);
     const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
-    if (!validTypes.includes(selected.type)) {
-      setError('Unsupported format. Please upload PDF, PNG, or JPEG marksheets.');
+    const validItems: UploadedMarksheetResult[] = [];
+
+    for (const f of newFiles) {
+      if (!validTypes.includes(f.type)) {
+        setGlobalError(`Skipped "${f.name}": Unsupported format. Only PDF, PNG, JPG allowed.`);
+        continue;
+      }
+      if (f.size > 15 * 1024 * 1024) {
+        setGlobalError(`Skipped "${f.name}": File exceeds 15MB limit.`);
+        continue;
+      }
+      validItems.push({
+        id: `${f.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file: f,
+        status: 'pending',
+      });
+    }
+
+    if (validItems.length > 0) {
+      setFileQueue((prev) => {
+        const updated = [...prev, ...validItems];
+        // Trigger auto-processing of pending files
+        setTimeout(() => processNextInQueue(updated), 50);
+        return updated;
+      });
+    }
+  };
+
+  const processNextInQueue = async (currentQueue: UploadedMarksheetResult[]) => {
+    const pendingItem = currentQueue.find((item) => item.status === 'pending');
+    if (!pendingItem) {
+      setIsProcessing(false);
       return;
     }
 
-    setFile(selected);
-    setLoading(true);
+    setIsProcessing(true);
+
+    // Mark as uploading
+    setFileQueue((prev) =>
+      prev.map((item) => (item.id === pendingItem.id ? { ...item, status: 'uploading' } : item))
+    );
 
     try {
       const formData = new FormData();
-      formData.append('file', selected);
+      formData.append('file', pendingItem.file);
 
       const token = authService.getToken();
       const isActuallyGuest = isGuest || !token;
@@ -71,8 +134,6 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtracti
         body: formData,
       });
 
-      // If authenticated upload returned 401 or 403 (token expired or unauthorized),
-      // seamlessly retry via guest parsing so extraction is never blocked!
       if (!res.ok && (res.status === 401 || res.status === 403) && !isActuallyGuest) {
         authService.clearSession();
         res = await fetch('/api/marksheet/parse-guest', {
@@ -83,88 +144,276 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({ onExtracti
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Failed to extract marksheet');
+        throw new Error(err.message || `Server returned ${res.status}`);
       }
 
       const data = await res.json();
       if (!data.isAcademicDocument && (!data.subjects || data.subjects.length === 0)) {
-        setError(
-          'Uploaded document does not appear to be an academic marksheet or grade sheet. No subject courses or grades were found (Detected: Register No: ' +
-            (data.registerNumber || 'None') +
-            '). Please upload a valid semester marksheet, grade card, or examination record from any university.'
-        );
-        return;
+        throw new Error('No academic subject records found in this document.');
       }
-      onExtractionComplete({
+
+      const extractedPayload = {
         ...data,
         subjects: data.subjects || [],
-        uploadedFile: selected,
-        fileUrl: URL.createObjectURL(selected),
-        fileType: selected.type,
+        uploadedFile: pendingItem.file,
+        fileUrl: URL.createObjectURL(pendingItem.file),
+        fileType: pendingItem.file.type,
+      };
+
+      setFileQueue((prev) => {
+        const updated = prev.map((item) =>
+          item.id === pendingItem.id
+            ? { ...item, status: 'completed' as const, data: extractedPayload }
+            : item
+        );
+        setTimeout(() => processNextInQueue(updated), 100);
+        return updated;
       });
     } catch (err: any) {
-      setError(err.message || 'Error uploading file');
-    } finally {
-      setLoading(false);
+      setFileQueue((prev) => {
+        const updated = prev.map((item) =>
+          item.id === pendingItem.id
+            ? { ...item, status: 'error' as const, errorMessage: err.message || 'Extraction failed' }
+            : item
+        );
+        setTimeout(() => processNextInQueue(updated), 100);
+        return updated;
+      });
+    }
+  };
+
+  const handleRetryItem = (id: string) => {
+    setFileQueue((prev) => {
+      const updated = prev.map((item) =>
+        item.id === id ? { ...item, status: 'pending' as const, errorMessage: undefined } : item
+      );
+      setTimeout(() => processNextInQueue(updated), 50);
+      return updated;
+    });
+  };
+
+  const handleRemoveItem = (id: string) => {
+    setFileQueue((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleClearAll = () => {
+    setFileQueue([]);
+    setGlobalError(null);
+  };
+
+  const completedItems = fileQueue.filter((item) => item.status === 'completed' && item.data);
+  const pendingCount = fileQueue.filter((item) => item.status === 'pending' || item.status === 'uploading').length;
+
+  const handleProceedToReview = () => {
+    if (completedItems.length === 0) return;
+
+    if (onBatchComplete) {
+      onBatchComplete(completedItems.map((item) => item.data));
+    } else if (onExtractionComplete) {
+      onExtractionComplete(completedItems[0].data);
     }
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-bold text-slate-800 text-lg">Upload Semester Marksheet</h3>
-          <p className="text-xs text-slate-500">
-            Accepts PDF marksheets, scanned images, and phone camera photos up to 10MB.
-          </p>
-        </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
-          Rule D-21 Verified
-        </span>
-      </div>
-
-      {error && (
-        <div className="p-3 text-sm text-red-700 bg-red-50 rounded-xl border border-red-200 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <div
-        onDragEnter={handleDrag}
-        onDragLeave={handleDrag}
-        onDragOver={handleDrag}
-        onDrop={handleDrop}
-        className={`border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
-          isDragging
-            ? 'border-indigo-600 bg-indigo-50/50'
-            : 'border-slate-300 hover:border-indigo-400 bg-slate-50/50'
-        }`}
-      >
-        <input
-          type="file"
-          id="marksheet-input"
-          accept=".pdf,image/png,image/jpeg"
-          onChange={handleFileInput}
-          className="hidden"
-          disabled={loading}
-        />
-        <label htmlFor="marksheet-input" className="cursor-pointer space-y-3 block">
-          <div className="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
-            {loading ? (
-              <Loader2 className="w-6 h-6 animate-spin" />
-            ) : (
-              <UploadCloud className="w-6 h-6" />
-            )}
-          </div>
+    <div className="space-y-6">
+      {/* Upload Zone Card */}
+      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-sm font-semibold text-indigo-600 hover:underline">
-              {loading ? 'Analyzing document...' : 'Click to browse'}
-            </span>
-            <span className="text-sm text-slate-500"> or drag and drop marksheet here</span>
+            <div className="flex items-center gap-2">
+              <h3 className="font-bold text-slate-900 text-xl tracking-tight">Upload Marksheets</h3>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                <Sparkles className="w-3 h-3 text-indigo-500" /> Multi-File & Vision AI
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Upload multiple semester grade sheets, PDFs, or photos at once. Extracted and verified simultaneously.
+            </p>
           </div>
-          <p className="text-xs text-slate-400">PDF, PNG, JPG up to 10MB</p>
-        </label>
+
+          {fileQueue.length > 0 && (
+            <button
+              onClick={handleClearAll}
+              className="text-xs font-semibold text-slate-400 hover:text-red-600 transition flex items-center gap-1 self-start sm:self-auto"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Clear Queue
+            </button>
+          )}
+        </div>
+
+        {globalError && (
+          <div className="p-3.5 text-xs sm:text-sm text-red-700 bg-red-50/80 rounded-2xl border border-red-200 flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+            <span>{globalError}</span>
+          </div>
+        )}
+
+        {/* Drag & Drop Area */}
+        <div
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => fileInputRef.current?.click()}
+          className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition-all cursor-pointer relative overflow-hidden ${
+            isDragging
+              ? 'border-indigo-600 bg-indigo-50/60 scale-[0.99]'
+              : 'border-slate-300/80 hover:border-indigo-400 hover:bg-indigo-50/20 bg-slate-50/50'
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".pdf,image/png,image/jpeg,image/jpg"
+            onChange={handleFileInput}
+            className="hidden"
+          />
+
+          <div className="space-y-3 pointer-events-none">
+            <div className="w-14 h-14 rounded-2xl bg-indigo-100/70 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
+              {isProcessing ? (
+                <Loader2 className="w-7 h-7 animate-spin" />
+              ) : (
+                <UploadCloud className="w-7 h-7" />
+              )}
+            </div>
+
+            <div>
+              <p className="text-sm sm:text-base font-semibold text-slate-800">
+                <span className="text-indigo-600 hover:underline">Choose files</span> or drag and drop semester marksheets
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Select single or multiple files • PDF, PNG, JPG up to 15MB each
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Queue Items List */}
+        {fileQueue.length > 0 && (
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 px-1">
+              <span>
+                Files Queue ({completedItems.length}/{fileQueue.length} Ready)
+              </span>
+              {pendingCount > 0 && (
+                <span className="flex items-center gap-1.5 text-indigo-600">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Processing queue...
+                </span>
+              )}
+            </div>
+
+            <div className="grid gap-2.5 max-h-72 overflow-y-auto pr-1">
+              {fileQueue.map((item) => {
+                const isPdf = item.file.type === 'application/pdf';
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all text-xs sm:text-sm ${
+                      item.status === 'completed'
+                        ? 'bg-emerald-50/40 border-emerald-200/80 text-emerald-950'
+                        : item.status === 'error'
+                        ? 'bg-red-50/50 border-red-200 text-red-950'
+                        : item.status === 'uploading'
+                        ? 'bg-indigo-50/40 border-indigo-200 text-indigo-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                          isPdf ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'
+                        }`}
+                      >
+                        {isPdf ? <FileText className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 truncate text-xs sm:text-sm">
+                          {item.file.name}
+                        </p>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                          <span>{formatFileSize(item.file.size)}</span>
+                          {item.status === 'completed' && item.data && (
+                            <>
+                              <span>•</span>
+                              <span className="font-medium text-emerald-700">
+                                Sem {item.data.semesterNumber || '?'} • {item.data.subjects?.length || 0} courses
+                              </span>
+                            </>
+                          )}
+                          {item.status === 'error' && (
+                            <>
+                              <span>•</span>
+                              <span className="text-red-600 truncate max-w-xs">{item.errorMessage}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {item.status === 'completed' && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100/70 text-emerald-700">
+                          <CheckCircle2 className="w-3 h-3" /> Ready
+                        </span>
+                      )}
+
+                      {item.status === 'uploading' && (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600 px-2 py-0.5">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Scanning...
+                        </span>
+                      )}
+
+                      {item.status === 'error' && (
+                        <button
+                          onClick={() => handleRetryItem(item.id)}
+                          className="p-1.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-white transition"
+                          title="Retry"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => handleRemoveItem(item.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-white transition"
+                        title="Remove"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Action Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center justify-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add More Files
+          </button>
+
+          {completedItems.length > 0 && (
+            <button
+              type="button"
+              onClick={handleProceedToReview}
+              className="w-full sm:w-auto px-6 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition flex items-center justify-center gap-2 hover:shadow-indigo-200"
+            >
+              <span>
+                Review {completedItems.length} Marksheet{completedItems.length > 1 ? 's' : ''}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

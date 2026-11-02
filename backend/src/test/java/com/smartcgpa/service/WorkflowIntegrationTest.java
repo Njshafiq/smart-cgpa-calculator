@@ -164,7 +164,7 @@ class WorkflowIntegrationTest {
 
         ExtractedSubjectDto sub = result.subjects().get(0);
         assertEquals("CS9999", sub.subjectCode());
-        assertEquals(CreditSource.EXTRACTED, sub.creditSource());
+        assertEquals(CreditSource.UNVERIFIED, sub.creditSource());
         assertTrue(sub.needsConfirmation());
         assertNull(sub.evidence());
     }

@@ -35,8 +35,8 @@ app:
     datapath: ${TESSDATA_PREFIX:C:/Program Files/Tesseract-OCR/tessdata}
   vision:
     gemini:
-      api-key: ${GEMINI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-2.0-flash}
+      api-key: ${GEMINI_API_KEY:AQ.Ab8RN6I8xQ38RPMt5nQpid_kBiB_JJ-TXTAI3gzJfKgu8_KrjQ,AQ.Ab8RN6KOh-oS8xY_zUUW3SbHwdt5tgf4MLZEEe8wJn2RbszwPQ,AQ.Ab8RN6Jxk00LWQi0bNGtaeVDrVmdI8gsUKINzoVt1KYsi7eM0w}
+      model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
       timeout-seconds: ${GEMINI_TIMEOUT:30}
   curriculum:
     sources-dir: ${CURRICULUM_SOURCES_DIR:curriculum-sources}

@@ -255,6 +255,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         String detectedDegree = com.smartcgpa.service.extractor.AcademicDocumentDetector.detectDegree(rawText);
         String detectedAcadYear = com.smartcgpa.service.extractor.AcademicDocumentDetector.detectAcademicYear(rawText);
         String detectedExamPeriod = com.smartcgpa.service.extractor.AcademicDocumentDetector.detectExaminationPeriod(rawText);
+        String detectedRegulation = com.smartcgpa.service.extractor.AcademicDocumentDetector.detectRegulation(rawText);
         boolean isExplicitOtherUniv = (detectedUniv != null && !detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
         boolean checkAnnaCurriculum = !isExplicitOtherUniv;
         boolean isAnnaUniv = (detectedUniv != null && detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
@@ -345,6 +346,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             if (credits.compareTo(verifiedCredits) != 0) {
                                 discrepancy = true;
                                 discrepancyReason = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
+                            } else {
+                                creditSource = CreditSource.VERIFIED;
                             }
                         }
                     }
@@ -454,14 +457,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             detectedUniv = visionObs.detectedUniversity();
                             isAnnaUniv = detectedUniv.toLowerCase(Locale.ROOT).contains("anna");
                         }
+                        if (visionObs.detectedRegulation() != null && detectedRegulation == null) {
+                            detectedRegulation = visionObs.detectedRegulation();
+                        }
                         if (visionObs.detectedInstitution() != null && detectedInst == null) detectedInst = visionObs.detectedInstitution();
                         if (visionObs.detectedDepartment() != null && detectedDept == null) detectedDept = visionObs.detectedDepartment();
                         if (visionObs.detectedDegree() != null && detectedDegree == null) detectedDegree = visionObs.detectedDegree();
                         if (visionObs.detectedAcademicYear() != null && detectedAcadYear == null) detectedAcadYear = visionObs.detectedAcademicYear();
                         if (visionObs.detectedExaminationPeriod() != null && detectedExamPeriod == null) detectedExamPeriod = visionObs.detectedExaminationPeriod();
 
+                        String effectiveReg = detectedRegulation != null ? detectedRegulation : (isAnnaUniv ? "2021" : null);
                         AcademicDataResolver.ResolutionContext visionCtx = AcademicDataResolver.ResolutionContext.of(
-                                detectedUniv, isAnnaUniv ? "2021" : null, detectedDept, effectiveSemester
+                                detectedUniv, effectiveReg, detectedDept, effectiveSemester
                         );
                         List<ExtractedSubjectDto> resolvedVision = academicDataResolver.resolveVisionObservations(visionObs, visionCtx);
                         
@@ -488,10 +495,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             }
         }
 
+        String finalRegulation = detectedRegulation != null ? detectedRegulation : (isAnnaUniv ? "2021" : null);
+
         // Final Resolution: Resolve all extracted subjects against curriculum records and attach evidence
         if (academicDataResolver != null && !extractedSubjects.isEmpty()) {
             AcademicDataResolver.ResolutionContext context = AcademicDataResolver.ResolutionContext.of(
-                    detectedUniv, isAnnaUniv ? "2021" : null, detectedDept, semesterNumber
+                    detectedUniv, finalRegulation, detectedDept, semesterNumber
             );
             extractedSubjects = academicDataResolver.resolveSubjects(extractedSubjects, context);
         }
@@ -507,7 +516,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 registerNumber,
                 studentName,
                 semesterNumber,
-                isAnnaUniv ? "2021" : null,
+                finalRegulation,
                 overallConfidence,
                 needsManualReview,
                 extractedSubjects,

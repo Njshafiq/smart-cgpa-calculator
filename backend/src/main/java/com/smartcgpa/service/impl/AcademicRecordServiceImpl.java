@@ -100,8 +100,14 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
                 sub.setIsCleared(isPass);
                 subjectEntities.add(sub);
             }
+            if (semester.getSubjects() == null) {
+                semester.setSubjects(new ArrayList<>());
+            } else {
+                semester.getSubjects().clear();
+            }
+            semester.getSubjects().addAll(subjectEntities);
             subjectRepository.saveAll(subjectEntities);
-            semester.setSubjects(subjectEntities);
+            semester = semesterRepository.save(semester);
         }
 
         recalculateCgpaForUser(userId, request.regulationYear());

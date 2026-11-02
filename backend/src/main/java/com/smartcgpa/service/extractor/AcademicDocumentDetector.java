@@ -58,6 +58,10 @@ public class AcademicDocumentDetector {
             "(?i)\\b([A-Za-z\\s\\.,&'-]+?(?:College of Engineering|Engineering College|Institute of Engineering|College of Technology|Polytechnic))\\b"
     );
 
+    private static final Pattern REGULATION_PATTERN = Pattern.compile(
+            "(?i)(?:Regulations?|Regulation\\s*Year|Reg\\.?)\\s*[:\\-]?\\s*([12]\\d{3})"
+    );
+
     /**
      * Determines whether the supplied text exhibits sufficient academic marksheet signals.
      */
@@ -221,6 +225,18 @@ public class AcademicDocumentDetector {
             try {
                 return Integer.parseInt(m.group(1));
             } catch (NumberFormatException ignored) {}
+        }
+        return null;
+    }
+
+    /**
+     * Extracts university regulation year (e.g. 2013, 2017, 2021, 2025).
+     */
+    public static String detectRegulation(String text) {
+        if (text == null || text.isBlank()) return null;
+        Matcher m = REGULATION_PATTERN.matcher(text);
+        if (m.find()) {
+            return m.group(1).trim();
         }
         return null;
     }

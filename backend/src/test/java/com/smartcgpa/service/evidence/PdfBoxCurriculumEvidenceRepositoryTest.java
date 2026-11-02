@@ -101,6 +101,22 @@ class PdfBoxCurriculumEvidenceRepositoryTest {
     }
 
     @Test
+    @DisplayName("Locates official evidence for GE3272 and PH3256")
+    void testGe3272Evidence() {
+        Optional<CurriculumEvidenceDto> ev1 = repository.findEvidence("Anna University", "2021", "CSE", "GE3272", 2);
+        Optional<CurriculumEvidenceDto> ev2 = repository.findEvidence("Anna University", "2021", "CSE", "PH3256", 2);
+
+        assertTrue(ev1.isPresent(), "GE3272 evidence must be present");
+        assertEquals("GE3272", ev1.get().subjectCode());
+        assertEquals(0, ev1.get().credits().compareTo(BigDecimal.valueOf(2.0)), "GE3272 credits must be 2.0");
+
+        assertTrue(ev2.isPresent(), "PH3256 evidence must be present");
+        assertEquals("PH3256", ev2.get().subjectCode());
+        assertEquals("Physics for Information Science", ev2.get().subjectName());
+        assertEquals(0, ev2.get().credits().compareTo(BigDecimal.valueOf(3.0)), "PH3256 credits must be 3.0");
+    }
+
+    @Test
     @DisplayName("Unknown subject code returns Optional.empty()")
     void testUnknownCodeReturnsEmpty() {
         Optional<CurriculumEvidenceDto> evidenceOpt = repository.findEvidence(
