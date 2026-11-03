@@ -10,5 +10,7 @@ import java.util.UUID;
 @Repository
 public interface AcademicRevisionHistoryRepository extends JpaRepository<AcademicRevisionHistoryEntity, UUID> {
     List<AcademicRevisionHistoryEntity> findBySemesterIdOrderByChangedAtDesc(UUID semesterId);
+    void deleteBySemesterId(UUID semesterId);
+    void deleteBySemesterUserId(UUID userId);
 }
 

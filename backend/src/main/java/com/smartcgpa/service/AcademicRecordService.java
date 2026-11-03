@@ -10,5 +10,7 @@ public interface AcademicRecordService {
     SemesterResponseDto saveSemester(UUID userId, SemesterSaveRequest request);
     List<SemesterResponseDto> getSemesters(UUID userId);
     void migrateGuestSemesters(UUID userId, List<SemesterSaveRequest> requests);
+    void deleteSemester(UUID userId, UUID semesterId);
+    void deleteAllSemesters(UUID userId);
 }
 

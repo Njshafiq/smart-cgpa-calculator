@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/smartcgpa}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:Shafiq@2005}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -12,7 +12,7 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+        format_sql: false
     open-in-view: false
   flyway:
     enabled: true
@@ -21,21 +21,28 @@ spring:
 
 server:
   port: 8080
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
 
 app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   jwt:
-    secret: ${APP_JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    secret: ${APP_JWT_SECRET:}
     expiration-ms: 86400000 # 24 hours
   auth:
     google:
-      client-id: ${GOOGLE_CLIENT_ID:524344057438-vg8ka3psk4obb202qgn96plpbjgci58t.apps.googleusercontent.com}
+      client-id: ${GOOGLE_CLIENT_ID:}
   storage:
     upload-dir: ${APP_STORAGE_DIR:uploads/marksheets}
   tesseract:
     datapath: ${TESSDATA_PREFIX:C:/Program Files/Tesseract-OCR/tessdata}
   vision:
     gemini:
-      api-key: ${GEMINI_API_KEY:AQ.Ab8RN6I8xQ38RPMt5nQpid_kBiB_JJ-TXTAI3gzJfKgu8_KrjQ,AQ.Ab8RN6KOh-oS8xY_zUUW3SbHwdt5tgf4MLZEEe8wJn2RbszwPQ,AQ.Ab8RN6Jxk00LWQi0bNGtaeVDrVmdI8gsUKINzoVt1KYsi7eM0w}
+      api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
       timeout-seconds: ${GEMINI_TIMEOUT:30}
   curriculum:

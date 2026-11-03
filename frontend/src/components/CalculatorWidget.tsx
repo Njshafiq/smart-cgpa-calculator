@@ -11,9 +11,17 @@ import {
   BookOpen,
   Award,
   TrendingUp,
+  ChevronDown,
+  ChevronUp,
+  PenTool,
 } from 'lucide-react';
 
-export const CalculatorWidget: React.FC = () => {
+interface CalculatorWidgetProps {
+  initialOpen?: boolean;
+}
+
+export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({ initialOpen = false }) => {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [regulation, setRegulation] = useState<'2021' | '2017'>('2021');
   const [subjects, setSubjects] = useState<SubjectCalculationItem[]>([
     { subjectCode: 'HS3152', subjectName: 'Professional English - I', credits: 3.0, grade: 'O' },
@@ -106,56 +114,72 @@ export const CalculatorWidget: React.FC = () => {
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden transition-all">
-      {/* Top Header Bar */}
+      {/* Top Header Bar / Toggle Option */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white px-6 sm:px-8 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3.5">
           <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shadow-inner">
             <Calculator className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight">Interactive SGPA Calculator</h2>
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight">Manual SGPA Calculator</h2>
               <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/20">
                 Rule D-21 Verified
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Deterministic calculation engine with exact 2-decimal half-up rounding.
+              Need to enter subjects manually instead of uploading a marksheet? Expand below.
             </p>
           </div>
         </div>
 
-        {/* Regulation Switcher */}
-        <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-          <span className="text-xs font-medium text-slate-400">Regulation:</span>
-          <div className="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/80 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setRegulation('2021')}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                regulation === '2021'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              R-2021
-            </button>
-            <button
-              type="button"
-              onClick={() => setRegulation('2017')}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                regulation === '2017'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              R-2017
-            </button>
-          </div>
+        {/* Manual Entry Toggle & Regulation Switcher */}
+        <div className="flex items-center gap-3 self-stretch sm:self-auto justify-between sm:justify-end">
+          {isOpen && (
+            <div className="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/80 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setRegulation('2021')}
+                className={`px-3 py-1 rounded-lg transition-all ${
+                  regulation === '2021'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                R-2021
+              </button>
+              <button
+                type="button"
+                onClick={() => setRegulation('2017')}
+                className={`px-3 py-1 rounded-lg transition-all ${
+                  regulation === '2017'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                R-2017
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            className={`px-4 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-2 shadow-xs ${
+              isOpen
+                ? 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/20'
+            }`}
+          >
+            <PenTool className="w-3.5 h-3.5" />
+            <span>{isOpen ? 'Hide Manual Table' : 'Enter Manually'}</span>
+            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
         </div>
       </div>
 
-      <div className="p-6 sm:p-8 space-y-8">
+      {isOpen && (
+        <div className="p-6 sm:p-8 space-y-8 animate-fadeIn">
         {/* Real-time Summary Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* SGPA Metric Card */}
@@ -369,6 +393,7 @@ export const CalculatorWidget: React.FC = () => {
           </p>
         </div>
       </div>
+      )}
     </div>
   );
 };

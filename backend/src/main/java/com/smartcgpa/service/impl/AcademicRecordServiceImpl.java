@@ -132,6 +132,31 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
         }
     }
 
+    @Override
+    @Transactional
+    public void deleteSemester(UUID userId, UUID semesterId) {
+        SemesterEntity semester = semesterRepository.findById(semesterId)
+                .orElseThrow(() -> new IllegalArgumentException("Semester not found: " + semesterId));
+
+        if (!semester.getUser().getId().equals(userId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Access denied: cannot delete another user's semester record");
+        }
+
+        String regulation = semester.getRegulationYear();
+        revisionRepository.deleteBySemesterId(semesterId);
+        semesterRepository.delete(semester);
+
+        recalculateCgpaForUser(userId, regulation);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAllSemesters(UUID userId) {
+        revisionRepository.deleteBySemesterUserId(userId);
+        List<SemesterEntity> semesters = semesterRepository.findByUserIdOrderBySemesterNumberAsc(userId);
+        semesterRepository.deleteAll(semesters);
+    }
+
     private void recalculateCgpaForUser(UUID userId, String regulation) {
         List<SemesterEntity> semesters = semesterRepository.findByUserIdOrderBySemesterNumberAsc(userId);
         BigDecimal runningRegistered = BigDecimal.ZERO;

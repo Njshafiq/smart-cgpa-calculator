@@ -180,7 +180,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                     } else {
                         finalCode = code;
                         finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
-                        creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
+                        creditSource = CreditSource.UNVERIFIED;
                         needsConfirmation = true;
                         confirmationReason = finalCredits == null
                                 ? "Credits not found in curriculum; student verification required"

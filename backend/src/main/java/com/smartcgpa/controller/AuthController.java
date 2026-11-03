@@ -40,8 +40,12 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        String token = passwordResetService.requestPasswordReset(request);
-        return ResponseEntity.ok().body("Password reset token dispatched: " + token);
+        try {
+            passwordResetService.requestPasswordReset(request);
+        } catch (IllegalArgumentException ignored) {
+            // Mitigate account enumeration: do not disclose if email is registered
+        }
+        return ResponseEntity.ok().body("If that email address exists in our system, a password reset token has been dispatched.");
     }
 
     @PostMapping("/reset-password")

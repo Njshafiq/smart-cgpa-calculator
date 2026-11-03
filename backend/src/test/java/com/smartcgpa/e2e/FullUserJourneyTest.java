@@ -132,5 +132,36 @@ public class FullUserJourneyTest {
                 objectMapper.getTypeFactory().constructCollectionType(List.class, SemesterResponseDto.class)
         );
         assertEquals(2, history.size());
+
+        // Step 7: Delete single semester result (recalculating remaining history)
+        SemesterResponseDto sem1Dto = history.get(0);
+        mockMvc.perform(delete("/api/records/semesters/" + sem1Dto.id())
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isNoContent());
+
+        MvcResult remainingResult = mockMvc.perform(get("/api/records/semesters")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        List<SemesterResponseDto> remaining = objectMapper.readValue(
+                remainingResult.getResponse().getContentAsString(),
+                objectMapper.getTypeFactory().constructCollectionType(List.class, SemesterResponseDto.class)
+        );
+        assertEquals(1, remaining.size());
+
+        // Step 8: Delete entire academic history
+        mockMvc.perform(delete("/api/records/history")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isNoContent());
+
+        MvcResult emptyResult = mockMvc.perform(get("/api/records/semesters")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        List<SemesterResponseDto> emptyHistory = objectMapper.readValue(
+                emptyResult.getResponse().getContentAsString(),
+                objectMapper.getTypeFactory().constructCollectionType(List.class, SemesterResponseDto.class)
+        );
+        assertTrue(emptyHistory.isEmpty());
     }
 }

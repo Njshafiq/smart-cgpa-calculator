@@ -19,7 +19,7 @@ public class LayoutAgnosticRowParser {
 
     // Standard letter grades across universities (O, A+, A, B+, B, C, P, S, D, E, F, RA, SA, W, U, AB)
     private static final Pattern GRADE_PATTERN = Pattern.compile(
-            "(?:^|\\s)(O|A\\+|A|B\\+|B|C|P|S|D|E|F|RA|SA|W|U|AB)(?:$|\\s)",
+            "(?:^|\\s)(O|A\\+|A|B\\+|B|C|P|S|D|E|F|RA|SA|W|U|AB|BT|AT|Bt|At|BE|AE)(?:$|\\s)",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -84,7 +84,7 @@ public class LayoutAgnosticRowParser {
             while (gradeMatcher.find()) {
                 int tokenStart = gradeMatcher.start(1);
                 if (tokenStart >= codeMatcher.end()) {
-                    grade = gradeMatcher.group(1).toUpperCase(Locale.ROOT);
+                    grade = cleanGrade(gradeMatcher.group(1));
                     gradeStart = tokenStart;
                     break;
                 }
@@ -95,7 +95,7 @@ public class LayoutAgnosticRowParser {
                 while (gradeMatcher.find()) {
                     int tokenEnd = gradeMatcher.end(1);
                     if (tokenEnd <= codeMatcher.start()) {
-                        grade = gradeMatcher.group(1).toUpperCase(Locale.ROOT);
+                        grade = cleanGrade(gradeMatcher.group(1));
                         gradeStart = gradeMatcher.start(1);
                     }
                 }
@@ -176,7 +176,7 @@ public class LayoutAgnosticRowParser {
         // but subject name and grade are present in the table row
         Matcher fallbackGradeMatcher = GRADE_PATTERN.matcher(cleaned);
         if (fallbackGradeMatcher.find()) {
-            String grade = fallbackGradeMatcher.group(1).toUpperCase(Locale.ROOT);
+            String grade = cleanGrade(fallbackGradeMatcher.group(1));
             int gradeStart = fallbackGradeMatcher.start(1);
 
             String candidateName = cleaned.substring(0, gradeStart).trim();
@@ -189,6 +189,21 @@ public class LayoutAgnosticRowParser {
         }
 
         return null;
+    }
+
+    public static String cleanGrade(String raw) {
+        if (raw == null) return "";
+        String grade = raw.trim().toUpperCase(Locale.ROOT);
+        if (grade.equals("OO") || grade.equals("0") || grade.equals("O0") || grade.equals("OT")) {
+            return "O";
+        }
+        if (grade.equals("BE") || grade.equals("BT") || grade.equals("B7") || grade.equals("B*")) {
+            return "B+";
+        }
+        if (grade.equals("AE") || grade.equals("AT") || grade.equals("A7") || grade.equals("A*")) {
+            return "A+";
+        }
+        return grade;
     }
 
     private static boolean isHeaderOrStopPhrase(String lower) {

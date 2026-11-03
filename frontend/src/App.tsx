@@ -275,7 +275,14 @@ export function App() {
             {/* Active Tab Views */}
             {activeTab === 'calculator' && (
               <section className="space-y-6 animate-fadeIn">
-                <CalculatorWidget />
+                <MarksheetUploader
+                  isGuest={!currentUser}
+                  onExtractionComplete={(data) => setExtractedData(data)}
+                  onBatchComplete={handleBatchComplete}
+                />
+                <div className="pt-2">
+                  <CalculatorWidget />
+                </div>
               </section>
             )}
 

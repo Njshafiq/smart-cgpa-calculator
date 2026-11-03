@@ -74,7 +74,29 @@ public class AcademicRecordController {
 
     @GetMapping("/semesters/{id}/revisions")
     public ResponseEntity<List<AcademicRevisionHistoryEntity>> getRevisions(@PathVariable UUID id) {
-        List<AcademicRevisionHistoryEntity> list = revisionRepository.findBySemesterIdOrderByChangedAtDesc(id);
-        return ResponseEntity.ok(list);
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        return semesterRepository.findById(id)
+                .map(sem -> {
+                    if (!sem.getUser().getId().equals(currentUserId)) {
+                        return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).<List<AcademicRevisionHistoryEntity>>build();
+                    }
+                    List<AcademicRevisionHistoryEntity> list = revisionRepository.findBySemesterIdOrderByChangedAtDesc(id);
+                    return ResponseEntity.ok(list);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/semesters/{id}")
+    public ResponseEntity<Void> deleteSemester(@PathVariable UUID id) {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        academicRecordService.deleteSemester(currentUserId, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/history")
+    public ResponseEntity<Void> deleteAllHistory() {
+        UUID currentUserId = SecurityUtils.getCurrentUserId();
+        academicRecordService.deleteAllSemesters(currentUserId);
+        return ResponseEntity.noContent().build();
     }
 }

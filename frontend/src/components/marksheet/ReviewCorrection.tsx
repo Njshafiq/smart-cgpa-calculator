@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SubjectBadge } from '../common/SubjectBadge';
 import { calculateSgpa } from '../../utils/calculator';
 import { guestStorage } from '../../services/storage/guestStorage';
@@ -16,6 +16,7 @@ import {
   Building2,
   ChevronDown,
   ChevronUp,
+  Target,
 } from 'lucide-react';
 
 interface BoundingBox {
@@ -128,11 +129,98 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const [evidenceLoading, setEvidenceLoading] = useState(false);
   const [curriculumZoom, setCurriculumZoom] = useState(1);
   const [documentZoom, setDocumentZoom] = useState(1);
-  const [leftTab, setLeftTab] = useState<'subjects' | 'document'>('subjects');
+
+  const evidenceContainerRef = useRef<HTMLDivElement | null>(null);
+  const highlightBoxRef = useRef<HTMLDivElement | null>(null);
 
   const selectedSubject = subjects[selectedIndex] || null;
 
-  // On selecting a subject, fetch evidence ONLY for Anna University
+  const scrollToEvidenceHighlight = useCallback(() => {
+    if (highlightBoxRef.current) {
+      highlightBoxRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+        inline: 'center',
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(scrollToEvidenceHighlight, 250);
+    return () => clearTimeout(timer);
+  }, [selectedIndex, selectedSubject?.evidence, curriculumZoom, scrollToEvidenceHighlight]);
+
+  // On university, regulation, or department change, or on load: auto-fetch curriculum evidence & fill credits for Anna Univ
+  useEffect(() => {
+    if (!isAnnaUniv) return;
+
+    let isMounted = true;
+    const fetchAllEvidenceAndFillCredits = async () => {
+      setEvidenceLoading(true);
+      try {
+        const updated = await Promise.all(
+          subjects.map(async (s) => {
+            if (!s.subjectCode) return s;
+            // If already verified and has evidence with credits, preserve
+            if (s.evidence && s.credits !== null && s.credits !== undefined && !isNaN(Number(s.credits))) {
+              return s;
+            }
+
+            try {
+              const res = await fetch(
+                `/api/curriculum/evidence?regulation=${encodeURIComponent(
+                  regulation || '2021'
+                )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(
+                  s.subjectCode
+                )}`
+              );
+              if (res.ok) {
+                const evidence: CurriculumEvidence = await res.json();
+                const officialCredits = evidence.credits;
+                const shouldAutoFill =
+                  s.credits === null ||
+                  s.credits === undefined ||
+                  isNaN(Number(s.credits)) ||
+                  s.creditSource === 'UNVERIFIED';
+
+                return {
+                  ...s,
+                  evidence,
+                  subjectName:
+                    s.subjectName && !s.subjectName.startsWith('Subject ')
+                      ? s.subjectName
+                      : evidence.subjectName || s.subjectName,
+                  credits: shouldAutoFill ? officialCredits : s.credits,
+                  creditSource: shouldAutoFill
+                    ? ('VERIFIED' as const)
+                    : s.creditSource || ('VERIFIED' as const),
+                  needsConfirmation: shouldAutoFill ? false : s.needsConfirmation,
+                };
+              }
+            } catch {
+              // Silently ignore per subject
+            }
+            return s;
+          })
+        );
+
+        if (isMounted) {
+          setSubjects(updated);
+        }
+      } catch {
+        // Silently tolerate
+      } finally {
+        if (isMounted) setEvidenceLoading(false);
+      }
+    };
+
+    fetchAllEvidenceAndFillCredits();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedUniversity, customUniversity, regulation, department, isAnnaUniv]);
+
+  // On selecting a single subject, ensure evidence is fetched if missing
   useEffect(() => {
     if (!isAnnaUniv || !selectedSubject || selectedSubject.evidence) return;
 
@@ -141,14 +229,33 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       setEvidenceLoading(true);
       try {
         const res = await fetch(
-          `/api/curriculum/evidence?regulation=${regulation || '2021'}&department=CSE&subjectCode=${encodeURIComponent(
-            selectedSubject.subjectCode
-          )}`
+          `/api/curriculum/evidence?regulation=${regulation || '2021'}&department=${encodeURIComponent(
+            department || 'CSE'
+          )}&subjectCode=${encodeURIComponent(selectedSubject.subjectCode)}`
         );
         if (res.ok && isMounted) {
           const evidence: CurriculumEvidence = await res.json();
           setSubjects((prev) =>
-            prev.map((s, idx) => (idx === selectedIndex ? { ...s, evidence } : s))
+            prev.map((s, idx) => {
+              if (idx !== selectedIndex) return s;
+              const shouldAutoFill =
+                s.credits === null ||
+                s.credits === undefined ||
+                isNaN(Number(s.credits)) ||
+                s.creditSource === 'UNVERIFIED';
+
+              return {
+                ...s,
+                evidence,
+                subjectName:
+                  s.subjectName && !s.subjectName.startsWith('Subject ')
+                    ? s.subjectName
+                    : evidence.subjectName || s.subjectName,
+                credits: shouldAutoFill ? evidence.credits : s.credits,
+                creditSource: shouldAutoFill ? 'VERIFIED' : s.creditSource,
+                needsConfirmation: shouldAutoFill ? false : s.needsConfirmation,
+              };
+            })
           );
         }
       } catch {
@@ -162,7 +269,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [selectedIndex, selectedSubject?.subjectCode, regulation, isAnnaUniv]);
+  }, [selectedIndex, selectedSubject?.subjectCode, regulation, department, isAnnaUniv]);
 
   const updateSubject = (idx: number, field: keyof SubjectItem, val: any) => {
     setSubjects((prev) => {
@@ -537,270 +644,252 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         </div>
       )}
 
-      {/* Main Side-by-Side Review Grid */}
-      <div className={`grid gap-6 ${showEvidencePanel ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
-        {/* LEFT PANEL: Marksheet & Subject Table */}
-        <div className={`space-y-4 ${showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
-          {/* Sub-tabs */}
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => setLeftTab('subjects')}
-                className={`text-xs font-bold px-3 py-1.5 rounded-lg transition ${
-                  leftTab === 'subjects'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                Extracted Subjects ({subjects.length})
-              </button>
-              {fileUrl && (
+      {/* Main 3-Column Review Grid (Left: Original Document, Center: Extracted Subjects, Right: Curriculum Evidence) */}
+      <div className={`grid gap-5 ${fileUrl && showEvidencePanel ? 'lg:grid-cols-12' : showEvidencePanel ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+
+        {/* PANEL 1 (LEFT): Original Uploaded Document Preview */}
+        {fileUrl && (
+          <div className="lg:col-span-4 space-y-2 flex flex-col bg-slate-50 border border-slate-200 rounded-2xl p-3 shadow-xs">
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200 text-xs text-slate-700">
+              <div className="flex items-center space-x-1.5 font-bold">
+                <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Original Marksheet</span>
+              </div>
+              <div className="flex items-center space-x-1">
                 <button
-                  onClick={() => setLeftTab('document')}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition ${
-                    leftTab === 'document'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  type="button"
+                  onClick={() => setDocumentZoom((z) => Math.max(0.6, z - 0.2))}
+                  className="p-1 hover:bg-slate-200 rounded transition"
+                  title="Zoom out"
                 >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Original Document</span>
+                  <ZoomOut className="w-3.5 h-3.5 text-slate-600" />
                 </button>
+                <span className="font-mono text-[10px] text-slate-600 font-semibold">{Math.round(documentZoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => setDocumentZoom((z) => Math.min(2.5, z + 0.2))}
+                  className="p-1 hover:bg-slate-200 rounded transition"
+                  title="Zoom in"
+                >
+                  <ZoomIn className="w-3.5 h-3.5 text-slate-600" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-[480px] max-h-[640px] overflow-auto border border-slate-200 rounded-xl bg-white flex items-start justify-center p-2">
+              {isPdf ? (
+                <iframe
+                  src={fileUrl}
+                  className="w-full h-full min-h-[460px] border-0 rounded-lg"
+                  title="Original Marksheet PDF"
+                />
+              ) : (
+                <img
+                  src={fileUrl}
+                  alt="Original Marksheet"
+                  style={{ transform: `scale(${documentZoom})`, transformOrigin: 'top center' }}
+                  className="transition-transform duration-150 max-w-full rounded-sm"
+                />
               )}
             </div>
-            <span className="text-xs text-slate-400 font-medium">Click row to inspect evidence</span>
+          </div>
+        )}
+
+        {/* PANEL 2 (CENTER): Extracted Subjects Table */}
+        <div className={`space-y-3 flex flex-col ${fileUrl && showEvidencePanel ? 'lg:col-span-5' : fileUrl ? 'lg:col-span-8' : showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
+          <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                Extracted Subjects ({subjects.length})
+              </span>
+              <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold border border-indigo-200">
+                Rule D-21 Verified
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-400 font-medium">Click row to inspect evidence</span>
           </div>
 
-          {leftTab === 'subjects' ? (
-            /* Subjects Table */
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <tr>
-                    <th className="py-3 px-3">Subject [Code — Name] (Rule D-21)</th>
-                    <th className="py-3 px-3 w-32">Credits</th>
-                    <th className="py-3 px-3 w-20">Grade</th>
-                    <th className="py-3 px-3 w-24">Marks/Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {subjects.map((sub, idx) => {
-                    const isSelected = selectedIndex === idx;
-                    const hasConflict =
-                      sub.evidence &&
-                      sub.credits !== null &&
-                      sub.credits !== undefined &&
-                      Number(sub.credits) !== Number(sub.evidence.credits);
-                    const source = sub.creditSource || 'UNVERIFIED';
+          <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <tr>
+                  <th className="py-2.5 px-3">Subject [Code — Name]</th>
+                  <th className="py-2.5 px-2.5 w-28">Credits</th>
+                  <th className="py-2.5 px-2 w-16">Grade</th>
+                  <th className="py-2.5 px-2.5 w-24">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {subjects.map((sub, idx) => {
+                  const isSelected = selectedIndex === idx;
+                  const hasConflict =
+                    sub.evidence &&
+                    sub.credits !== null &&
+                    sub.credits !== undefined &&
+                    Number(sub.credits) !== Number(sub.evidence.credits);
+                  const source = sub.creditSource || 'UNVERIFIED';
 
-                    return (
-                      <tr
-                        key={idx}
-                        onClick={() => setSelectedIndex(idx)}
-                        className={`cursor-pointer transition ${
-                          isSelected
-                            ? 'bg-indigo-50/80 ring-2 ring-indigo-500 ring-inset'
-                            : hasConflict
-                            ? 'bg-amber-50/50 hover:bg-amber-50'
-                            : 'hover:bg-slate-50/70'
-                        }`}
-                      >
-                        <td className="py-2.5 px-3 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              value={sub.subjectCode}
-                              onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
-                              className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                            <input
-                              type="text"
-                              value={sub.subjectName}
-                              onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
-                              className="flex-1 px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                          </div>
-                          <div>
-                            <SubjectBadge subjectCode={sub.subjectCode} subjectName={sub.subjectName} />
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3 space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              step="0.5"
-                              min="0"
-                              placeholder="Required"
-                              value={sub.credits === null || sub.credits === undefined ? '' : sub.credits}
-                              onChange={(e) => {
-                                const val = e.target.value === '' ? null : parseFloat(e.target.value);
-                                updateSubject(idx, 'credits', val);
-                              }}
-                              className={`w-16 px-1.5 py-1 text-xs border rounded font-semibold ${
-                                sub.credits === null || sub.credits === undefined
-                                  ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
-                                  : 'bg-white border-slate-200 text-slate-800'
-                              }`}
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                            <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
-                                source === 'VERIFIED'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : source === 'AI_SUGGESTED'
-                                  ? 'bg-purple-100 text-purple-800'
-                                  : source === 'EXTRACTED'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : source === 'MANUAL'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-red-100 text-red-800'
-                              }`}
-                            >
-                              {source === 'AI_SUGGESTED' ? 'AI SUGGESTED' : source}
-                            </span>
-                          </div>
-                          {hasConflict && (
-                            <p className="text-[10px] text-amber-700 font-semibold leading-tight">
-                              Differs from official: {sub.evidence?.credits}
-                            </p>
-                          )}
-                          {(sub.credits === null || sub.credits === undefined) && (
-                            <p className="text-[10px] text-red-600 font-medium leading-tight">
-                              Required
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3">
+                  return (
+                    <tr
+                      key={idx}
+                      onClick={() => setSelectedIndex(idx)}
+                      className={`cursor-pointer transition ${
+                        isSelected
+                          ? 'bg-indigo-50/90 ring-2 ring-indigo-500 ring-inset'
+                          : hasConflict
+                          ? 'bg-amber-50/50 hover:bg-amber-50'
+                          : 'hover:bg-slate-50/80'
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 space-y-1">
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="text"
-                            value={sub.grade}
-                            onChange={(e) => updateSubject(idx, 'grade', e.target.value.toUpperCase())}
-                            className="w-12 px-1 py-1 text-xs border rounded bg-white font-bold text-center text-slate-800"
+                            value={sub.subjectCode}
+                            onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
+                            className="w-18 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
                             onClick={(e) => e.stopPropagation()}
                           />
-                        </td>
-                        <td className="py-2.5 px-3 space-y-1">
-                          {sub.totalMarks !== null && sub.totalMarks !== undefined ? (
-                            <span className="text-xs font-mono font-bold text-slate-700 block">
-                              Marks: {sub.totalMarks}
-                            </span>
-                          ) : sub.status ? (
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              sub.status.toUpperCase() === 'PASS' || sub.status.toUpperCase() === 'CLEARED'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-rose-50 text-rose-700'
-                            }`}>
-                              {sub.status}
-                            </span>
-                          ) : sub.evidence ? (
-                            <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
-                              Official
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                              <HelpCircle className="w-3 h-3 mr-1 text-slate-400" />
-                              Pending
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            /* Original Document Viewer */
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-100 p-2 space-y-2">
-              <div className="flex items-center justify-between px-2 text-xs text-slate-600">
-                <span className="font-semibold">Uploaded File Preview</span>
-                <div className="flex items-center space-x-1">
-                  <button
-                    onClick={() => setDocumentZoom((z) => Math.max(0.6, z - 0.2))}
-                    className="p-1 hover:bg-slate-200 rounded"
-                    title="Zoom out"
-                  >
-                    <ZoomOut className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="font-mono text-[11px]">{Math.round(documentZoom * 100)}%</span>
-                  <button
-                    onClick={() => setDocumentZoom((z) => Math.min(2.0, z + 0.2))}
-                    className="p-1 hover:bg-slate-200 rounded"
-                    title="Zoom in"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="h-96 overflow-auto border border-slate-300 rounded bg-white flex items-center justify-center p-2">
-                {isPdf ? (
-                  <iframe
-                    src={fileUrl}
-                    className="w-full h-full border-0"
-                    title="Original Marksheet PDF"
-                  />
-                ) : (
-                  <img
-                    src={fileUrl}
-                    alt="Original Marksheet"
-                    style={{ transform: `scale(${documentZoom})`, transformOrigin: 'top center' }}
-                    className="transition-transform duration-150 max-w-full"
-                  />
-                )}
-              </div>
-            </div>
-          )}
+                          <input
+                            type="text"
+                            value={sub.subjectName}
+                            onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
+                            className="flex-1 px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </div>
+                        <div>
+                          <SubjectBadge subjectCode={sub.subjectCode} subjectName={sub.subjectName} />
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2.5 space-y-1">
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            placeholder="Req"
+                            value={sub.credits === null || sub.credits === undefined ? '' : sub.credits}
+                            onChange={(e) => {
+                              const val = e.target.value === '' ? null : parseFloat(e.target.value);
+                              updateSubject(idx, 'credits', val);
+                            }}
+                            className={`w-14 px-1.5 py-1 text-xs border rounded font-bold text-center ${
+                              sub.credits === null || sub.credits === undefined
+                                ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
+                                : 'bg-white border-slate-200 text-slate-800'
+                            }`}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider ${
+                              source === 'VERIFIED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : source === 'AI_SUGGESTED'
+                                ? 'bg-purple-100 text-purple-800'
+                                : source === 'EXTRACTED'
+                                ? 'bg-blue-100 text-blue-800'
+                                : source === 'MANUAL'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-red-100 text-red-800'
+                            }`}
+                          >
+                            {source}
+                          </span>
+                        </div>
+                        {hasConflict && (
+                          <p className="text-[9px] text-amber-700 font-semibold leading-tight">
+                            Official: {sub.evidence?.credits}
+                          </p>
+                        )}
+                        {(sub.credits === null || sub.credits === undefined) && (
+                          <p className="text-[9px] text-red-600 font-bold leading-tight">
+                            Required
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-2">
+                        <input
+                          type="text"
+                          value={sub.grade}
+                          onChange={(e) => updateSubject(idx, 'grade', e.target.value.toUpperCase())}
+                          className="w-11 px-1 py-1 text-xs border rounded bg-white font-black text-center text-slate-800"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </td>
+                      <td className="py-2.5 px-2.5 space-y-1">
+                        {sub.totalMarks !== null && sub.totalMarks !== undefined ? (
+                          <span className="text-xs font-mono font-bold text-slate-700 block">
+                            {sub.totalMarks}
+                          </span>
+                        ) : sub.status ? (
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            sub.status.toUpperCase() === 'PASS' || sub.status.toUpperCase() === 'CLEARED'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-rose-50 text-rose-700'
+                          }`}>
+                            {sub.status}
+                          </span>
+                        ) : sub.evidence ? (
+                          <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
+                            Official
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                            <HelpCircle className="w-3 h-3 mr-1 text-slate-400" />
+                            Pending
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        {/* RIGHT PANEL: Official Curriculum Evidence */}
+        {/* PANEL 3 (RIGHT): Official Curriculum Evidence */}
         {showEvidencePanel && (
-          <div className="lg:col-span-5 space-y-4 border-l border-slate-200 pl-0 lg:pl-6">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <div className="flex items-center space-x-2">
+          <div className={`space-y-3 flex flex-col ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} border-l border-slate-200 pl-0 lg:pl-4`}>
+            <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+              <div className="flex items-center space-x-1.5">
                 <BookOpen className="w-4 h-4 text-indigo-600" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                   Curriculum Evidence
                 </h3>
               </div>
               {selectedSubject && (
-                <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
                   {selectedSubject.subjectCode}
                 </span>
               )}
             </div>
 
             {!isAnnaUniv ? (
-              <div className="border border-slate-200 rounded-xl p-5 text-center text-xs text-slate-600 space-y-2.5 bg-slate-50">
-                <Building2 className="w-8 h-8 text-indigo-500 mx-auto" />
+              <div className="border border-slate-200 rounded-xl p-4 text-center text-xs text-slate-600 space-y-2 bg-slate-50">
+                <Building2 className="w-7 h-7 text-indigo-500 mx-auto" />
                 <p className="font-bold text-slate-800 text-sm">
                   {effectiveUniversity}
                 </p>
-                <p className="text-[11px] text-slate-500 leading-relaxed max-w-xs mx-auto">
-                  Automated curriculum syllabus verification is currently active for Anna University. For other universities, please verify your credits and grades directly from your document or syllabus.
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Automated curriculum verification is active for Anna University. For other institutions, verify credits against your official syllabus.
                 </p>
-                <div className="pt-2 text-left bg-white border border-slate-200 rounded-lg p-3 text-xs space-y-1">
-                  <span className="font-bold text-slate-700 block">Calculation Method:</span>
-                  <p className="text-slate-600 text-[11px]">
-                    Using standard university 10-point scale: O/S=10, A+=9, A=8, B+=7, B=6, C=5, P/D/E=4, F=0 with exact half-up rounding.
-                  </p>
-                </div>
               </div>
             ) : selectedSubject ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* Subject Details & Discrepancy Action */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-[10px] text-slate-400 font-bold uppercase">Official Name</span>
-                      <p className="font-bold text-slate-800 text-sm">
+                      <p className="font-bold text-slate-800 text-xs">
                         {selectedSubject.evidence?.subjectName || selectedSubject.subjectName}
                       </p>
                     </div>
                     {selectedSubject.evidence && (
-                      <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800">
+                      <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800">
                         {selectedSubject.evidence.category || 'Course'}
                       </span>
                     )}
@@ -808,16 +897,16 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60">
                     <div>
-                      <span className="text-[10px] text-slate-400 font-semibold block">Extracted Credits</span>
-                      <span className="font-bold text-slate-700">
+                      <span className="text-[9px] text-slate-400 font-semibold block">Extracted</span>
+                      <span className="font-bold text-slate-700 text-xs">
                         {selectedSubject.credits !== null && selectedSubject.credits !== undefined
                           ? selectedSubject.credits
                           : 'None'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400 font-semibold block">Official Credits</span>
-                      <span className="font-black text-indigo-700">
+                      <span className="text-[9px] text-slate-400 font-semibold block">Official</span>
+                      <span className="font-black text-indigo-700 text-xs">
                         {selectedSubject.evidence ? selectedSubject.evidence.credits : 'Not Verified'}
                       </span>
                     </div>
@@ -828,20 +917,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     selectedSubject.credits !== null &&
                     selectedSubject.credits !== undefined &&
                     Number(selectedSubject.credits) !== Number(selectedSubject.evidence.credits) && (
-                      <div className="bg-amber-100/70 border border-amber-300 rounded-lg p-2.5 mt-2 space-y-1.5">
-                        <span className="font-bold text-amber-900 block flex items-center gap-1">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-700 inline" />
-                          Credit Discrepancy Detected
+                      <div className="bg-amber-100/70 border border-amber-300 rounded-lg p-2 mt-1 space-y-1">
+                        <span className="font-bold text-amber-900 block flex items-center gap-1 text-[11px]">
+                          <AlertTriangle className="w-3 h-3 text-amber-700 inline" />
+                          Credit Discrepancy
                         </span>
-                        <p className="text-[11px] text-amber-800">
-                          Marksheet extracted <b>{selectedSubject.credits} credits</b>, but official curriculum assigns{' '}
-                          <b>{selectedSubject.evidence.credits} credits</b>.
+                        <p className="text-[10px] text-amber-800">
+                          Extracted {selectedSubject.credits} cr, official assigns {selectedSubject.evidence.credits} cr.
                         </p>
                         <button
+                          type="button"
                           onClick={() => applyOfficialCredits(selectedIndex)}
-                          className="w-full mt-1 py-1 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded text-[11px] shadow-sm transition"
+                          className="w-full mt-1 py-1 px-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded text-[10px] shadow-sm transition"
                         >
-                          Adopt Official Credits ({selectedSubject.evidence.credits})
+                          Adopt Official ({selectedSubject.evidence.credits})
                         </button>
                       </div>
                     )}
@@ -849,23 +938,23 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
                 {/* Evidence Document Reference & Excerpt */}
                 {selectedSubject.evidence ? (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs space-y-3 p-3">
+                  <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs space-y-2.5 p-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Source PDF</span>
-                        <span className="font-mono font-bold text-slate-700 truncate max-w-[200px] block">
+                        <span className="text-[9px] text-slate-400 uppercase font-semibold block">Source PDF</span>
+                        <span className="font-mono font-bold text-slate-700 truncate max-w-[150px] block text-[11px]">
                           {selectedSubject.evidence.sourceDocument}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded font-bold text-xs bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-700">
                         Page {selectedSubject.evidence.sourcePage}
                       </span>
                     </div>
 
                     {/* Text Excerpt */}
                     {selectedSubject.evidence.textExcerpt && (
-                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono text-[11px] text-slate-700 leading-relaxed overflow-x-auto">
-                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">
+                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono text-[10px] text-slate-700 leading-snug overflow-x-auto">
+                        <span className="text-[8px] uppercase font-bold text-slate-400 block mb-0.5">
                           Extracted Curriculum Row:
                         </span>
                         {selectedSubject.evidence.textExcerpt}
@@ -873,31 +962,47 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     )}
 
                     {/* Rendered PDF Page with Highlighted Bounding Box */}
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="font-semibold text-[11px]">Official Page Excerpt</span>
+                        <span className="font-semibold text-[10px] flex items-center gap-1">
+                          <span>Page Excerpt</span>
+                          <button
+                            type="button"
+                            onClick={scrollToEvidenceHighlight}
+                            className="text-[9px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded border border-indigo-200 transition inline-flex items-center gap-0.5"
+                            title="Scroll and center on highlighted syllabus row"
+                          >
+                            <Target className="w-2.5 h-2.5" />
+                            <span>Locate</span>
+                          </button>
+                        </span>
                         <div className="flex items-center space-x-1">
                           <button
+                            type="button"
                             onClick={() => setCurriculumZoom((z) => Math.max(0.8, z - 0.2))}
                             className="p-1 hover:bg-slate-100 rounded"
                             title="Zoom out"
                           >
-                            <ZoomOut className="w-3.5 h-3.5" />
+                            <ZoomOut className="w-3 h-3" />
                           </button>
-                          <span className="font-mono text-[10px]">{Math.round(curriculumZoom * 100)}%</span>
+                          <span className="font-mono text-[9px]">{Math.round(curriculumZoom * 100)}%</span>
                           <button
+                            type="button"
                             onClick={() => setCurriculumZoom((z) => Math.min(2.5, z + 0.2))}
                             className="p-1 hover:bg-slate-100 rounded"
                             title="Zoom in"
                           >
-                            <ZoomIn className="w-3.5 h-3.5" />
+                            <ZoomIn className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
 
-                      <div className="relative border border-slate-300 rounded-lg overflow-auto max-h-72 bg-slate-100 flex items-center justify-center">
+                      <div
+                        ref={evidenceContainerRef}
+                        className="relative border border-slate-300 rounded-lg overflow-auto max-h-72 bg-slate-100 p-1 text-center"
+                      >
                         <div
-                          className="relative inline-block transition-transform duration-150"
+                          className="relative inline-block transition-transform duration-150 mx-auto"
                           style={{
                             transform: `scale(${curriculumZoom})`,
                             transformOrigin: 'top center',
@@ -908,19 +1013,21 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                               selectedSubject.evidence.sourceDocument
                             )}&page=${selectedSubject.evidence.sourcePage}&dpi=150`}
                             alt={`Curriculum page ${selectedSubject.evidence.sourcePage}`}
-                            className="block max-w-none w-[600px] shadow-sm"
+                            className="block max-w-none w-[520px] shadow-sm"
                             loading="lazy"
+                            onLoad={scrollToEvidenceHighlight}
                           />
                           {/* Bounding Box Highlight Overlay */}
                           {selectedSubject.evidence.boundingBox && (
                             <div
+                              ref={highlightBoxRef}
                               style={{
                                 left: `${selectedSubject.evidence.boundingBox.x * 100}%`,
                                 top: `${selectedSubject.evidence.boundingBox.y * 100}%`,
                                 width: `${selectedSubject.evidence.boundingBox.width * 100}%`,
-                                height: `${Math.max(selectedSubject.evidence.boundingBox.height * 100, 1.5)}%`,
+                                height: `${Math.max(selectedSubject.evidence.boundingBox.height * 100, 1.8)}%`,
                               }}
-                              className="absolute border-2 border-indigo-600 bg-indigo-500/25 rounded-xs shadow-sm ring-2 ring-indigo-400/50 pointer-events-none"
+                              className="absolute border-2 border-indigo-600 bg-indigo-500/30 rounded-xs shadow-md ring-4 ring-indigo-400/60 pointer-events-none transition-all duration-300"
                             />
                           )}
                         </div>
@@ -928,15 +1035,15 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </div>
                   </div>
                 ) : evidenceLoading ? (
-                  <div className="border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500 space-y-2">
+                  <div className="border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500 space-y-2">
                     <div className="animate-spin w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full mx-auto" />
                     <span>Searching official curriculum sources...</span>
                   </div>
                 ) : (
-                  <div className="border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500 space-y-2">
-                    <BookOpen className="w-8 h-8 text-slate-400 mx-auto" />
-                    <p className="font-semibold text-slate-700">No Official Evidence Found</p>
-                    <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
+                  <div className="border border-dashed border-slate-300 rounded-xl p-5 text-center text-xs text-slate-500 space-y-1.5">
+                    <BookOpen className="w-7 h-7 text-slate-400 mx-auto" />
+                    <p className="font-semibold text-slate-700 text-xs">No Official Evidence Found</p>
+                    <p className="text-[10px] text-slate-500 max-w-xs mx-auto leading-relaxed">
                       Subject code <b>{selectedSubject.subjectCode}</b> was not found in accredited R2021 curriculum PDFs.
                       Please confirm credits manually before saving.
                     </p>
@@ -945,7 +1052,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               </div>
             ) : (
               <div className="border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">
-                Select a subject row from the left table to inspect curriculum evidence.
+                Select a subject row from the center table to inspect curriculum evidence.
               </div>
             )}
           </div>

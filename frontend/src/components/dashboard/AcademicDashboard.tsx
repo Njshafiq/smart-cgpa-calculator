@@ -12,6 +12,7 @@ import {
   ChevronUp,
   Sparkles,
   AlertTriangle,
+  Trash2,
 } from 'lucide-react';
 
 interface AcademicDashboardProps {
@@ -55,6 +56,61 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({ isGuest = 
       } finally {
         setLoading(false);
       }
+    }
+  };
+
+  const handleDeleteSemester = async (e: React.MouseEvent, sem: any) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(
+      `Are you sure you want to delete Semester ${sem.semesterNumber}? This will recalculate your cumulative CGPA.`
+    );
+    if (!confirmed) return;
+
+    try {
+      if (isGuest || !authService.getToken()) {
+        guestStorage.deleteSemester(sem.semesterNumber);
+        await loadSemesters();
+      } else {
+        const token = authService.getToken();
+        const res = await fetch(`/api/records/semesters/${sem.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok || res.status === 204 || res.status === 404) {
+          await loadSemesters();
+        } else {
+          alert('Failed to delete semester. Please try again.');
+        }
+      }
+    } catch {
+      alert('Network error while deleting semester.');
+    }
+  };
+
+  const handleClearAllHistory = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete your entire academic progression history? All saved semesters will be permanently removed.'
+    );
+    if (!confirmed) return;
+
+    try {
+      if (isGuest || !authService.getToken()) {
+        guestStorage.clearAll();
+        await loadSemesters();
+      } else {
+        const token = authService.getToken();
+        const res = await fetch('/api/records/history', {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok || res.status === 204) {
+          await loadSemesters();
+        } else {
+          alert('Failed to clear history. Please try again.');
+        }
+      }
+    } catch {
+      alert('Network error while clearing history.');
     }
   };
 
@@ -153,7 +209,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({ isGuest = 
 
       {/* Semester History Table */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-slate-900 text-lg sm:text-xl tracking-tight">
               Semester Progression History
@@ -163,9 +219,20 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({ isGuest = 
             </p>
           </div>
           {semesters.length > 0 && (
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80">
-              {semesters.length} Semesters Recorded
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                {semesters.length} Semesters Recorded
+              </span>
+              <button
+                type="button"
+                onClick={handleClearAllHistory}
+                className="text-xs font-bold px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors flex items-center gap-1.5 shadow-2xs"
+                title="Delete all saved semesters and academic history"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete All History</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -208,6 +275,14 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({ isGuest = 
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteSemester(e, sem)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      title={`Delete Semester ${sem.semesterNumber}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                     <span className="text-xs font-semibold text-slate-400 hidden sm:inline">
                       {expandedSem === idx ? 'Collapse' : 'View Subjects'}
                     </span>
