@@ -31,6 +31,9 @@ class ParityCalculationTest {
     @Test
     void shouldMatchAll10SharedTestVectorsExactly() throws Exception {
         File file = new File("../shared/test-vectors/calculation-test-vectors.json");
+        if (!file.exists()) {
+            file = new File("shared/test-vectors/calculation-test-vectors.json");
+        }
         List<TestVector> vectors = objectMapper.readValue(file, new TypeReference<List<TestVector>>() {});
 
         assertEquals(10, vectors.size());

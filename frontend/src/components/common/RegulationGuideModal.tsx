@@ -1,0 +1,168 @@
+import React from 'react';
+import { X, ShieldCheck, Award, Info, BookOpen } from 'lucide-react';
+
+interface RegulationGuideModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reg-guide-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+    >
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 id="reg-guide-title" className="text-base font-bold text-slate-900">
+                Curriculum & Grading Guide
+              </h3>
+              <p className="text-xs text-slate-500">
+                Official Anna University Regulations (R-2021 & R-2017)
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close guide"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-600">
+          {/* Rule D-21 Notice */}
+          <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h4 className="font-bold text-indigo-950 text-xs sm:text-sm">
+                Rule D-21 Subject Visibility Standard
+              </h4>
+              <p className="text-xs text-indigo-900/80 leading-relaxed">
+                Wherever a course code is displayed across Smart CGPA, its complete, official university subject title is explicitly paired alongside it (<span className="font-mono font-bold">[CODE] — [FULL NAME]</span>). No course is rendered as a standalone ambiguous code.
+              </p>
+            </div>
+          </div>
+
+          {/* Grade Points Scale Table */}
+          <div className="space-y-2">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-indigo-600" />
+              <span>Grade Point Scale Comparison</span>
+            </h4>
+            <div className="border border-slate-200 rounded-2xl overflow-hidden">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 uppercase tracking-wider">
+                    <th className="py-2.5 px-4">Letter Grade</th>
+                    <th className="py-2.5 px-4">Grade Point</th>
+                    <th className="py-2.5 px-4">Performance</th>
+                    <th className="py-2.5 px-4">Applicable Regulation</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium text-xs">
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-indigo-700">O / S</td>
+                    <td className="py-2 px-4 font-mono font-bold">10</td>
+                    <td className="py-2 px-4 text-emerald-700 font-semibold">Outstanding</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021 (O), R-2017 (S)</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-teal-700">A+</td>
+                    <td className="py-2 px-4 font-mono font-bold">9</td>
+                    <td className="py-2 px-4 text-slate-700">Excellent</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-blue-700">A</td>
+                    <td className="py-2 px-4 font-mono font-bold">8</td>
+                    <td className="py-2 px-4 text-slate-700">Very Good (9 in R-2017)</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021 & R-2017</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-indigo-600">B+</td>
+                    <td className="py-2 px-4 font-mono font-bold">7</td>
+                    <td className="py-2 px-4 text-slate-700">Good</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-violet-600">B</td>
+                    <td className="py-2 px-4 font-mono font-bold">6</td>
+                    <td className="py-2 px-4 text-slate-700">Average (8 in R-2017)</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021 & R-2017</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50">
+                    <td className="py-2 px-4 font-mono font-bold text-amber-700">C</td>
+                    <td className="py-2 px-4 font-mono font-bold">5</td>
+                    <td className="py-2 px-4 text-slate-700">Satisfactory (7 in R-2017)</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021 & R-2017</td>
+                  </tr>
+                  <tr className="hover:bg-slate-50/50 bg-rose-50/30">
+                    <td className="py-2 px-4 font-mono font-bold text-rose-700">RA / U</td>
+                    <td className="py-2 px-4 font-mono font-bold text-rose-700">0</td>
+                    <td className="py-2 px-4 text-rose-700 font-semibold">Re-Appear (Arrear)</td>
+                    <td className="py-2 px-4 text-slate-500">R-2021 (RA), R-2017 (U)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Formulas */}
+          <div className="space-y-2">
+            <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
+              <Info className="w-4 h-4 text-indigo-600" />
+              <span>Calculation Formulas</span>
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="font-bold text-slate-800 block mb-1">Semester SGPA Formula:</span>
+                <p className="font-mono text-indigo-700 font-semibold">
+                  SGPA = Σ(Credit × GradePoint) / Σ(Credits)
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Excludes audit courses. Rounded to 2 decimals using exact Half-Up rounding.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="font-bold text-slate-800 block mb-1">Percentage Equivalent:</span>
+                <p className="font-mono text-emerald-700 font-semibold">
+                  Percentage = SGPA × 10
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Official Anna University conversion standard.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
+          >
+            Got It
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+

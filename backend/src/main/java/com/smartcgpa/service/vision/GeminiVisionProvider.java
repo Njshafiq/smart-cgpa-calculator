@@ -103,24 +103,31 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         initKeys();
         if (configured) {
             if (httpPostSender == null) {
-                httpClient = HttpClient.newBuilder()
-                        .connectTimeout(Duration.ofSeconds(timeoutSeconds))
-                        .build();
-                httpPostSender = (url, body, timeout) -> {
-                    HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                            .uri(URI.create(url))
-                            .header("Content-Type", "application/json")
-                            .timeout(Duration.ofSeconds(timeout))
-                            .POST(HttpRequest.BodyPublishers.ofString(body));
-                    String keyToUse = currentActiveKey.get();
-                    if (keyToUse != null && !keyToUse.isBlank()) {
-                        reqBuilder.header("x-goog-api-key", keyToUse);
-                    }
-                    HttpResponse<String> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
-                    return new HttpResponseWrapper(resp.statusCode(), resp.body());
-                };
+                try {
+                    httpClient = HttpClient.newBuilder()
+                            .connectTimeout(Duration.ofSeconds(timeoutSeconds))
+                            .build();
+                    httpPostSender = (url, body, timeout) -> {
+                        HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                                .uri(URI.create(url))
+                                .header("Content-Type", "application/json")
+                                .timeout(Duration.ofSeconds(timeout))
+                                .POST(HttpRequest.BodyPublishers.ofString(body));
+                        String keyToUse = currentActiveKey.get();
+                        if (keyToUse != null && !keyToUse.isBlank()) {
+                            reqBuilder.header("x-goog-api-key", keyToUse);
+                        }
+                        HttpResponse<String> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                        return new HttpResponseWrapper(resp.statusCode(), resp.body());
+                    };
+                    log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
+                } catch (Exception e) {
+                    log.warn("Could not initialize HttpClient for GeminiVisionProvider (e.g. sandbox socket restriction): {}", e.getMessage());
+                    this.configured = false;
+                }
+            } else {
+                log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
             }
-            log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
         } else {
             log.info("GeminiVisionProvider disabled: no API key configured (set GEMINI_API_KEY or app.vision.gemini.api-key)");
         }

@@ -180,7 +180,19 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
         }
     }
 
+
     private SemesterResponseDto mapToDto(SemesterEntity entity) {
+        List<SubjectSaveDto> subjectDtos = entity.getSubjects() == null ? List.of() :
+                entity.getSubjects().stream().map(s -> new SubjectSaveDto(
+                        s.getSubjectCode(),
+                        s.getSubjectName(),
+                        s.getCredits(),
+                        s.getGrade(),
+                        s.getAttemptNumber(),
+                        s.getIsBacklog(),
+                        s.getIsCleared()
+                )).toList();
+
         return new SemesterResponseDto(
                 entity.getId(),
                 entity.getSemesterNumber(),
@@ -188,7 +200,8 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
                 entity.getSgpa(),
                 entity.getCgpa(),
                 entity.getTotalCreditsRegistered(),
-                entity.getTotalCreditsEarned()
+                entity.getTotalCreditsEarned(),
+                subjectDtos
         );
     }
 }

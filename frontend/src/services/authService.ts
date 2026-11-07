@@ -94,24 +94,46 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
     });
+    const text = await res.text();
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Password reset request failed');
+      let errMsg = text;
+      try {
+        const parsed = JSON.parse(text);
+        errMsg = parsed.detail || parsed.message || text;
+      } catch {
+        // use raw text
+      }
+      throw new Error(errMsg || 'Password reset request failed');
     }
-    return res.json();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { message: text };
+    }
   },
 
-  async completePasswordReset(token: string, newPassword: string): Promise<{ message: string }> {
+  async completePasswordReset(token: string, newPassword: string, email?: string): Promise<{ message: string }> {
     const res = await fetch('/api/auth/reset-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, newPassword }),
+      body: JSON.stringify({ token, newPassword, email }),
     });
+    const text = await res.text();
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Password reset failed');
+      let errMsg = text;
+      try {
+        const parsed = JSON.parse(text);
+        errMsg = parsed.detail || parsed.message || text;
+      } catch {
+        // use raw text
+      }
+      throw new Error(errMsg || 'Password reset failed');
     }
-    return res.json();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { message: text };
+    }
   },
 };
 

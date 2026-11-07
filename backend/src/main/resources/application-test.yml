@@ -1,4 +1,7 @@
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration
   datasource:
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     driver-class-name: org.h2.Driver
@@ -20,6 +23,9 @@ app:
   auth:
     google:
       client-id: test-client-id.apps.googleusercontent.com
+    password-reset:
+      hmac-secret: test-hmac-secret-min-32-chars-for-unit-testing-purposes
+      dev-mode: true
   storage:
     upload-dir: target/test-uploads
 

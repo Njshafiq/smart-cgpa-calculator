@@ -1,6 +1,7 @@
 package com.smartcgpa.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartcgpa.dto.ForgotPasswordRequest;
 import com.smartcgpa.dto.GoogleAuthRequest;
 import com.smartcgpa.dto.LoginRequest;
 import com.smartcgpa.dto.RegisterRequest;
@@ -38,12 +39,20 @@ class AuthControllerTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.smartcgpa.repository.PasswordResetTokenRepository tokenRepository;
+
+    @Autowired
+    private com.smartcgpa.security.ClientIpRateLimiter clientIpRateLimiter;
+
     @MockBean
     private GoogleTokenVerifier googleTokenVerifier;
 
     @BeforeEach
     void setUp() {
+        tokenRepository.deleteAll();
         userRepository.deleteAll();
+        clientIpRateLimiter.reset();
     }
 
     @Test
@@ -165,5 +174,80 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Forgot Password: Anti-enumeration generic 200 OK for both existing and non-existing email")
+    void shouldReturnGeneric200ForForgotEmail() throws Exception {
+        RegisterRequest regRequest = new RegisterRequest(
+                "exists@annauniv.edu", "Password123!", "Exists Student",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104005"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regRequest)))
+                .andExpect(status().isCreated());
+
+        // 1. Existing email
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("exists@annauniv.edu"))))
+                .andExpect(status().isOk());
+
+        // 2. Non-existing email must also return 200 OK (prevent enumeration)
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("unknown@annauniv.edu"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Forgot Password: Fast resend returns 200 OK with silent suppression to prevent account enumeration")
+    void shouldReturn200WithSilentSuppressionOnCooldown() throws Exception {
+        RegisterRequest regRequest = new RegisterRequest(
+                "cooldown@annauniv.edu", "Password123!", "Cooldown Student",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104006"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regRequest)))
+                .andExpect(status().isCreated());
+
+        // First request OK
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("cooldown@annauniv.edu"))))
+                .andExpect(status().isOk());
+
+        // Immediate second request must return 200 OK (suppressed internally) so attacker cannot distinguish
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("cooldown@annauniv.edu"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Forgot Password: IP rate limiter enforces 429 Too Many Requests after 10 requests")
+    void shouldReturn429WhenIpRateLimitExceeded() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(post("/api/auth/forgot-password")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .with(request -> {
+                                request.setRemoteAddr("10.0.0.1");
+                                return request;
+                            })
+                            .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("probe" + i + "@annauniv.edu"))))
+                    .andExpect(status().isOk());
+        }
+
+        // 11th request from same IP must be rejected with 429 Too Many Requests
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.0.1");
+                            return request;
+                        })
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("probe10@annauniv.edu"))))
+                .andExpect(status().isTooManyRequests());
     }
 }

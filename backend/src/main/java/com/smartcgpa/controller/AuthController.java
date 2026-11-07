@@ -1,8 +1,12 @@
 package com.smartcgpa.controller;
 
 import com.smartcgpa.dto.*;
+import com.smartcgpa.exception.EmailDeliveryException;
+import com.smartcgpa.exception.RateLimitException;
+import com.smartcgpa.security.ClientIpRateLimiter;
 import com.smartcgpa.service.AuthService;
 import com.smartcgpa.service.PasswordResetService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +18,14 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final ClientIpRateLimiter clientIpRateLimiter;
 
-    public AuthController(AuthService authService, PasswordResetService passwordResetService) {
+    public AuthController(AuthService authService,
+                          PasswordResetService passwordResetService,
+                          ClientIpRateLimiter clientIpRateLimiter) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.clientIpRateLimiter = clientIpRateLimiter;
     }
 
     @PostMapping("/register")
@@ -39,19 +47,31 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
+                                            HttpServletRequest httpRequest) {
         try {
+            String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : null;
+            clientIpRateLimiter.checkIpRateLimit(clientIp);
             passwordResetService.requestPasswordReset(request);
+        } catch (RateLimitException e) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(e.getMessage());
+        } catch (EmailDeliveryException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body("Unable to dispatch verification code at this time. Please try again later.");
         } catch (IllegalArgumentException ignored) {
             // Mitigate account enumeration: do not disclose if email is registered
         }
-        return ResponseEntity.ok().body("If that email address exists in our system, a password reset token has been dispatched.");
+        return ResponseEntity.ok().body("If that email address exists in our system, a password reset code has been dispatched.");
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        passwordResetService.completePasswordReset(request);
-        return ResponseEntity.ok().body("Password updated successfully.");
+        try {
+            passwordResetService.completePasswordReset(request);
+            return ResponseEntity.ok().body("Password updated successfully.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }
 

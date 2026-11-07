@@ -4,7 +4,6 @@ import com.smartcgpa.dto.ForgotPasswordRequest;
 import com.smartcgpa.dto.ResetPasswordRequest;
 
 public interface PasswordResetService {
-    String requestPasswordReset(ForgotPasswordRequest request);
+    void requestPasswordReset(ForgotPasswordRequest request);
     void completePasswordReset(ResetPasswordRequest request);
 }
-

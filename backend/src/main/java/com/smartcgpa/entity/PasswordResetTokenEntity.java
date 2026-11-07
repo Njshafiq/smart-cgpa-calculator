@@ -16,7 +16,7 @@ public class PasswordResetTokenEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private UserEntity user;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String token;
 
     @Column(name = "expires_at", nullable = false)
@@ -24,6 +24,9 @@ public class PasswordResetTokenEntity {
 
     @Column(nullable = false)
     private boolean used = false;
+
+    @Column(name = "attempt_count", nullable = false)
+    private int attemptCount = 0;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -43,6 +46,9 @@ public class PasswordResetTokenEntity {
     public void setExpiresAt(OffsetDateTime expiresAt) { this.expiresAt = expiresAt; }
     public boolean isUsed() { return used; }
     public void setUsed(boolean used) { this.used = used; }
+    public int getAttemptCount() { return attemptCount; }
+    public void setAttemptCount(int attemptCount) { this.attemptCount = attemptCount; }
+    public void incrementAttemptCount() { this.attemptCount++; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 }

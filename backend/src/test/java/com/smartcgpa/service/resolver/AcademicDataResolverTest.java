@@ -180,7 +180,7 @@ class AcademicDataResolverTest {
         ExtractedSubjectDto resolved = resolver.resolveSubject(raw, AcademicDataResolver.ResolutionContext.of("2021"));
 
         assertEquals(0, new BigDecimal("3.0").compareTo(resolved.credits()));
-        assertEquals(CreditSource.EXTRACTED, resolved.creditSource());
+        assertEquals(CreditSource.UNVERIFIED, resolved.creditSource());
         assertTrue(resolved.needsConfirmation());
         assertTrue(resolved.confirmationReason().contains("Subject code not found in verified curriculum"));
     }
@@ -262,7 +262,7 @@ class AcademicDataResolverTest {
         ExtractedSubjectDto resolved = resolver.resolveVisionSubject(obs, AcademicDataResolver.ResolutionContext.of("2021"));
 
         assertEquals("AI9999", resolved.subjectCode());
-        assertEquals(CreditSource.EXTRACTED, resolved.creditSource());
+        assertEquals(CreditSource.UNVERIFIED, resolved.creditSource());
         assertTrue(resolved.needsConfirmation());
         assertTrue(resolved.confirmationReason().contains("Subject code not found in verified curriculum"));
     }
