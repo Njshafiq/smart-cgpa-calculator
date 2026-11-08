@@ -1,14 +1,17 @@
 package com.smartcgpa.controller;
 
 import com.smartcgpa.dto.CurriculumEvidenceDto;
+import com.smartcgpa.dto.SubjectSearchResultDto;
+import com.smartcgpa.service.CurriculumLookupService;
 import com.smartcgpa.service.evidence.CurriculumEvidenceRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 @RestController
@@ -16,9 +19,17 @@ import java.util.concurrent.TimeUnit;
 public class CurriculumEvidenceController {
 
     private final CurriculumEvidenceRepository evidenceRepository;
+    private final CurriculumLookupService curriculumLookupService;
 
     public CurriculumEvidenceController(CurriculumEvidenceRepository evidenceRepository) {
+        this(evidenceRepository, null);
+    }
+
+    @Autowired
+    public CurriculumEvidenceController(CurriculumEvidenceRepository evidenceRepository,
+                                        @Autowired(required = false) CurriculumLookupService curriculumLookupService) {
         this.evidenceRepository = evidenceRepository;
+        this.curriculumLookupService = curriculumLookupService;
     }
 
     @GetMapping("/evidence")
@@ -35,6 +46,48 @@ public class CurriculumEvidenceController {
 
         return evidence.map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<SubjectSearchResultDto>> searchSubjects(
+            @RequestParam(required = false, defaultValue = "2021") String regulation,
+            @RequestParam(required = false) String department,
+            @RequestParam String query
+    ) {
+        if (query == null || query.trim().length() < 2 || curriculumLookupService == null) {
+            return ResponseEntity.ok(List.of());
+        }
+
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        Collection<CurriculumLookupService.SubjectInfo> all = curriculumLookupService.getAllSubjects(regulation);
+
+        List<SubjectSearchResultDto> matches = all.stream()
+                .filter(s -> {
+                    String code = s.subjectCode() != null ? s.subjectCode().toLowerCase(Locale.ROOT) : "";
+                    String name = s.subjectName() != null ? s.subjectName().toLowerCase(Locale.ROOT) : "";
+                    return code.contains(normalizedQuery) || name.contains(normalizedQuery);
+                })
+                .sorted(Comparator.comparing((CurriculumLookupService.SubjectInfo s) -> {
+                    String code = s.subjectCode() != null ? s.subjectCode().toLowerCase(Locale.ROOT) : "";
+                    String name = s.subjectName() != null ? s.subjectName().toLowerCase(Locale.ROOT) : "";
+                    if (code.equals(normalizedQuery)) return 0;
+                    if (code.startsWith(normalizedQuery)) return 1;
+                    if (name.startsWith(normalizedQuery)) return 2;
+                    return 3;
+                }).thenComparing(CurriculumLookupService.SubjectInfo::subjectCode))
+                .limit(10)
+                .map(s -> new SubjectSearchResultDto(
+                        s.subjectCode(),
+                        s.subjectName(),
+                        s.defaultCredits(),
+                        s.category(),
+                        s.semester(),
+                        s.department(),
+                        s.isVerified()
+                ))
+                .toList();
+
+        return ResponseEntity.ok(matches);
     }
 
     @GetMapping(value = "/page-image", produces = MediaType.IMAGE_PNG_VALUE)

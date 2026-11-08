@@ -19,8 +19,50 @@ public record ExtractedSubjectDto(
         String status,
         BigDecimal internalMarks,
         BigDecimal externalMarks,
-        BigDecimal totalMarks
+        BigDecimal totalMarks,
+        Integer originalSemester,
+        Boolean isArrear
 ) {
+    // Backward-compatible 16-arg constructor
+    public ExtractedSubjectDto(
+            String subjectCode,
+            String subjectName,
+            BigDecimal credits,
+            String grade,
+            BigDecimal confidence,
+            boolean needsConfirmation,
+            String confirmationReason,
+            boolean isBacklog,
+            String sourceFileName,
+            Integer pageNumber,
+            CreditSource creditSource,
+            CurriculumEvidenceDto evidence,
+            String status,
+            BigDecimal internalMarks,
+            BigDecimal externalMarks,
+            BigDecimal totalMarks
+    ) {
+        this(
+                subjectCode,
+                subjectName,
+                credits,
+                grade,
+                confidence,
+                needsConfirmation,
+                confirmationReason,
+                isBacklog,
+                sourceFileName,
+                pageNumber,
+                creditSource,
+                evidence,
+                status,
+                internalMarks,
+                externalMarks,
+                totalMarks,
+                null,
+                false
+        );
+    }
     // Backward-compatible 12-arg constructor
     public ExtractedSubjectDto(
             String subjectCode,

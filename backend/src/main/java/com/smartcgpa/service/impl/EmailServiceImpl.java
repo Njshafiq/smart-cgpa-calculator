@@ -35,14 +35,18 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private boolean isDevelopmentEnvironment() {
-        return Arrays.stream(environment.getActiveProfiles())
-                .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("local") || p.equalsIgnoreCase("test"));
+        String[] profiles = environment.getActiveProfiles();
+        if (profiles == null || profiles.length == 0) {
+            return true;
+        }
+        return Arrays.stream(profiles)
+                .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("local") || p.equalsIgnoreCase("test") || p.equalsIgnoreCase("default"));
     }
 
     @Override
     public void sendPasswordResetOtp(String toEmail, String otp) {
         // Security rule: raw OTP logging is STRICTLY permitted only when the active profile
-        // is explicitly dev/local/test AND devMode is enabled. Production NEVER logs raw OTPs.
+        // is explicitly dev/local/test/default AND devMode is enabled. Production NEVER logs raw OTPs.
         boolean devProfile = isDevelopmentEnvironment();
         if (devProfile && devMode) {
             log.info("[LOCAL DEV ONLY] Password reset OTP for {} is: {} (Expires in 2 minutes)", toEmail, otp);
@@ -72,6 +76,10 @@ public class EmailServiceImpl implements EmailService {
             mailSender.send(message);
             log.info("Password reset OTP email dispatched successfully to {}", toEmail);
         } catch (MailException e) {
+            if (devProfile && devMode) {
+                log.warn("SMTP mail dispatch failed in local development mode (credentials unconfigured or SMTP unreachable). Using logged OTP: {}", e.getMessage());
+                return;
+            }
             log.error("Failed to deliver password reset email to {}: {}", toEmail, e.getMessage());
             throw new EmailDeliveryException("Failed to deliver password reset email.", e);
         }

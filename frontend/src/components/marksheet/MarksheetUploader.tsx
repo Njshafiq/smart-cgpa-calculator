@@ -165,10 +165,23 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       const extractedPayload = {
         ...data,
-        subjects: data.subjects || [],
+        id: pendingItem.id,
+        uploadId: data.uploadId || pendingItem.id,
+        fileName: pendingItem.file.name,
+        fileSize: pendingItem.file.size,
+        subjects: (data.subjects || []).map((s: any) => ({
+          ...s,
+          originalCredits: s.credits,
+          creditSource:
+            s.creditSource ||
+            (s.credits !== null && s.credits !== undefined && !isNaN(Number(s.credits))
+              ? 'VERIFIED'
+              : 'UNVERIFIED'),
+        })),
         uploadedFile: pendingItem.file,
         fileUrl: URL.createObjectURL(pendingItem.file),
         fileType: pendingItem.file.type,
+        isSaved: false,
       };
 
       setFileQueue((prev) => {

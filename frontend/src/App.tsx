@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   ChevronRight,
   BookOpen,
+  CheckCircle2,
+  FileText,
 } from 'lucide-react';
 
 export function App() {
@@ -41,23 +43,59 @@ export function App() {
 
   const handleBatchComplete = (results: any[]) => {
     if (results.length > 0) {
-      setBatchQueue(results);
+      const normalized = results.map((r, idx) => ({
+        ...r,
+        id: r.id || r.uploadId || `doc-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        isSaved: false,
+      }));
+      setBatchQueue(normalized);
       setCurrentBatchIndex(0);
-      setExtractedData(results[0]);
+      setExtractedData(normalized[0]);
+    }
+  };
+
+  const handleDocumentUpdate = (updatedData: any) => {
+    setBatchQueue((prevQueue) =>
+      prevQueue.map((doc, idx) =>
+        idx === currentBatchIndex ? { ...doc, ...updatedData } : doc
+      )
+    );
+  };
+
+  const handleNavigateDocument = (targetIndex: number) => {
+    if (targetIndex >= 0 && targetIndex < batchQueue.length && targetIndex !== currentBatchIndex) {
+      setCurrentBatchIndex(targetIndex);
+      setExtractedData(batchQueue[targetIndex]);
     }
   };
 
   const handleBatchSaved = () => {
-    if (currentBatchIndex < batchQueue.length - 1) {
-      const nextIndex = currentBatchIndex + 1;
-      setCurrentBatchIndex(nextIndex);
-      setExtractedData(batchQueue[nextIndex]);
-    } else {
-      setBatchQueue([]);
-      setCurrentBatchIndex(0);
-      setExtractedData(null);
-      setActiveTab('dashboard');
-    }
+    setBatchQueue((prevQueue) => {
+      const updatedQueue = prevQueue.map((doc, idx) =>
+        idx === currentBatchIndex ? { ...doc, isSaved: true } : doc
+      );
+
+      const unsavedIndices = updatedQueue
+        .map((doc, idx) => (!doc.isSaved ? idx : -1))
+        .filter((idx) => idx !== -1);
+
+      if (unsavedIndices.length === 0) {
+        setTimeout(() => {
+          setBatchQueue([]);
+          setCurrentBatchIndex(0);
+          setExtractedData(null);
+          setActiveTab('dashboard');
+        }, 300);
+        return updatedQueue;
+      }
+
+      const nextUnsaved =
+        unsavedIndices.find((idx) => idx > currentBatchIndex) ?? unsavedIndices[0];
+
+      setCurrentBatchIndex(nextUnsaved);
+      setExtractedData(updatedQueue[nextUnsaved]);
+      return updatedQueue;
+    });
   };
 
   const handleBatchCancel = () => {
@@ -238,60 +276,93 @@ export function App() {
           {extractedData ? (
             <div className="space-y-5 animate-fadeIn">
               {batchQueue.length > 1 && (
-                <div className="bg-slate-50 border border-slate-200/90 rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-600/20 font-mono">
-                      {currentBatchIndex + 1}/{batchQueue.length}
+                <div className="bg-slate-50 border border-slate-200/90 rounded-3xl p-5 space-y-3.5 shadow-2xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-600/20 font-mono">
+                        {currentBatchIndex + 1}/{batchQueue.length}
+                      </div>
+                      <div>
+                        <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                          Reviewing Marksheet {currentBatchIndex + 1} of {batchQueue.length}
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
+                            Semester {batchQueue[currentBatchIndex]?.semesterNumber || '?'}
+                          </span>
+                          {batchQueue[currentBatchIndex]?.isSaved && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Saved
+                            </span>
+                          )}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {batchQueue[currentBatchIndex]?.fileName || `Document ${currentBatchIndex + 1}`} •{' '}
+                          {batchQueue[currentBatchIndex]?.subjects?.length || 0} subjects extracted •{' '}
+                          {batchQueue[currentBatchIndex]?.universityName || 'Anna University'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                        Reviewing Marksheet {currentBatchIndex + 1} of {batchQueue.length}
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
-                          Semester {extractedData?.semesterNumber || '?'}
-                        </span>
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {extractedData?.subjects?.length || 0} subjects extracted • {extractedData?.universityName || 'Anna University'}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 self-stretch sm:self-auto justify-end">
-                    {currentBatchIndex > 0 && (
+                    <div className="flex items-center gap-2 self-stretch sm:self-auto justify-end">
                       <button
                         type="button"
-                        onClick={() => {
-                          const prevIndex = currentBatchIndex - 1;
-                          setCurrentBatchIndex(prevIndex);
-                          setExtractedData(batchQueue[prevIndex]);
-                        }}
-                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-2xs"
+                        disabled={currentBatchIndex === 0}
+                        onClick={() => handleNavigateDocument(currentBatchIndex - 1)}
+                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         ← Previous
                       </button>
-                    )}
-                    {currentBatchIndex < batchQueue.length - 1 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          const nextIndex = currentBatchIndex + 1;
-                          setCurrentBatchIndex(nextIndex);
-                          setExtractedData(batchQueue[nextIndex]);
-                        }}
-                        className="px-4 py-2 text-xs font-bold text-indigo-700 bg-indigo-100 hover:bg-indigo-200/70 rounded-xl transition flex items-center gap-1"
+                        disabled={currentBatchIndex === batchQueue.length - 1}
+                        onClick={() => handleNavigateDocument(currentBatchIndex + 1)}
+                        className="px-4 py-2 text-xs font-bold text-indigo-700 bg-indigo-100 hover:bg-indigo-200/70 rounded-xl transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        Skip to Next <ChevronRight className="w-3.5 h-3.5" />
+                        Next <ChevronRight className="w-3.5 h-3.5" />
                       </button>
-                    )}
+                    </div>
+                  </div>
+
+                  {/* Document Switcher Tabs / Pills */}
+                  <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70 overflow-x-auto pb-1">
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+                      Documents:
+                    </span>
+                    {batchQueue.map((doc, idx) => {
+                      const isActive = idx === currentBatchIndex;
+                      return (
+                        <button
+                          key={doc.id || idx}
+                          type="button"
+                          onClick={() => handleNavigateDocument(idx)}
+                          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 border ${
+                            isActive
+                              ? 'bg-white text-indigo-700 border-indigo-300 shadow-xs font-bold ring-2 ring-indigo-500/10'
+                              : 'bg-slate-100/80 text-slate-600 border-transparent hover:bg-slate-200/70'
+                          }`}
+                        >
+                          <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <span className="truncate max-w-[140px]">
+                            {doc.fileName || `Doc ${idx + 1}`} (Sem {doc.semesterNumber || '?'})
+                          </span>
+                          {doc.isSaved ? (
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Saved" />
+                          ) : (
+                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Pending Review" />
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
               <ReviewCorrection
-                extractionData={extractedData}
+                key={batchQueue[currentBatchIndex]?.id || extractedData?.id || `doc-${currentBatchIndex}`}
+                extractionData={batchQueue[currentBatchIndex] || extractedData}
                 isGuest={!currentUser}
                 onSaved={handleBatchSaved}
                 onCancel={handleBatchCancel}
+                onDataChange={handleDocumentUpdate}
               />
             </div>
           ) : (
@@ -302,7 +373,7 @@ export function App() {
                   {/* 1. Marksheet Upload Section */}
                   <MarksheetUploader
                     isGuest={!currentUser}
-                    onExtractionComplete={(data) => setExtractedData(data)}
+                    onExtractionComplete={(data) => handleBatchComplete([data])}
                     onBatchComplete={handleBatchComplete}
                   />
 

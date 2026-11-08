@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -b && vite build",
-    "test": "node node_modules/jiti/lib/jiti-cli.mjs src/test/parityCalculation.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/featuresAudit.test.ts",
+    "build": "tsc -b && vite build",
+    "test": "node node_modules/jiti/lib/jiti-cli.mjs src/test/parityCalculation.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/featuresAudit.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/multiDocumentReview.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/functionalDefectsFix.test.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

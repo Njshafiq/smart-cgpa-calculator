@@ -87,7 +87,9 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                         extracted.status(),
                         extracted.internalMarks(),
                         extracted.externalMarks(),
-                        extracted.totalMarks()
+                        extracted.totalMarks(),
+                        extracted.originalSemester(),
+                        extracted.isArrear()
                 );
             }
         }
@@ -219,10 +221,19 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
             }
         }
 
+        Integer resolvedSemester = extracted.originalSemester();
+        Boolean isArrear = extracted.isArrear();
+        if (Boolean.TRUE.equals(isArrear) && resolvedSemester == null && checkAnnaCurriculum && regulation != null) {
+            Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(regulation, finalCode);
+            if (lookup.isPresent() && lookup.get().semester() != null) {
+                resolvedSemester = lookup.get().semester();
+            }
+        }
+
         if (checkAnnaCurriculum && evidence == null && evidenceRepository != null && (creditSource == CreditSource.VERIFIED || creditSource == CreditSource.EXTRACTED)) {
             String uni = university != null ? university : "Anna University";
             String dept = context != null && context.department() != null ? context.department() : "CSE";
-            Integer sem = context != null ? context.semester() : null;
+            Integer sem = (resolvedSemester != null) ? resolvedSemester : (context != null ? context.semester() : null);
             Optional<CurriculumEvidenceDto> found = evidenceRepository.findEvidence(uni, regulation, dept, finalCode, sem);
             if (found.isPresent()) {
                 evidence = found.get();
@@ -245,7 +256,9 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                 extracted.status(),
                 extracted.internalMarks(),
                 extracted.externalMarks(),
-                extracted.totalMarks()
+                extracted.totalMarks(),
+                resolvedSemester,
+                isArrear
         );
     }
 

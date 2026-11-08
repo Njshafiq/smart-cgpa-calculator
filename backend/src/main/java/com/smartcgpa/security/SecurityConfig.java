@@ -29,7 +29,7 @@ public class SecurityConfig {
 
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
-            @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}") String[] allowedOrigins,
+            @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}") String[] allowedOrigins,
             @Value("${app.security.permissions-policy:camera=(), microphone=(), geolocation=()}") String permissionsPolicy
     ) {
         this.jwtAuthFilter = jwtAuthFilter;
@@ -80,7 +80,8 @@ public class SecurityConfig {
                                 "/api/calculator/**",
                                 "/api/marksheet/parse-guest",
                                 "/api/curriculum/**",
-                                "/actuator/health"
+                                "/actuator/health",
+                                "/actuator/health/**"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

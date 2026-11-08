@@ -3,6 +3,7 @@ package com.smartcgpa.service.evidence;
 import com.smartcgpa.controller.CurriculumEvidenceController;
 import com.smartcgpa.dto.BoundingBoxDto;
 import com.smartcgpa.dto.CurriculumEvidenceDto;
+import com.smartcgpa.service.CurriculumLookupService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -86,6 +87,29 @@ class CurriculumEvidenceControllerTest {
 
         ResponseEntity<byte[]> response = controller.getPageImage("nonexistent.pdf", 1, 150);
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    @DisplayName("GET /api/curriculum/search returns matching subjects when search query provided")
+    void testSearchSubjects() {
+        com.smartcgpa.service.CurriculumLookupService lookupService = Mockito.mock(com.smartcgpa.service.CurriculumLookupService.class);
+        CurriculumEvidenceController searchController = new CurriculumEvidenceController(evidenceRepository, lookupService);
+
+        CurriculumLookupService.SubjectInfo sub1 = new CurriculumLookupService.SubjectInfo(
+                "CS3352", "Foundations of Data Science", BigDecimal.valueOf(3.0), true, "PCC", 3, "CSE"
+        );
+        CurriculumLookupService.SubjectInfo sub2 = new CurriculumLookupService.SubjectInfo(
+                "CS3551", "Distributed Computing", BigDecimal.valueOf(3.0), true, "PCC", 5, "CSE"
+        );
+
+        when(lookupService.getAllSubjects("2021")).thenReturn(java.util.List.of(sub1, sub2));
+
+        var response = searchController.searchSubjects("2021", "CSE", "Data Science");
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+        assertEquals("CS3352", response.getBody().get(0).subjectCode());
+        assertEquals("Foundations of Data Science", response.getBody().get(0).subjectName());
     }
 }
 

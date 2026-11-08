@@ -57,23 +57,25 @@ public class AuthController {
             clientIpRateLimiter.checkIpRateLimit(clientIp);
             passwordResetService.requestPasswordReset(request);
         } catch (RateLimitException e) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(e.getMessage());
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(java.util.Map.of("message", e.getMessage()));
         } catch (EmailDeliveryException e) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body("Unable to dispatch verification code at this time. Please try again later.");
+                    .body(java.util.Map.of("message", "Unable to dispatch verification code at this time. Please try again later."));
         } catch (IllegalArgumentException ignored) {
             // Mitigate account enumeration: do not disclose if email is registered
         }
-        return ResponseEntity.ok().body("If that email address exists in our system, a password reset code has been dispatched.");
+        return ResponseEntity.ok()
+                .body(java.util.Map.of("message", "If that email address exists in our system, a password reset code has been dispatched."));
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         try {
             passwordResetService.completePasswordReset(request);
-            return ResponseEntity.ok().body("Password updated successfully.");
+            return ResponseEntity.ok().body(java.util.Map.of("message", "Password updated successfully."));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }
     }
 }

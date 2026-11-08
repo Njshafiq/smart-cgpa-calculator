@@ -58,6 +58,18 @@ interface SubjectItem {
   totalMarks?: number | null;
   creditSource?: 'VERIFIED' | 'EXTRACTED' | 'AI_SUGGESTED' | 'MANUAL' | 'UNVERIFIED';
   evidence?: CurriculumEvidence | null;
+  originalSemester?: number | null;
+  isArrear?: boolean;
+}
+
+interface SubjectSearchResult {
+  subjectCode: string;
+  subjectName: string;
+  credits: number;
+  category?: string;
+  semester?: number;
+  department?: string;
+  isVerified?: boolean;
 }
 
 interface ReviewCorrectionProps {
@@ -65,6 +77,7 @@ interface ReviewCorrectionProps {
   onSaved: () => void;
   onCancel: () => void;
   isGuest?: boolean;
+  onDataChange?: (updatedData: any) => void;
 }
 
 const STANDARD_UNIVERSITIES = [
@@ -79,6 +92,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   onSaved,
   onCancel,
   isGuest = false,
+  onDataChange,
 }) => {
   // University identification state
   const initialUniv = extractionData.universityName || 'Anna University';
@@ -120,9 +134,79 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     }))
   );
 
-  const [selectedIndex, setSelectedIndex] = useState<number>(0);
+  const [selectedIndex, setSelectedIndex] = useState<number>(extractionData.selectedIndex || 0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Synchronize internal state if extractionData identity changes while component stays mounted
+  const prevDocIdRef = useRef<string | undefined>(extractionData?.id || extractionData?.uploadId);
+  useEffect(() => {
+    const currentDocId = extractionData?.id || extractionData?.uploadId;
+    if (currentDocId && currentDocId !== prevDocIdRef.current) {
+      prevDocIdRef.current = currentDocId;
+      const newUniv = extractionData.universityName || 'Anna University';
+      const isKnown = STANDARD_UNIVERSITIES.slice(0, 3).includes(newUniv);
+      setSelectedUniversity(isKnown ? newUniv : 'Other / Autonomous Institution');
+      setCustomUniversity(isKnown ? '' : newUniv || '');
+      setStudentName(extractionData.studentName || '');
+      setRegisterNumber(extractionData.registerNumber || '');
+      setInstitutionName(extractionData.institutionName || '');
+      setDepartment(extractionData.department || '');
+      setDegree(extractionData.degree || 'B.E.');
+      setAcademicYear(extractionData.academicYear || '');
+      setExaminationPeriod(extractionData.examinationPeriod || '');
+      setSemesterNumber(extractionData.semesterNumber || 1);
+      setRegulation(extractionData.regulationYear || (newUniv.toLowerCase().includes('anna') ? '2021' : 'Standard'));
+      setSubjects(
+        (extractionData.subjects || []).map((s: any) => ({
+          ...s,
+          originalCredits: s.credits,
+          creditSource:
+            s.creditSource ||
+            (s.credits !== null && s.credits !== undefined && !isNaN(Number(s.credits))
+              ? (newUniv.toLowerCase().includes('anna') ? 'VERIFIED' : 'EXTRACTED')
+              : 'UNVERIFIED'),
+        }))
+      );
+      setSelectedIndex(extractionData.selectedIndex || 0);
+    }
+  }, [extractionData]);
+
+  // Continuously notify parent of any modifications so batch document state stays perfectly synchronized
+  useEffect(() => {
+    if (!onDataChange) return;
+    onDataChange({
+      ...extractionData,
+      universityName: effectiveUniversity,
+      customUniversity,
+      institutionName,
+      studentName,
+      registerNumber,
+      department,
+      degree,
+      academicYear,
+      examinationPeriod,
+      semesterNumber,
+      regulationYear: regulation,
+      subjects,
+      selectedIndex,
+    });
+  }, [
+    onDataChange,
+    effectiveUniversity,
+    customUniversity,
+    institutionName,
+    studentName,
+    registerNumber,
+    department,
+    degree,
+    academicYear,
+    examinationPeriod,
+    semesterNumber,
+    regulation,
+    subjects,
+    selectedIndex,
+  ]);
 
   // Evidence panel states
   const [showEvidencePanel, setShowEvidencePanel] = useState(true);
@@ -149,6 +233,59 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     const timer = setTimeout(scrollToEvidenceHighlight, 250);
     return () => clearTimeout(timer);
   }, [selectedIndex, selectedSubject?.evidence, curriculumZoom, scrollToEvidenceHighlight]);
+
+  // Autocomplete state for curriculum-backed subject search
+  const [autocompleteQuery, setAutocompleteQuery] = useState<string>('');
+  const [autocompleteIndex, setAutocompleteIndex] = useState<number | null>(null);
+  const [autocompleteResults, setAutocompleteResults] = useState<SubjectSearchResult[]>([]);
+  const [autocompleteLoading, setAutocompleteLoading] = useState(false);
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
+  const autocompleteContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Debounced search for subject name autocomplete (250ms)
+  useEffect(() => {
+    if (!showAutocomplete || autocompleteIndex === null || autocompleteQuery.trim().length < 2) {
+      setAutocompleteResults([]);
+      setAutocompleteLoading(false);
+      return;
+    }
+
+    let active = true;
+    setAutocompleteLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/curriculum/search?query=${encodeURIComponent(autocompleteQuery.trim())}&regulation=${encodeURIComponent(
+            regulation || '2021'
+          )}&department=${encodeURIComponent(department || 'CSE')}`
+        );
+        if (res.ok && active) {
+          const data: SubjectSearchResult[] = await res.json();
+          setAutocompleteResults(data);
+        }
+      } catch {
+        if (active) setAutocompleteResults([]);
+      } finally {
+        if (active) setAutocompleteLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [autocompleteQuery, showAutocomplete, autocompleteIndex, regulation, department]);
+
+  // Close autocomplete on click outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (autocompleteContainerRef.current && !autocompleteContainerRef.current.contains(e.target as Node)) {
+        setShowAutocomplete(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // On university, regulation, or department change, or on load: auto-fetch curriculum evidence & fill credits for Anna Univ
   useEffect(() => {
@@ -271,32 +408,104 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     };
   }, [selectedIndex, selectedSubject?.subjectCode, regulation, department, isAnnaUniv]);
 
+  // Fetch evidence for an individual subject on user correction or autocomplete selection
+  const fetchSubjectEvidence = async (idx: number, code: string) => {
+    if (!isAnnaUniv || !code || code.trim().length < 4) return;
+    const cleanCode = code.trim().toUpperCase();
+    setEvidenceLoading(true);
+    try {
+      const res = await fetch(
+        `/api/curriculum/evidence?regulation=${encodeURIComponent(
+          regulation || '2021'
+        )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`
+      );
+      if (res.ok) {
+        const evidence: CurriculumEvidence = await res.json();
+        setSubjects((prev) => {
+          const copy = [...prev];
+          if (!copy[idx]) return prev;
+          const officialCredits = Number(evidence.credits);
+          const hasValidCredits = !isNaN(officialCredits) && officialCredits > 0;
+          copy[idx] = {
+            ...copy[idx],
+            evidence,
+            subjectCode: cleanCode,
+            subjectName: evidence.subjectName || copy[idx].subjectName,
+            credits: hasValidCredits ? officialCredits : copy[idx].credits,
+            creditSource: hasValidCredits ? 'VERIFIED' : 'UNVERIFIED',
+            needsConfirmation: !hasValidCredits,
+            confirmationReason: hasValidCredits ? '' : 'Official credits unverified; manual confirmation required',
+          };
+          return copy;
+        });
+      }
+    } catch {
+      // Tolerate fetch errors
+    } finally {
+      setEvidenceLoading(false);
+    }
+  };
+
+  const selectAutocompleteSuggestion = (idx: number, suggestion: SubjectSearchResult) => {
+    setShowAutocomplete(false);
+    setAutocompleteIndex(null);
+    setSubjects((prev) => {
+      const copy = [...prev];
+      const validCredits = Number(suggestion.credits) > 0 ? Number(suggestion.credits) : copy[idx].credits;
+      copy[idx] = {
+        ...copy[idx],
+        subjectCode: suggestion.subjectCode,
+        subjectName: suggestion.subjectName,
+        credits: validCredits,
+        creditSource: Number(suggestion.credits) > 0 ? 'VERIFIED' : copy[idx].creditSource,
+        needsConfirmation: Number(suggestion.credits) <= 0,
+        confirmationReason: '',
+        evidence: null,
+      };
+      return copy;
+    });
+
+    fetchSubjectEvidence(idx, suggestion.subjectCode);
+  };
+
   const updateSubject = (idx: number, field: keyof SubjectItem, val: any) => {
     setSubjects((prev) => {
       const copy = [...prev];
       const updated = { ...copy[idx], [field]: val };
       if (field === 'credits') {
         updated.creditSource = 'MANUAL';
+      } else if (field === 'subjectCode') {
+        const clean = typeof val === 'string' ? val.trim().toUpperCase() : val;
+        updated.subjectCode = clean;
+        updated.evidence = null;
+        updated.creditSource = 'UNVERIFIED';
       }
       copy[idx] = updated;
       return copy;
     });
+
+    if (field === 'subjectCode' && typeof val === 'string' && val.trim().length >= 4) {
+      fetchSubjectEvidence(idx, val.trim().toUpperCase());
+    }
   };
 
   const applyOfficialCredits = (idx: number) => {
     const sub = subjects[idx];
     if (sub && sub.evidence) {
-      setSubjects((prev) => {
-        const copy = [...prev];
-        copy[idx] = {
-          ...copy[idx],
-          credits: sub.evidence!.credits,
-          creditSource: 'VERIFIED',
-          needsConfirmation: false,
-          confirmationReason: '',
-        };
-        return copy;
-      });
+      const officialCredits = Number(sub.evidence.credits);
+      if (!isNaN(officialCredits) && officialCredits > 0) {
+        setSubjects((prev) => {
+          const copy = [...prev];
+          copy[idx] = {
+            ...copy[idx],
+            credits: officialCredits,
+            creditSource: 'VERIFIED',
+            needsConfirmation: false,
+            confirmationReason: '',
+          };
+          return copy;
+        });
+      }
     }
   };
 
@@ -304,9 +513,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     (s) => s.credits === null || s.credits === undefined || isNaN(Number(s.credits))
   );
 
+  // SGPA is calculated ONLY for current semester courses (arrear courses excluded per Anna University regulations)
+  const currentSemesterSubjects = subjects.filter((s) => !s.isArrear);
+  const arrearSubjects = subjects.filter((s) => !!s.isArrear);
+
   const calculated = calculateSgpa(
     regulation,
-    subjects.map((s) => ({
+    currentSemesterSubjects.map((s) => ({
       subjectCode: s.subjectCode,
       subjectName: s.subjectName,
       credits: s.credits !== null && s.credits !== undefined ? Number(s.credits) : 0,
@@ -327,7 +540,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       totalCreditsRegistered: calculated.totalCreditsRegistered,
       totalCreditsEarned: calculated.totalCreditsEarned,
       forceOverwrite: true,
-      subjects: subjects.map((s) => ({
+      subjects: currentSemesterSubjects.map((s) => ({
         subjectCode: s.subjectCode,
         subjectName: s.subjectName,
         credits: Number(s.credits) || 0,
@@ -358,6 +571,94 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           subjects: payload.subjects,
           createdAt: new Date().toISOString(),
         });
+
+        // If arrear subjects are present, update or create their respective original semester records
+        if (arrearSubjects.length > 0) {
+          const byOrigSem = new Map<number, typeof arrearSubjects>();
+          for (const arrSub of arrearSubjects) {
+            const semKey = arrSub.originalSemester || (semesterNumber > 1 ? semesterNumber - 1 : 1);
+            const list = byOrigSem.get(semKey) || [];
+            list.push(arrSub);
+            byOrigSem.set(semKey, list);
+          }
+
+          const existingSemesters = guestStorage.getSemesters();
+          for (const [origSem, arrList] of byOrigSem.entries()) {
+            const targetSem = existingSemesters.find((s) => s.semesterNumber === origSem);
+            if (targetSem) {
+              const updatedSubjects = [...targetSem.subjects];
+              for (const arr of arrList) {
+                const subIdx = updatedSubjects.findIndex(
+                  (s) => s.subjectCode.toUpperCase() === arr.subjectCode.toUpperCase()
+                );
+                if (subIdx >= 0) {
+                  updatedSubjects[subIdx] = {
+                    ...updatedSubjects[subIdx],
+                    grade: arr.grade,
+                    status: arr.status || 'CLEARED',
+                  };
+                } else {
+                  updatedSubjects.push({
+                    subjectCode: arr.subjectCode,
+                    subjectName: arr.subjectName,
+                    credits: Number(arr.credits) || 0,
+                    grade: arr.grade,
+                    status: arr.status || 'CLEARED',
+                  });
+                }
+              }
+
+              const newSgpa = calculateSgpa(
+                targetSem.regulation || regulation,
+                updatedSubjects.map((s) => ({
+                  subjectCode: s.subjectCode,
+                  subjectName: s.subjectName,
+                  credits: s.credits,
+                  grade: s.grade,
+                  isAuditCourse: false,
+                })),
+                effectiveUniversity
+              );
+
+              guestStorage.saveSemester({
+                ...targetSem,
+                subjects: updatedSubjects,
+                sgpa: newSgpa.gpa,
+                totalCreditsRegistered: newSgpa.totalCreditsRegistered,
+                totalCreditsEarned: newSgpa.totalCreditsEarned,
+              });
+            } else {
+              const arrCalc = calculateSgpa(
+                regulation,
+                arrList.map((s) => ({
+                  subjectCode: s.subjectCode,
+                  subjectName: s.subjectName,
+                  credits: Number(s.credits) || 0,
+                  grade: s.grade,
+                  isAuditCourse: false,
+                })),
+                effectiveUniversity
+              );
+              guestStorage.saveSemester({
+                semesterNumber: origSem,
+                regulation,
+                sgpa: arrCalc.gpa,
+                totalCreditsRegistered: arrCalc.totalCreditsRegistered,
+                totalCreditsEarned: arrCalc.totalCreditsEarned,
+                universityName: effectiveUniversity,
+                subjects: arrList.map((s) => ({
+                  subjectCode: s.subjectCode,
+                  subjectName: s.subjectName,
+                  credits: Number(s.credits) || 0,
+                  grade: s.grade,
+                  status: s.status || 'CLEARED',
+                })),
+                createdAt: new Date().toISOString(),
+              });
+            }
+          }
+        }
+
         onSaved();
       } else {
         const token = authService.getToken();
@@ -742,24 +1043,97 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       }`}
                     >
                       <td className="py-2.5 px-3 space-y-1">
-                        <div className="flex items-center gap-1.5">
+                        <div
+                          className="relative flex items-center gap-1.5"
+                          ref={autocompleteIndex === idx ? autocompleteContainerRef : undefined}
+                        >
                           <input
                             type="text"
                             value={sub.subjectCode}
                             onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
-                            className="w-18 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
-                            onClick={(e) => e.stopPropagation()}
+                            className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedIndex(idx);
+                            }}
                           />
-                          <input
-                            type="text"
-                            value={sub.subjectName}
-                            onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
-                            className="flex-1 px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
-                            onClick={(e) => e.stopPropagation()}
-                          />
+                          <div className="relative flex-1">
+                            <input
+                              type="text"
+                              value={sub.subjectName}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                updateSubject(idx, 'subjectName', val);
+                                setAutocompleteQuery(val);
+                                setAutocompleteIndex(idx);
+                                setShowAutocomplete(true);
+                              }}
+                              onFocus={() => {
+                                setSelectedIndex(idx);
+                                if (sub.subjectName && sub.subjectName.length >= 2) {
+                                  setAutocompleteQuery(sub.subjectName);
+                                  setAutocompleteIndex(idx);
+                                  setShowAutocomplete(true);
+                                }
+                              }}
+                              className="w-full px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            {/* Autocomplete Suggestions Dropdown */}
+                            {showAutocomplete && autocompleteIndex === idx && (
+                              <div className="absolute left-0 top-full mt-1 w-80 max-h-56 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100">
+                                {autocompleteLoading ? (
+                                  <div className="p-3 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                                    <div className="animate-spin w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full" />
+                                    <span>Searching curriculum...</span>
+                                  </div>
+                                ) : autocompleteResults.length > 0 ? (
+                                  autocompleteResults.map((sug) => (
+                                    <button
+                                      key={`${sug.subjectCode}-${sug.subjectName}`}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        selectAutocompleteSuggestion(idx, sug);
+                                      }}
+                                      className="w-full text-left px-3 py-2 hover:bg-indigo-50/70 transition flex items-start justify-between gap-2 text-xs"
+                                    >
+                                      <div>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="font-mono font-bold text-indigo-700 text-[11px] bg-indigo-50 px-1.5 py-0.5 rounded">
+                                            {sug.subjectCode}
+                                          </span>
+                                          {sug.category && (
+                                            <span className="text-[9px] font-semibold text-slate-500 bg-slate-100 px-1 rounded">
+                                              {sug.category}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="font-medium text-slate-800 text-xs mt-0.5 line-clamp-1">
+                                          {sug.subjectName}
+                                        </p>
+                                      </div>
+                                      <span className="shrink-0 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                                        {sug.credits} cr
+                                      </span>
+                                    </button>
+                                  ))
+                                ) : (
+                                  <div className="p-3 text-center text-[11px] text-slate-500">
+                                    No official subjects found matching "{autocompleteQuery}". Manual entry preserved.
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                        <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <SubjectBadge subjectCode={sub.subjectCode} subjectName={sub.subjectName} />
+                          {sub.isArrear && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">
+                              Arrear (Sem {sub.originalSemester || '?'})
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="py-2.5 px-2.5 space-y-1">
@@ -907,7 +1281,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     <div>
                       <span className="text-[9px] text-slate-400 font-semibold block">Official</span>
                       <span className="font-black text-indigo-700 text-xs">
-                        {selectedSubject.evidence ? selectedSubject.evidence.credits : 'Not Verified'}
+                        {selectedSubject.evidence && Number(selectedSubject.evidence.credits) > 0
+                          ? `${selectedSubject.evidence.credits} cr`
+                          : 'Not Verified'}
                       </span>
                     </div>
                   </div>
@@ -916,6 +1292,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                   {selectedSubject.evidence &&
                     selectedSubject.credits !== null &&
                     selectedSubject.credits !== undefined &&
+                    Number(selectedSubject.evidence.credits) > 0 &&
                     Number(selectedSubject.credits) !== Number(selectedSubject.evidence.credits) && (
                       <div className="bg-amber-100/70 border border-amber-300 rounded-lg p-2 mt-1 space-y-1">
                         <span className="font-bold text-amber-900 block flex items-center gap-1 text-[11px]">

@@ -199,7 +199,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         setMode('login');
       }
     } catch (err: any) {
-      setError(err.message || 'Operation failed');
+      const msg = err.message === 'Failed to fetch'
+        ? 'Backend service is currently unreachable. Please make sure the backend server is running on port 8080.'
+        : (err.message || 'Operation failed');
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -215,7 +218,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       startOtpTimers();
       setResetToken('');
     } catch (err: any) {
-      setError(err.message || 'Failed to resend code');
+      const msg = err.message === 'Failed to fetch'
+        ? 'Backend service is currently unreachable. Please make sure the backend server is running on port 8080.'
+        : (err.message || 'Failed to resend code');
+      setError(msg);
     } finally {
       setLoading(false);
     }

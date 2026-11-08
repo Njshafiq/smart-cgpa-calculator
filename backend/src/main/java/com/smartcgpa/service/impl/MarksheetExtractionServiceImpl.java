@@ -71,10 +71,19 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     );
 
     // Pattern 2: Anna University provisional table row:
-    // e.g. "1 CCS341 Data Warehousing B+ Pass" or "CCS341 Data Warehousing B+ Pass"
+    // e.g. "03 CS3352 Data Science B+ Pass" or "1 CCS341 Data Warehousing B+ Pass" or "CCS341 Data Warehousing B+ Pass"
     private static final Pattern ANNA_UNIV_ROW_PATTERN = Pattern.compile(
-            "^(?:[0-9]{1,2}\\s+)?([A-Za-z0-9]{5,7})\\s+(.+?)\\s+([OA-Za-z0-9\\+\\*]+)\\s+(?:Pass|Fail|RA|Cleared|Completed)\\b",
+            "^(?:([0-9]{1,2})\\s+)?([A-Za-z0-9]{5,7})\\s+(.+?)\\s+([OA-Za-z0-9\\+\\*]+)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
             Pattern.CASE_INSENSITIVE
+    );
+
+    // Section Patterns
+    private static final Pattern ARREAR_SECTION_PATTERN = Pattern.compile(
+            "(?i)\\b(arrear|arrears|backlog|backlogs|supplementary|previous\\s+semester)\\s*(results?|subjects?|courses?|examinations?)?\\b"
+    );
+
+    private static final Pattern CURRENT_SECTION_PATTERN = Pattern.compile(
+            "(?i)\\b(current|regular|end\\s*semester)\\s*(results?|subjects?|courses?|examinations?)\\b"
     );
 
     // Pattern 3: Short 2-token: "CS3351 A+" or "CS3351 B+ PASS"
@@ -85,7 +94,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private static final Pattern REGISTER_NO_PATTERN = Pattern.compile("(?i)(?:Register\\s*(?:No\\.?)?\\s*[:\\.]?\\s*)?(\\d{11,12})\\b");
     private static final Pattern STUDENT_NAME_PATTERN = Pattern.compile("(?i)Name\\s*[:\\.]?\\s*([A-Za-z\\s\\.]+?)(?:\\r?\\n|Program|Batch|Register|$)");
-    private static final Pattern SEMESTER_PATTERN = Pattern.compile("(?i)Semester\\s*[:\\-]?\\s*([1-8])");
+    private static final Pattern SEMESTER_PATTERN = Pattern.compile("(?i)Semester\\s*[:\\-]?\\s*0?([1-8])\\b");
 
     public MarksheetExtractionServiceImpl(
             FileStorageService fileStorageService,
@@ -316,17 +325,28 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         Set<String> seenCodes = new HashSet<>();
         String effectiveRegForExtraction = detectedRegulation != null ? detectedRegulation : "2021";
         String[] lines = rawText.split("\\r?\\n");
+        boolean inArrearSection = false;
 
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
 
+            if (ARREAR_SECTION_PATTERN.matcher(trimmed).find()) {
+                inArrearSection = true;
+                continue;
+            }
+            if (CURRENT_SECTION_PATTERN.matcher(trimmed).find()) {
+                inArrearSection = false;
+                continue;
+            }
+
             // Strategy A: Anna University Provisional Web / Print Table Row
             Matcher auMatcher = ANNA_UNIV_ROW_PATTERN.matcher(trimmed);
             if (auMatcher.find()) {
-                String rawCode = auMatcher.group(1).trim();
-                String rawName = auMatcher.group(2).trim();
-                String rawGrade = auMatcher.group(3).trim().toUpperCase(Locale.ROOT);
+                String semPrefix = auMatcher.group(1);
+                String rawCode = auMatcher.group(2).trim();
+                String rawName = auMatcher.group(3).trim();
+                String rawGrade = auMatcher.group(4).trim().toUpperCase(Locale.ROOT);
 
                 String normalizedCode = cleanSubjectCode(rawCode);
                 String normalizedGrade = cleanGrade(rawGrade);
@@ -337,13 +357,30 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     String finalName = rawName;
                     CreditSource creditSource = CreditSource.UNVERIFIED;
 
+                    Integer rowSem = null;
+                    if (semPrefix != null && !semPrefix.isBlank()) {
+                        try {
+                            rowSem = Integer.parseInt(semPrefix.trim());
+                        } catch (NumberFormatException ignored) {}
+                    }
+
+                    boolean isArrear = inArrearSection || (rowSem != null && rowSem.intValue() < semesterNumber.intValue());
+                    Integer originalSemester = rowSem;
+
                     if (checkAnnaCurriculum) {
                         Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
                         if (lookup.isPresent()) {
                             finalName = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();
                             creditSource = CreditSource.VERIFIED;
+                            if (originalSemester == null && isArrear && lookup.get().semester() != null) {
+                                originalSemester = lookup.get().semester();
+                            }
                         }
+                    }
+
+                    if (originalSemester == null && !isArrear) {
+                        originalSemester = semesterNumber;
                     }
 
                     ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? "2021" : null);
@@ -358,7 +395,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             normalizedGrade.equals("RA") || normalizedGrade.equals("U"),
                             null,
                             null,
-                            creditSource
+                            creditSource,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            originalSemester,
+                            isArrear
                     ));
                     continue;
                 }
@@ -377,6 +421,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     CreditSource creditSource = CreditSource.EXTRACTED;
                     boolean discrepancy = false;
                     String discrepancyReason = "";
+                    boolean isArrear = inArrearSection;
+                    Integer originalSemester = inArrearSection ? null : semesterNumber;
 
                     if (checkAnnaCurriculum) {
                         Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
@@ -388,6 +434,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                                 discrepancyReason = "Extracted credits (" + credits + ") differ from curriculum (" + verifiedCredits + "); student verification required";
                             } else {
                                 creditSource = CreditSource.VERIFIED;
+                            }
+                            if (isArrear && originalSemester == null && lookup.get().semester() != null) {
+                                originalSemester = lookup.get().semester();
                             }
                         }
                     }
@@ -404,7 +453,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             grade.equals("RA") || grade.equals("U"),
                             null,
                             null,
-                            creditSource
+                            creditSource,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            originalSemester,
+                            isArrear
                     ));
                     continue;
                 }
@@ -421,6 +477,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     String name = "Subject " + code;
                     BigDecimal credits = null;
                     CreditSource creditSource = CreditSource.UNVERIFIED;
+                    boolean isArrear = inArrearSection;
+                    Integer originalSemester = inArrearSection ? null : semesterNumber;
 
                     if (checkAnnaCurriculum) {
                         Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
@@ -428,6 +486,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             name = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();
                             creditSource = CreditSource.VERIFIED;
+                            if (isArrear && originalSemester == null && lookup.get().semester() != null) {
+                                originalSemester = lookup.get().semester();
+                            }
                         }
                     }
 
@@ -443,7 +504,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             grade.equals("RA") || grade.equals("U"),
                             null,
                             null,
-                            creditSource
+                            creditSource,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            originalSemester,
+                            isArrear
                     ));
                 }
             }

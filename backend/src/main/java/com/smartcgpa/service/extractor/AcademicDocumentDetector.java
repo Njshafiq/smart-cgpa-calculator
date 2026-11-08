@@ -219,8 +219,8 @@ public class AcademicDocumentDetector {
         if (upper.contains("SEVENTH SEMESTER") || upper.contains("7TH SEMESTER") || upper.contains("VII SEMESTER") || upper.contains("SEMESTER 7") || upper.contains("SEMESTER: 7") || upper.contains("SEMESTER - 7")) return 7;
         if (upper.contains("EIGHTH SEMESTER") || upper.contains("8TH SEMESTER") || upper.contains("VIII SEMESTER") || upper.contains("SEMESTER 8") || upper.contains("SEMESTER: 8") || upper.contains("SEMESTER - 8")) return 8;
 
-        // Try regex
-        Matcher m = Pattern.compile("(?i)Semester\\s*[:\\-]?\\s*([1-8])").matcher(text);
+        // Try regex for explicit semester label (e.g. "Semester : 05" or "Semester: 3", ignoring GPAs like "Semester : 8.5")
+        Matcher m = Pattern.compile("(?i)(?<!current\\s)Semester\\s*[:\\-]?\\s*0?([1-8])\\b(?!\\.\\d)").matcher(text);
         if (m.find()) {
             try {
                 return Integer.parseInt(m.group(1));
