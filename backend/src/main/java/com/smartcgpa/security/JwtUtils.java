@@ -19,9 +19,16 @@ public class JwtUtils {
     private final long expirationMs;
 
     public JwtUtils(
-            @Value("${app.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}") String secret,
+            @Value("${app.jwt.secret:}") String secret,
             @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        if (secret == null || secret.trim().isEmpty()) {
+            throw new IllegalStateException("JWT secret configuration error: APP_JWT_SECRET is missing or empty. A cryptographically secure secret of at least 256 bits (32 bytes) must be configured.");
+        }
+        byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < 32) {
+            throw new IllegalStateException("JWT secret configuration error: APP_JWT_SECRET has insufficient entropy (" + (secretBytes.length * 8) + " bits). Minimum 256 bits (32 bytes) required.");
+        }
+        this.key = Keys.hmacShaKeyFor(secretBytes);
         this.expirationMs = expirationMs;
     }
 

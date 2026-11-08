@@ -50,6 +50,8 @@ class WorkflowIntegrationTest {
     private VisionExtractionProvider mockVisionProvider;
     private MarksheetExtractionServiceImpl extractionService;
 
+    private static final byte[] VALID_PNG = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 10, 0, 0, 0, 10, 8, 2, 0, 0, 0, (byte) 0x90, 0x77, (byte) 0x8F, 0x61};
+
     @BeforeEach
     void setUp() {
         curriculumLookupService = new CurriculumLookupServiceImpl();
@@ -188,7 +190,7 @@ class WorkflowIntegrationTest {
 
         // Upload unrecognized image file so conventional parser yields 0 rows
         MockMultipartFile emptyFile = new MockMultipartFile(
-                "file", "unrecognized.png", "image/png", new byte[]{1, 2, 3, 4}
+                "file", "unrecognized.png", "image/png", VALID_PNG
         );
 
         ExtractionResultDto result = extractionService.processEphemeralMarksheet(emptyFile);
@@ -212,7 +214,7 @@ class WorkflowIntegrationTest {
         when(mockVisionProvider.isAvailable()).thenReturn(false);
 
         MockMultipartFile emptyFile = new MockMultipartFile(
-                "file", "blank.png", "image/png", new byte[]{0, 0, 0, 0}
+                "file", "blank.png", "image/png", VALID_PNG
         );
 
         ExtractionResultDto result = extractionService.processEphemeralMarksheet(emptyFile);

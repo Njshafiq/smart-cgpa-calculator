@@ -16,6 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -33,7 +37,43 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@Import(PasswordResetServiceTest.TestEmailConfig.class)
 class PasswordResetServiceTest {
+
+    @TestConfiguration
+    static class TestEmailConfig {
+        @Bean
+        @Primary
+        public TestEmailService testEmailService() {
+            return new TestEmailService();
+        }
+    }
+
+    public static class TestEmailService implements EmailService {
+        private final java.util.Map<String, String> latestDispatchedOtps = new ConcurrentHashMap<>();
+        private volatile boolean simulateDeliveryFailure = false;
+
+        @Override
+        public void sendPasswordResetOtp(String toEmail, String otp) {
+            if (simulateDeliveryFailure) {
+                throw new EmailDeliveryException("Failed to deliver password reset email due to network error.");
+            }
+            latestDispatchedOtps.put(toEmail, otp);
+        }
+
+        public String getLatestDispatchedOtp(String toEmail) {
+            return latestDispatchedOtps.get(toEmail);
+        }
+
+        public void setSimulateDeliveryFailure(boolean simulateDeliveryFailure) {
+            this.simulateDeliveryFailure = simulateDeliveryFailure;
+        }
+
+        public void clear() {
+            latestDispatchedOtps.clear();
+            simulateDeliveryFailure = false;
+        }
+    }
 
     @Autowired
     private PasswordResetService passwordResetService;
@@ -48,14 +88,14 @@ class PasswordResetServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private EmailService emailService;
+    private TestEmailService emailService;
 
     @Autowired
     private ClientIpRateLimiter clientIpRateLimiter;
 
     @BeforeEach
     void setUp() {
-        emailService.setSimulateDeliveryFailure(false);
+        emailService.clear();
         tokenRepository.deleteAll();
         userRepository.deleteAll();
         clientIpRateLimiter.reset();

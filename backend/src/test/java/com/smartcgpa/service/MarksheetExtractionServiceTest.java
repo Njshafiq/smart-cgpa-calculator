@@ -51,11 +51,12 @@ class MarksheetExtractionServiceTest {
 
     @Test
     void shouldExtractSubjectsAndComputeConfidence() {
+        byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 10, 0, 0, 0, 10, 8, 2, 0, 0, 0, (byte) 0x90, 0x77, (byte) 0x8F, 0x61};
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "sample_marksheet.png",
                 "image/png",
-                "fake image content".getBytes()
+                validPng
         );
 
         ExtractionResultDto result = marksheetExtractionService.processEphemeralMarksheet(file);

@@ -6,7 +6,9 @@ import com.smartcgpa.entity.AcademicRevisionHistoryEntity;
 import com.smartcgpa.repository.AcademicRevisionHistoryRepository;
 import com.smartcgpa.security.SecurityUtils;
 import com.smartcgpa.service.AcademicRecordService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,6 +16,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/records")
+@Validated
 public class AcademicRecordController {
 
     private final AcademicRecordService academicRecordService;
@@ -31,7 +34,7 @@ public class AcademicRecordController {
     }
 
     @PostMapping("/semesters")
-    public ResponseEntity<SemesterResponseDto> saveSemester(@RequestBody SemesterSaveRequest request) {
+    public ResponseEntity<SemesterResponseDto> saveSemester(@Valid @RequestBody SemesterSaveRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         SemesterResponseDto saved = academicRecordService.saveSemester(currentUserId, request);
         return ResponseEntity.ok(saved);
@@ -66,7 +69,7 @@ public class AcademicRecordController {
     }
 
     @PostMapping("/migrate")
-    public ResponseEntity<Void> migrateGuestData(@RequestBody List<SemesterSaveRequest> requests) {
+    public ResponseEntity<Void> migrateGuestData(@RequestBody List<@Valid SemesterSaveRequest> requests) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         academicRecordService.migrateGuestSemesters(currentUserId, requests);
         return ResponseEntity.ok().build();

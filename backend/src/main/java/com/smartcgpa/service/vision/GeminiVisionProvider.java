@@ -211,8 +211,12 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
             return imageBytes;
         }
         try {
-            java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(imageBytes);
-            java.awt.image.BufferedImage original = javax.imageio.ImageIO.read(bais);
+            java.awt.image.BufferedImage original = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(
+                    imageBytes,
+                    com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_WIDTH,
+                    com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_HEIGHT,
+                    com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_PIXELS
+            );
             if (original == null) {
                 return imageBytes;
             }

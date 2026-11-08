@@ -52,6 +52,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     private final VisionExtractionProvider visionProvider;
     private final String tesseractDataPath;
 
+    @org.springframework.beans.factory.annotation.Value("${app.storage.max-image-width:4096}")
+    private int maxImageWidth = 4096;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.max-image-height:4096}")
+    private int maxImageHeight = 4096;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.max-image-pixels:16000000}")
+    private long maxImagePixels = 16_000_000L;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.max-pdf-pages:20}")
+    private int maxPdfPages = 20;
+
     // Pattern 1: Classical 4-token with explicit credits, e.g. "CS3351 Digital Principles 4.0 A+"
     private static final Pattern SUBJECT_LINE_PATTERN = Pattern.compile(
             "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(.+?)\\s+([0-9](?:\\.[0-9])?)\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U)(?:$|\\s)",
@@ -131,6 +143,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     @Override
     public ExtractionResultDto processMarksheet(UUID userId, MultipartFile file) {
+        return processMarksheet(userId, file, true);
+    }
+
+    @Override
+    public ExtractionResultDto processMarksheet(UUID userId, MultipartFile file, boolean aiConsent) {
         FileStorageService.StoredFile stored = fileStorageService.storeMarksheet(userId, file);
         UserEntity user = userId != null ? userRepository.findById(userId).orElse(null) : null;
 
@@ -143,7 +160,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         uploadEntity.setExtractionStatus("PROCESSING");
         uploadEntity = uploadRepository.save(uploadEntity);
 
-        ExtractionResultDto result = extractTextAndParse(uploadEntity.getId(), stored.storagePath(), stored.mimeType());
+        ExtractionResultDto result = extractTextAndParse(uploadEntity.getId(), stored.storagePath(), stored.mimeType(), aiConsent);
 
         uploadEntity.setExtractionStatus(result.needsManualReview() ? "NEEDS_REVIEW" : "COMPLETED");
         uploadEntity.setOverallConfidence(result.overallConfidence());
@@ -173,21 +190,33 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     @Override
     public ExtractionResultDto processEphemeralMarksheet(MultipartFile file) {
+        return processEphemeralMarksheet(file, true);
+    }
+
+    @Override
+    public ExtractionResultDto processEphemeralMarksheet(MultipartFile file, boolean aiConsent) {
         FileStorageService.StoredFile stored = fileStorageService.storeEphemeral(file);
         try {
-            return extractTextAndParse(null, stored.storagePath(), stored.mimeType());
+            return extractTextAndParse(null, stored.storagePath(), stored.mimeType(), aiConsent);
         } finally {
             fileStorageService.deleteFile(stored.storagePath());
         }
     }
 
     private ExtractionResultDto extractTextAndParse(UUID uploadId, String storagePath, String mimeType) {
+        return extractTextAndParse(uploadId, storagePath, mimeType, false);
+    }
+
+    private ExtractionResultDto extractTextAndParse(UUID uploadId, String storagePath, String mimeType, boolean aiConsent) {
         String rawText = "";
         File sourceFile = new File(storagePath);
         byte[] orientedImageBytes = null;
 
         if ("application/pdf".equals(mimeType)) {
             try (PDDocument document = Loader.loadPDF(sourceFile)) {
+                if (document.getNumberOfPages() > maxPdfPages) {
+                    throw new IllegalArgumentException(String.format("PDF exceeds maximum allowed page count of %d pages (found %d pages).", maxPdfPages, document.getNumberOfPages()));
+                }
                 PDFTextStripper stripper = new PDFTextStripper();
                 rawText = stripper.getText(document);
 
@@ -196,6 +225,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     log.info("PDF has minimal text stream ({} chars), invoking OCR on rendered pages", rawText == null ? 0 : rawText.trim().length());
                     rawText = performOcrOnPdf(document);
                 }
+            } catch (IllegalArgumentException e) {
+                log.error("PDF security check failed: {}", e.getMessage());
+                throw e;
             } catch (Exception e) {
                 log.error("Failed to parse PDF: {}", e.getMessage(), e);
                 rawText = "PDF extraction error: " + e.getMessage();
@@ -203,7 +235,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         } else {
             // Live OCR extraction with multi-angle orientation detection and normalization
             try {
-                BufferedImage orig = ImageIO.read(sourceFile);
+                BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(sourceFile, maxImageWidth, maxImageHeight, maxImagePixels);
                 if (orig != null) {
                     ITesseract tesseract = createTesseractInstance();
                     com.smartcgpa.service.ocr.ImageNormalizationUtil.OrientationResult orientResult =
@@ -213,6 +245,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 } else {
                     rawText = performOcrOnFile(sourceFile);
                 }
+            } catch (IllegalArgumentException e) {
+                log.error("Image security check failed: {}", e.getMessage());
+                throw e;
             } catch (Throwable t) {
                 log.warn("Image orientation/OCR extraction failed: {}", t.getMessage());
                 rawText = performOcrOnFile(sourceFile);
@@ -438,7 +473,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         // incomplete rows, or recognized academic grade sheet with unparseable handwriting
         boolean hasAcademicSignals = com.smartcgpa.service.extractor.AcademicDocumentDetector.hasAcademicSignals(rawText);
         BigDecimal currentConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
-        boolean shouldTriggerVision = visionProvider != null && visionProvider.isAvailable() && (
+        boolean shouldTriggerVision = aiConsent && visionProvider != null && visionProvider.isAvailable() && (
                 extractedSubjects.isEmpty()
                 || extractedSubjects.size() < 4
                 || currentConfidence.compareTo(BigDecimal.valueOf(0.75)) < 0
@@ -537,14 +572,24 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         );
     }
 
+    public void setImageSecurityLimits(int maxWidth, int maxHeight, long maxPixels, int maxPages) {
+        this.maxImageWidth = maxWidth;
+        this.maxImageHeight = maxHeight;
+        this.maxImagePixels = maxPixels;
+        this.maxPdfPages = maxPages;
+    }
+
     private String performOcrOnFile(File file) {
         try {
-            BufferedImage orig = javax.imageio.ImageIO.read(file);
+            BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(file, maxImageWidth, maxImageHeight, maxImagePixels);
             if (orig == null) {
                 ITesseract tesseract = createTesseractInstance();
                 return tesseract.doOCR(file);
             }
             return performNormalizedOcr(orig);
+        } catch (IllegalArgumentException e) {
+            log.error("Image security check failed in performOcrOnFile: {}", e.getMessage());
+            throw e;
         } catch (Throwable t) {
             log.warn("Tesseract OCR direct failed: {}", t.getMessage());
             return "";
@@ -656,6 +701,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                 }
             } else if (sourceFile.exists() && sourceFile.isFile()) {
+                com.smartcgpa.service.ocr.SafeImageIoUtil.validateAndGetDimensions(sourceFile, maxImageWidth, maxImageHeight, maxImagePixels);
                 return java.nio.file.Files.readAllBytes(sourceFile.toPath());
             }
         } catch (Exception e) {

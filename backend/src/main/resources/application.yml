@@ -32,11 +32,27 @@ spring:
 
 server:
   port: 8080
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+      internal-proxies: ${SERVER_TOMCAT_INTERNAL_PROXIES:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|0:0:0:0:0:0:0:1|::1}
   error:
     include-message: never
     include-binding-errors: never
     include-stacktrace: never
     include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 app:
   cors:
@@ -53,6 +69,10 @@ app:
       hmac-secret: ${APP_AUTH_PASSWORD_RESET_HMAC_SECRET:}
   storage:
     upload-dir: ${APP_STORAGE_DIR:uploads/marksheets}
+    max-image-width: ${APP_MAX_IMAGE_WIDTH:4096}
+    max-image-height: ${APP_MAX_IMAGE_HEIGHT:4096}
+    max-image-pixels: ${APP_MAX_IMAGE_PIXELS:16000000}
+    max-pdf-pages: ${APP_MAX_PDF_PAGES:20}
   tesseract:
     datapath: ${TESSDATA_PREFIX:C:/Program Files/Tesseract-OCR/tessdata}
   vision:

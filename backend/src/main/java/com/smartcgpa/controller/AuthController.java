@@ -19,13 +19,16 @@ public class AuthController {
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
     private final ClientIpRateLimiter clientIpRateLimiter;
+    private final com.smartcgpa.security.ClientIpResolver clientIpResolver;
 
     public AuthController(AuthService authService,
                           PasswordResetService passwordResetService,
-                          ClientIpRateLimiter clientIpRateLimiter) {
+                          ClientIpRateLimiter clientIpRateLimiter,
+                          com.smartcgpa.security.ClientIpResolver clientIpResolver) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
         this.clientIpRateLimiter = clientIpRateLimiter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @PostMapping("/register")
@@ -50,7 +53,7 @@ public class AuthController {
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
                                             HttpServletRequest httpRequest) {
         try {
-            String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : null;
+            String clientIp = clientIpResolver.resolveClientIp(httpRequest);
             clientIpRateLimiter.checkIpRateLimit(clientIp);
             passwordResetService.requestPasswordReset(request);
         } catch (RateLimitException e) {

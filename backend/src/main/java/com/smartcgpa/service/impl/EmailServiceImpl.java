@@ -13,8 +13,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -23,8 +21,6 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
     private final Environment environment;
-    private final Map<String, String> latestDispatchedOtps = new ConcurrentHashMap<>();
-    private volatile boolean simulateDeliveryFailure = false;
 
     @Value("${app.auth.password-reset.from-email:noreply@smartcgpa.edu}")
     private String fromEmail;
@@ -45,13 +41,6 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendPasswordResetOtp(String toEmail, String otp) {
-        if (simulateDeliveryFailure) {
-            log.warn("Simulated SMTP delivery failure for {}", toEmail);
-            throw new EmailDeliveryException("Failed to deliver password reset email due to network error.");
-        }
-
-        latestDispatchedOtps.put(toEmail, otp);
-
         // Security rule: raw OTP logging is STRICTLY permitted only when the active profile
         // is explicitly dev/local/test AND devMode is enabled. Production NEVER logs raw OTPs.
         boolean devProfile = isDevelopmentEnvironment();
@@ -65,7 +54,7 @@ public class EmailServiceImpl implements EmailService {
                 log.error("SMTP JavaMailSender is not configured in production. Password reset email cannot be delivered.");
                 throw new EmailDeliveryException("Email service is unavailable.");
             }
-            // In dev/test profile without live SMTP, allow mock dispatch
+            // In dev/test profile without live SMTP, allow mock dispatch without storing plaintext OTPs
             return;
         }
 
@@ -86,15 +75,5 @@ public class EmailServiceImpl implements EmailService {
             log.error("Failed to deliver password reset email to {}: {}", toEmail, e.getMessage());
             throw new EmailDeliveryException("Failed to deliver password reset email.", e);
         }
-    }
-
-    @Override
-    public String getLatestDispatchedOtp(String toEmail) {
-        return latestDispatchedOtps.get(toEmail);
-    }
-
-    @Override
-    public void setSimulateDeliveryFailure(boolean simulateDeliveryFailure) {
-        this.simulateDeliveryFailure = simulateDeliveryFailure;
     }
 }

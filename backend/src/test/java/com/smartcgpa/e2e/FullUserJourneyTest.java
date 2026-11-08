@@ -33,11 +33,12 @@ public class FullUserJourneyTest {
     @Test
     void executeCompleteUserJourneyFromGuestToAuditHistory() throws Exception {
         // Step 1: Guest ephemeral marksheet parsing
+        byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 10, 0, 0, 0, 10, 8, 2, 0, 0, 0, (byte) 0x90, 0x77, (byte) 0x8F, 0x61};
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "sem1_marksheet.png",
                 "image/png",
-                "image byte stream".getBytes()
+                validPng
         );
 
         MvcResult parseResult = mockMvc.perform(multipart("/api/marksheet/parse-guest").file(file))

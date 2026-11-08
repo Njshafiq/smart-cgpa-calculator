@@ -38,6 +38,8 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   const [fileQueue, setFileQueue] = useState<UploadedMarksheetResult[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [useAiExtraction, setUseAiExtraction] = useState(true);
+  const [aiConsentGranted, setAiConsentGranted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatFileSize = (bytes: number) => {
@@ -73,6 +75,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
   const addFilesToQueue = (newFiles: File[]) => {
     setGlobalError(null);
+    if (useAiExtraction && !aiConsentGranted) {
+      setGlobalError('Consent required: Please accept the AI privacy disclosure below before uploading for Gemini extraction, or uncheck "Enable AI Vision" to use local OCR only.');
+      return;
+    }
     const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
     const validItems: UploadedMarksheetResult[] = [];
 
@@ -117,8 +123,12 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
     );
 
     try {
+      if (useAiExtraction && !aiConsentGranted) {
+        throw new Error('AI extraction blocked: student consent was not granted for Google Gemini processing.');
+      }
       const formData = new FormData();
       formData.append('file', pendingItem.file);
+      formData.append('aiConsent', String(useAiExtraction && aiConsentGranted));
 
       const token = authService.getToken();
       const isActuallyGuest = isGuest || !token;
@@ -255,6 +265,51 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
             <span>{globalError}</span>
           </div>
         )}
+
+        {/* AI Privacy & Consent Notice */}
+        <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs sm:text-sm flex-1">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="font-bold text-slate-800">AI-Powered Marksheet Extraction (Google Gemini)</span>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={useAiExtraction}
+                    onChange={(e) => {
+                      setUseAiExtraction(e.target.checked);
+                      if (!e.target.checked) setGlobalError(null);
+                    }}
+                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <span>Enable AI Vision</span>
+                </label>
+              </div>
+              <p className="text-slate-600 text-xs leading-relaxed">
+                When AI Vision is enabled, marksheet images and extracted grades are transmitted securely to Google Gemini for optical recognition under Google's enterprise API data-handling terms. No student data is retained by Google to train public AI models.
+              </p>
+            </div>
+          </div>
+
+          {useAiExtraction && (
+            <div className="pt-2 border-t border-slate-200/80 flex items-start gap-2.5">
+              <input
+                id="ai-privacy-consent"
+                type="checkbox"
+                checked={aiConsentGranted}
+                onChange={(e) => {
+                  setAiConsentGranted(e.target.checked);
+                  if (e.target.checked) setGlobalError(null);
+                }}
+                className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <label htmlFor="ai-privacy-consent" className="text-xs text-slate-700 cursor-pointer select-none">
+                <span className="font-semibold text-slate-900">Required Consent:</span> I consent to transmitting marksheet images to Google Gemini for academic data extraction.
+              </label>
+            </div>
+          )}
+        </div>
 
         {/* Drag & Drop Area */}
         <div
