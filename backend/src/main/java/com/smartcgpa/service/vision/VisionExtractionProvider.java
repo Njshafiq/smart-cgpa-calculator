@@ -20,7 +20,7 @@ import com.smartcgpa.dto.RawVisionObservationDto;
 public interface VisionExtractionProvider {
 
     /**
-     * Unique identifier for this provider (e.g. "gemini-2.0-flash").
+     * Unique identifier for this provider (e.g. "gemini-3.5-flash-lite").
      */
     String getProviderId();
 

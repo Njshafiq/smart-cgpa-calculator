@@ -1,4 +1,5 @@
 import { AuthResponse, LoginRequest, RegisterRequest } from '../types/auth';
+import { apiUrl } from '../config/api';
 
 const TOKEN_KEY = 'smart_cgpa_auth_token';
 const USER_KEY = 'smart_cgpa_user_data';
@@ -16,6 +17,9 @@ export const authService = {
           this.clearSession();
           return null;
         }
+      } else {
+        this.clearSession();
+        return null;
       }
     } catch {
       // If parsing fails, clear malformed token
@@ -44,7 +48,7 @@ export const authService = {
   },
 
   async register(req: RegisterRequest): Promise<AuthResponse> {
-    const res = await fetch('/api/auth/register', {
+    const res = await fetch(apiUrl('/api/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
@@ -59,7 +63,7 @@ export const authService = {
   },
 
   async login(req: LoginRequest): Promise<AuthResponse> {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
@@ -74,7 +78,7 @@ export const authService = {
   },
 
   async loginWithGoogle(idToken: string): Promise<AuthResponse> {
-    const res = await fetch('/api/auth/google', {
+    const res = await fetch(apiUrl('/api/auth/google'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken }),
@@ -89,7 +93,7 @@ export const authService = {
   },
 
   async requestPasswordReset(email: string): Promise<{ message: string; resetToken?: string }> {
-    const res = await fetch('/api/auth/forgot-password', {
+    const res = await fetch(apiUrl('/api/auth/forgot-password'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
@@ -113,7 +117,7 @@ export const authService = {
   },
 
   async completePasswordReset(token: string, newPassword: string, email?: string): Promise<{ message: string }> {
-    const res = await fetch('/api/auth/reset-password', {
+    const res = await fetch(apiUrl('/api/auth/reset-password'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, newPassword, email }),

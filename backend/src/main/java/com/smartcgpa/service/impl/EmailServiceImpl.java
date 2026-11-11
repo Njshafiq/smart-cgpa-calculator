@@ -37,16 +37,16 @@ public class EmailServiceImpl implements EmailService {
     private boolean isDevelopmentEnvironment() {
         String[] profiles = environment.getActiveProfiles();
         if (profiles == null || profiles.length == 0) {
-            return true;
+            return false; // Safe default: treat unconfigured profile as production
         }
         return Arrays.stream(profiles)
-                .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("local") || p.equalsIgnoreCase("test") || p.equalsIgnoreCase("default"));
+                .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("local") || p.equalsIgnoreCase("test"));
     }
 
     @Override
     public void sendPasswordResetOtp(String toEmail, String otp) {
         // Security rule: raw OTP logging is STRICTLY permitted only when the active profile
-        // is explicitly dev/local/test/default AND devMode is enabled. Production NEVER logs raw OTPs.
+        // is explicitly dev/local/test AND devMode is enabled. Production NEVER logs raw OTPs.
         boolean devProfile = isDevelopmentEnvironment();
         if (devProfile && devMode) {
             log.info("[LOCAL DEV ONLY] Password reset OTP for {} is: {} (Expires in 2 minutes)", toEmail, otp);

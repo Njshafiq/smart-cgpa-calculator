@@ -3,6 +3,7 @@ import { SubjectBadge } from '../common/SubjectBadge';
 import { calculateSgpa } from '../../utils/calculator';
 import { guestStorage } from '../../services/storage/guestStorage';
 import { authService } from '../../services/authService';
+import { apiUrl } from '../../config/api';
 import {
   AlertTriangle,
   Save,
@@ -255,9 +256,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(
-          `/api/curriculum/search?query=${encodeURIComponent(autocompleteQuery.trim())}&regulation=${encodeURIComponent(
+          apiUrl(`/api/curriculum/search?query=${encodeURIComponent(autocompleteQuery.trim())}&regulation=${encodeURIComponent(
             regulation || '2021'
-          )}&department=${encodeURIComponent(department || 'CSE')}`
+          )}&department=${encodeURIComponent(department || 'CSE')}`)
         );
         if (res.ok && active) {
           const data: SubjectSearchResult[] = await res.json();
@@ -305,11 +306,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
             try {
               const res = await fetch(
-                `/api/curriculum/evidence?regulation=${encodeURIComponent(
+                apiUrl(`/api/curriculum/evidence?regulation=${encodeURIComponent(
                   regulation || '2021'
                 )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(
                   s.subjectCode
-                )}`
+                )}`)
               );
               if (res.ok) {
                 const evidence: CurriculumEvidence = await res.json();
@@ -366,9 +367,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       setEvidenceLoading(true);
       try {
         const res = await fetch(
-          `/api/curriculum/evidence?regulation=${regulation || '2021'}&department=${encodeURIComponent(
+          apiUrl(`/api/curriculum/evidence?regulation=${regulation || '2021'}&department=${encodeURIComponent(
             department || 'CSE'
-          )}&subjectCode=${encodeURIComponent(selectedSubject.subjectCode)}`
+          )}&subjectCode=${encodeURIComponent(selectedSubject.subjectCode)}`)
         );
         if (res.ok && isMounted) {
           const evidence: CurriculumEvidence = await res.json();
@@ -415,9 +416,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     setEvidenceLoading(true);
     try {
       const res = await fetch(
-        `/api/curriculum/evidence?regulation=${encodeURIComponent(
+        apiUrl(`/api/curriculum/evidence?regulation=${encodeURIComponent(
           regulation || '2021'
-        )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`
+        )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`)
       );
       if (res.ok) {
         const evidence: CurriculumEvidence = await res.json();
@@ -682,7 +683,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           return;
         }
 
-        const res = await fetch('/api/records/semesters', {
+        const res = await fetch(apiUrl('/api/records/semesters'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1386,9 +1387,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           }}
                         >
                           <img
-                            src={`/api/curriculum/page-image?document=${encodeURIComponent(
+                            src={apiUrl(`/api/curriculum/page-image?document=${encodeURIComponent(
                               selectedSubject.evidence.sourceDocument
-                            )}&page=${selectedSubject.evidence.sourcePage}&dpi=150`}
+                            )}&page=${selectedSubject.evidence.sourcePage}&dpi=150`)}
                             alt={`Curriculum page ${selectedSubject.evidence.sourcePage}`}
                             className="block max-w-none w-[520px] shadow-sm"
                             loading="lazy"

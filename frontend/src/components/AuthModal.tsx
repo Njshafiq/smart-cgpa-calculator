@@ -200,7 +200,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       }
     } catch (err: any) {
       const msg = err.message === 'Failed to fetch'
-        ? 'Backend service is currently unreachable. Please make sure the backend server is running on port 8080.'
+        ? 'Backend service is currently unreachable. Please check your connection or try again later.'
         : (err.message || 'Operation failed');
       setError(msg);
     } finally {
@@ -219,7 +219,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       setResetToken('');
     } catch (err: any) {
       const msg = err.message === 'Failed to fetch'
-        ? 'Backend service is currently unreachable. Please make sure the backend server is running on port 8080.'
+        ? 'Backend service is currently unreachable. Please check your connection or try again later.'
         : (err.message || 'Failed to resend code');
       setError(msg);
     } finally {

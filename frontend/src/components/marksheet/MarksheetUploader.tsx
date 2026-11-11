@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
+import { apiUrl } from '../../config/api';
 
 export interface UploadedMarksheetResult {
   id: string;
@@ -130,9 +131,9 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       formData.append('file', pendingItem.file);
       formData.append('aiConsent', String(useAiExtraction && aiConsentGranted));
 
-      const token = authService.getToken();
+      const token = !isGuest ? authService.getToken() : null;
       const isActuallyGuest = isGuest || !token;
-      let endpoint = isActuallyGuest ? '/api/marksheet/parse-guest' : '/api/marksheet/upload';
+      let endpoint = isActuallyGuest ? apiUrl('/api/marksheet/parse-guest') : apiUrl('/api/marksheet/upload');
       const headers: Record<string, string> = {};
       if (token && !isActuallyGuest) {
         headers['Authorization'] = `Bearer ${token}`;
@@ -146,15 +147,21 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       if (!res.ok && (res.status === 401 || res.status === 403) && !isActuallyGuest) {
         authService.clearSession();
-        res = await fetch('/api/marksheet/parse-guest', {
+        const fallbackRes = await fetch(apiUrl('/api/marksheet/parse-guest'), {
           method: 'POST',
           body: formData,
         });
+        if (fallbackRes.ok) {
+          res = fallbackRes;
+        } else {
+          const err = await fallbackRes.json().catch(() => ({}));
+          throw new Error(err.detail || err.message || `Server returned ${fallbackRes.status}`);
+        }
       }
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `Server returned ${res.status}`);
+        throw new Error(err.detail || err.message || `Server returned ${res.status}`);
       }
 
       const data = await res.json();

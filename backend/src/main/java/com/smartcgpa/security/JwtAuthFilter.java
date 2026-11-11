@@ -30,16 +30,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
             String jwt = parseJwt(request);
-            if (jwt != null && jwtUtils.validateToken(jwt)) {
-                UUID userId = jwtUtils.getUserIdFromToken(jwt);
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userId.toString(), null, Collections.emptyList());
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            if (jwt != null) {
+                if (jwtUtils.validateToken(jwt)) {
+                    UUID userId = jwtUtils.getUserIdFromToken(jwt);
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(userId.toString(), null, Collections.emptyList());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    SecurityContextHolder.clearContext();
+                }
             }
         } catch (Exception ex) {
-            logger.error("Cannot set user authentication in security context", ex);
+            SecurityContextHolder.clearContext();
+            logger.debug("Cannot set user authentication in security context", ex);
         }
 
         filterChain.doFilter(request, response);

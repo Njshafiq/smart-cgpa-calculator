@@ -183,7 +183,7 @@ class WorkflowIntegrationTest {
         RawVisionObservationDto visionResult = new RawVisionObservationDto(
                 "Anna University", "CEG", "CSE", "2021", 6,
                 "311521104005", "Student Jane",
-                observed, "gemini-2.0-flash", true, null
+                observed, "gemini-3.5-flash-lite", true, null
         );
 
         when(mockVisionProvider.extractFromImage(any(), any(), any())).thenReturn(visionResult);

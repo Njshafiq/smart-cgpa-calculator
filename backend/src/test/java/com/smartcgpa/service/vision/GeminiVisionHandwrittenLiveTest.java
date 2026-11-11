@@ -57,11 +57,11 @@ class GeminiVisionHandwrittenLiveTest {
         ImageNormalizationUtil.OrientationResult orientResult = ImageNormalizationUtil.detectAndOrient(orig, tesseract);
         byte[] orientedBytes = ImageNormalizationUtil.toByteArray(orientResult.orientedImage(), "png");
 
-        log.info("Document oriented to {} degrees (score={}), sending {} bytes to Gemini 2.0 Flash...",
+        log.info("Document oriented to {} degrees (score={}), sending {} bytes to Gemini...",
                 orientResult.rotationAngle(), orientResult.score(), orientedBytes.length);
 
         VisionCircuitBreaker breaker = new VisionCircuitBreaker(3, Duration.ofSeconds(5), Duration.ofSeconds(30));
-        GeminiVisionProvider provider = new GeminiVisionProvider(breaker, apiKey, "gemini-2.0-flash", 30, null);
+        GeminiVisionProvider provider = new GeminiVisionProvider(breaker, apiKey, "gemini-3.5-flash-lite", 30, null);
         provider.init();
 
         RawVisionObservationDto observation = provider.extractFromImage(

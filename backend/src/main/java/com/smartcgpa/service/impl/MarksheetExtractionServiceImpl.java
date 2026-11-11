@@ -33,7 +33,9 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.math.BigDecimal;
+import java.awt.geom.Rectangle2D;
 import java.util.*;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -72,6 +74,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     // Pattern 2: Anna University provisional table row:
     // e.g. "03 CS3352 Data Science B+ Pass" or "1 CCS341 Data Warehousing B+ Pass" or "CCS341 Data Warehousing B+ Pass"
+    private static final Pattern ANNA_UNIV_ROW_WITH_SEM_PATTERN = Pattern.compile(
+            "^(\\d+)\\s+(\\d+)\\s+([A-Za-z0-9]{5,7})\\s+(.+?)\\s+([OA-Za-z0-9\\+\\*]+)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    // Fallback pattern without explicit semester column (original behavior)
     private static final Pattern ANNA_UNIV_ROW_PATTERN = Pattern.compile(
             "^(?:([0-9]{1,2})\\s+)?([A-Za-z0-9]{5,7})\\s+(.+?)\\s+([OA-Za-z0-9\\+\\*]+)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
             Pattern.CASE_INSENSITIVE
@@ -84,6 +92,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private static final Pattern CURRENT_SECTION_PATTERN = Pattern.compile(
             "(?i)\\b(current|regular|end\\s*semester)\\s*(results?|subjects?|courses?|examinations?)\\b"
+    );
+
+    // New pattern to capture semester number in current section header, e.g., "Current Semester Result - Semester 6"
+    private static final Pattern CURRENT_SECTION_WITH_SEM_PATTERN = Pattern.compile(
+            "(?i)\\bcurrent.*semester\\s*[-:]?\\s*(\\d{1,2})\\b"
     );
 
     // Pattern 3: Short 2-token: "CS3351 A+" or "CS3351 B+ PASS"
@@ -327,20 +340,97 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         String[] lines = rawText.split("\\r?\\n");
         boolean inArrearSection = false;
 
-        for (String line : lines) {
-            String trimmed = line.trim();
-            if (trimmed.isEmpty()) continue;
+        Integer currentSectionSemester = null;
+for (String line : lines) {
+    String trimmed = line.trim();
+    if (trimmed.isEmpty()) continue;
 
-            if (ARREAR_SECTION_PATTERN.matcher(trimmed).find()) {
-                inArrearSection = true;
-                continue;
-            }
-            if (CURRENT_SECTION_PATTERN.matcher(trimmed).find()) {
-                inArrearSection = false;
-                continue;
-            }
+    // Detect section headers
+    if (ARREAR_SECTION_PATTERN.matcher(trimmed).find()) {
+        inArrearSection = true;
+        continue;
+    }
+    Matcher currentHeaderMatcher = CURRENT_SECTION_WITH_SEM_PATTERN.matcher(trimmed);
+    if (currentHeaderMatcher.find()) {
+        // Capture semester number from header like "Current Semester Result - Semester 6"
+        try {
+            currentSectionSemester = Integer.parseInt(currentHeaderMatcher.group(1));
+        } catch (NumberFormatException ignored) {}
+        inArrearSection = false;
+        continue;
+    }
+    if (CURRENT_SECTION_PATTERN.matcher(trimmed).find()) {
+        // Header without explicit semester number – keep previously captured semester if any
+        inArrearSection = false;
+        continue;
+    }
+
+
 
             // Strategy A: Anna University Provisional Web / Print Table Row
+            // First try pattern with explicit Semester column (S.No + Semester + Code + Name + Grade)
+            Matcher auWithSemMatcher = ANNA_UNIV_ROW_WITH_SEM_PATTERN.matcher(trimmed);
+            if (auWithSemMatcher.find()) {
+                // Group 1 = S.No (ignored), 2 = Semester, 3 = Subject Code, 4 = Subject Name, 5 = Grade
+                String semColumn = auWithSemMatcher.group(2);
+                String rawCode = auWithSemMatcher.group(3).trim();
+                String rawName = auWithSemMatcher.group(4).trim();
+                String rawGrade = auWithSemMatcher.group(5).trim().toUpperCase(Locale.ROOT);
+
+                String normalizedCode = cleanSubjectCode(rawCode);
+                String normalizedGrade = cleanGrade(rawGrade);
+
+                if (isValidSubjectCode(normalizedCode) && isValidGrade(normalizedGrade) && !seenCodes.contains(normalizedCode)) {
+                    seenCodes.add(normalizedCode);
+                    BigDecimal credits = null;
+                    String finalName = rawName;
+                    CreditSource creditSource = CreditSource.UNVERIFIED;
+
+                    Integer rowSem = null;
+                    if (semColumn != null && !semColumn.isBlank()) {
+                        try { rowSem = Integer.parseInt(semColumn.trim()); } catch (NumberFormatException ignored) {}
+                    }
+
+                    boolean isArrear = inArrearSection;
+                    Integer originalSemester = rowSem; // explicit Semester column takes precedence
+
+                    if (checkAnnaCurriculum) {
+                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
+                        if (lookup.isPresent()) {
+                            finalName = lookup.get().subjectName();
+                            credits = lookup.get().defaultCredits();
+                            creditSource = CreditSource.VERIFIED;
+                            if (originalSemester == null && lookup.get().semester() != null) {
+                                originalSemester = lookup.get().semester();
+                            }
+                        }
+                    }
+
+                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? "2021" : null);
+                    extractedSubjects.add(new ExtractedSubjectDto(
+                            normalizedCode,
+                            finalName,
+                            credits,
+                            normalizedGrade,
+                            eval.score(),
+                            credits == null || eval.needsConfirmation(),
+                            credits == null ? "Credits not found; student verification required" : eval.reason(),
+                            normalizedGrade.equals("RA") || normalizedGrade.equals("U"),
+                            null,
+                            null,
+                            creditSource,
+                            null,
+                            null,
+                            null,
+                            null,
+                            null,
+                            originalSemester,
+                            isArrear
+                    ));
+                    continue;
+                }
+            }
+            // Fallback to original pattern (no explicit Semester column)
             Matcher auMatcher = ANNA_UNIV_ROW_PATTERN.matcher(trimmed);
             if (auMatcher.find()) {
                 String semPrefix = auMatcher.group(1);
@@ -359,13 +449,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
                     Integer rowSem = null;
                     if (semPrefix != null && !semPrefix.isBlank()) {
-                        try {
-                            rowSem = Integer.parseInt(semPrefix.trim());
-                        } catch (NumberFormatException ignored) {}
+                        try { rowSem = Integer.parseInt(semPrefix.trim()); } catch (NumberFormatException ignored) {}
                     }
 
-                    boolean isArrear = inArrearSection || (rowSem != null && rowSem.intValue() < semesterNumber.intValue());
+                    boolean isArrear = inArrearSection || (rowSem != null && semesterNumber != null && rowSem.intValue() < semesterNumber.intValue());
                     Integer originalSemester = rowSem;
+                    if (originalSemester == null && !inArrearSection) {
+                        originalSemester = currentSectionSemester != null ? currentSectionSemester : semesterNumber;
+                    }
 
                     if (checkAnnaCurriculum) {
                         Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
@@ -373,14 +464,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             finalName = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();
                             creditSource = CreditSource.VERIFIED;
-                            if (originalSemester == null && isArrear && lookup.get().semester() != null) {
+                            if (originalSemester == null && lookup.get().semester() != null) {
                                 originalSemester = lookup.get().semester();
                             }
                         }
                     }
 
                     if (originalSemester == null && !isArrear) {
-                        originalSemester = semesterNumber;
+                        originalSemester = semesterNumber != null ? semesterNumber : currentSectionSemester;
                     }
 
                     ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? "2021" : null);
@@ -710,11 +801,24 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         ITesseract tesseract = new Tesseract();
         String path = (tesseractDataPath != null && !tesseractDataPath.isBlank()) ? tesseractDataPath : System.getenv("TESSDATA_PREFIX");
         if (path == null || path.isBlank()) {
-            path = "C:/Program Files/Tesseract-OCR/tessdata";
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            if (os.contains("linux")) {
+                if (new File("/usr/share/tesseract-ocr/5/tessdata").exists()) {
+                    path = "/usr/share/tesseract-ocr/5/tessdata";
+                } else if (new File("/usr/share/tesseract-ocr/4.00/tessdata").exists()) {
+                    path = "/usr/share/tesseract-ocr/4.00/tessdata";
+                } else if (new File("/usr/share/tessdata").exists()) {
+                    path = "/usr/share/tessdata";
+                }
+            } else {
+                path = "C:/Program Files/Tesseract-OCR/tessdata";
+            }
         }
-        File dataDir = new File(path);
-        if (dataDir.exists()) {
-            tesseract.setDatapath(dataDir.getAbsolutePath());
+        if (path != null && !path.isBlank()) {
+            File dataDir = new File(path);
+            if (dataDir.exists()) {
+                tesseract.setDatapath(dataDir.getAbsolutePath());
+            }
         }
         return tesseract;
     }

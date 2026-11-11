@@ -227,7 +227,7 @@ class GeminiVisionProviderTest {
         GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to) -> {
             throw new java.net.http.HttpTimeoutException("request timed out");
         };
-        provider = new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-2.0-flash",
+        provider = new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-3.5-flash-lite",
                 30, timeoutSender);
 
         RawVisionObservationDto result = provider.extractFromImage(
@@ -242,7 +242,7 @@ class GeminiVisionProviderTest {
 
     @Test
     void providerWithoutApiKeyReturnsUnavailable() {
-        provider = new GeminiVisionProvider(circuitBreaker, "", "gemini-2.0-flash",
+        provider = new GeminiVisionProvider(circuitBreaker, "", "gemini-3.5-flash-lite",
                 30, (url, body, to) -> new GeminiVisionProvider.HttpResponseWrapper(200, ""));
 
         assertFalse(provider.isAvailable());
@@ -337,7 +337,7 @@ class GeminiVisionProviderTest {
     private GeminiVisionProvider createProviderWithMockedResponse(int statusCode, String body) {
         GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout) ->
                 new GeminiVisionProvider.HttpResponseWrapper(statusCode, body);
-        return new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-2.0-flash",
+        return new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-3.5-flash-lite",
                 30, sender);
     }
 

@@ -12,4 +12,12 @@ test-samples/
 .idea/
 .vscode/
 *.log
+*.zip
 
+.neon
+.env.local
+# Local AI agent skills
+.agents/
+
+# TypeScript build cache
+frontend/*.tsbuildinfo

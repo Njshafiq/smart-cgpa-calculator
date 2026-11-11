@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { SubjectCalculationItem, calculateSgpa } from '../utils/calculator';
 import { guestStorage } from '../services/storage/guestStorage';
 import { authService } from '../services/authService';
+import { apiUrl } from '../config/api';
 import {
   Plus,
   Trash2,
@@ -149,7 +150,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         setSaveStatus(`Saved to Semester ${semesterNumber} (Local)`);
       } else {
         // Authenticated user persistence
-        const res = await fetch('/api/records/semesters', {
+        const res = await fetch(apiUrl('/api/records/semesters'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

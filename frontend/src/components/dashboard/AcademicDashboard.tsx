@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { guestStorage } from '../../services/storage/guestStorage';
 import { authService } from '../../services/authService';
+import { apiUrl } from '../../config/api';
 import { SubjectBadge } from '../common/SubjectBadge';
 import { TargetCgpaPlanner } from './TargetCgpaPlanner';
 import { AcademicReportModal } from './AcademicReportModal';
@@ -54,7 +55,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
         return;
       }
       try {
-        const res = await fetch('/api/records/semesters', {
+        const res = await fetch(apiUrl('/api/records/semesters'), {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
@@ -92,7 +93,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
         await loadSemesters();
       } else {
         const token = authService.getToken();
-        const res = await fetch(`/api/records/semesters/${sem.id}`, {
+        const res = await fetch(apiUrl(`/api/records/semesters/${sem.id}`), {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -120,7 +121,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
         await loadSemesters();
       } else {
         const token = authService.getToken();
-        const res = await fetch('/api/records/history', {
+        const res = await fetch(apiUrl('/api/records/history'), {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         });

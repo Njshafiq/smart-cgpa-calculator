@@ -30,7 +30,7 @@ import java.util.*;
  * <p>Configuration is via environment variables / Spring properties:
  * <ul>
  *   <li>{@code GEMINI_API_KEY} / {@code app.vision.gemini.api-key}</li>
- *   <li>{@code app.vision.gemini.model} (default: gemini-2.0-flash)</li>
+ *   <li>{@code app.vision.gemini.model} (default: gemini-3.5-flash-lite)</li>
  *   <li>{@code app.vision.gemini.timeout-seconds} (default: 30)</li>
  * </ul>
  */

@@ -14,10 +14,10 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       pool-name: SmartCgpaHikariPool
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:15}
-      minimum-idle: ${DB_POOL_MIN_IDLE:5}
-      idle-timeout: ${DB_POOL_IDLE_TIMEOUT_MS:300000}
-      max-lifetime: ${DB_POOL_MAX_LIFETIME_MS:1800000}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      idle-timeout: ${DB_POOL_IDLE_TIMEOUT_MS:60000}
+      max-lifetime: ${DB_POOL_MAX_LIFETIME_MS:60000}
       connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:20000}
       leak-detection-threshold: ${DB_POOL_LEAK_DETECTION_THRESHOLD_MS:30000}
       validation-timeout: ${DB_POOL_VALIDATION_TIMEOUT_MS:5000}
@@ -46,7 +46,7 @@ spring:
             enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:true}
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   address: ${SERVER_ADDRESS:0.0.0.0}
   shutdown: graceful
   forward-headers-strategy: native
@@ -81,7 +81,7 @@ management:
 
 app:
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000}
   jwt:
     secret: ${APP_JWT_SECRET:}
     expiration-ms: 86400000 # 24 hours
@@ -89,7 +89,7 @@ app:
     google:
       client-id: ${GOOGLE_CLIENT_ID:}
     password-reset:
-      dev-mode: ${PASSWORD_RESET_DEV_MODE:true}
+      dev-mode: ${PASSWORD_RESET_DEV_MODE:false}
       from-email: ${SPRING_MAIL_FROM:noreply@smartcgpa.edu}
       hmac-secret: ${APP_AUTH_PASSWORD_RESET_HMAC_SECRET:}
   storage:
@@ -99,7 +99,7 @@ app:
     max-image-pixels: ${APP_MAX_IMAGE_PIXELS:16000000}
     max-pdf-pages: ${APP_MAX_PDF_PAGES:20}
   tesseract:
-    datapath: ${TESSDATA_PREFIX:C:/Program Files/Tesseract-OCR/tessdata}
+    datapath: ${TESSDATA_PREFIX:}
   vision:
     gemini:
       api-key: ${GEMINI_API_KEY:}
