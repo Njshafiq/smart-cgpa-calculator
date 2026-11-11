@@ -710,6 +710,10 @@ for (String line : lines) {
                 || extractedSubjects.stream().anyMatch(ExtractedSubjectDto::needsConfirmation)
                 || overallConfidence.compareTo(BigDecimal.valueOf(0.85)) < 0;
 
+        if (extractedSubjects.isEmpty() && (rawText == null || rawText.isBlank())) {
+            rawText = "[Structured Notice: No academic subject records could be automatically extracted via OCR or Vision AI. Document flagged for manual student review.]";
+        }
+
         return new ExtractionResultDto(
                 uploadId,
                 registerNumber,
@@ -798,29 +802,7 @@ for (String line : lines) {
     }
 
     private ITesseract createTesseractInstance() {
-        ITesseract tesseract = new Tesseract();
-        String path = (tesseractDataPath != null && !tesseractDataPath.isBlank()) ? tesseractDataPath : System.getenv("TESSDATA_PREFIX");
-        if (path == null || path.isBlank()) {
-            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-            if (os.contains("linux")) {
-                if (new File("/usr/share/tesseract-ocr/5/tessdata").exists()) {
-                    path = "/usr/share/tesseract-ocr/5/tessdata";
-                } else if (new File("/usr/share/tesseract-ocr/4.00/tessdata").exists()) {
-                    path = "/usr/share/tesseract-ocr/4.00/tessdata";
-                } else if (new File("/usr/share/tessdata").exists()) {
-                    path = "/usr/share/tessdata";
-                }
-            } else {
-                path = "C:/Program Files/Tesseract-OCR/tessdata";
-            }
-        }
-        if (path != null && !path.isBlank()) {
-            File dataDir = new File(path);
-            if (dataDir.exists()) {
-                tesseract.setDatapath(dataDir.getAbsolutePath());
-            }
-        }
-        return tesseract;
+        return com.smartcgpa.service.ocr.SafeTesseract.create(tesseractDataPath);
     }
 
     private String cleanSubjectCode(String raw) {

@@ -11,14 +11,40 @@ RUN mvn clean package -DskipTests -B
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 
-# Install Tesseract OCR and English training data
+# Install Tesseract OCR, English training data, and native dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
+    tesseract-ocr-osd \
+    fontconfig \
+    libtesseract4 \
     && rm -rf /var/lib/apt/lists/*
 
-# Set standard Linux Tesseract tessdata path
-ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+# Verify Tesseract installation, ensure English traineddata exists, and establish canonical symlinks
+RUN echo "=== Verifying Tesseract OCR Installation & Language Data ===" && \
+    tesseract --version && \
+    ACTUAL_TESSDATA=$(find /usr/share -type f -name "eng.traineddata" -exec dirname {} + | head -n 1) && \
+    if [ -z "$ACTUAL_TESSDATA" ] || [ ! -f "$ACTUAL_TESSDATA/eng.traineddata" ]; then \
+        echo "FATAL: eng.traineddata is missing after package installation!" >&2 && exit 1; \
+    fi && \
+    echo "Found actual tessdata directory at: $ACTUAL_TESSDATA" && \
+    mkdir -p /usr/share/tesseract-ocr/4.00 /usr/share/tesseract-ocr/5 && \
+    if [ "$ACTUAL_TESSDATA" != "/usr/share/tesseract-ocr/4.00/tessdata" ] && [ ! -e "/usr/share/tesseract-ocr/4.00/tessdata" ]; then \
+        ln -s "$ACTUAL_TESSDATA" /usr/share/tesseract-ocr/4.00/tessdata; \
+    fi && \
+    if [ "$ACTUAL_TESSDATA" != "/usr/share/tesseract-ocr/5/tessdata" ] && [ ! -e "/usr/share/tesseract-ocr/5/tessdata" ]; then \
+        ln -s "$ACTUAL_TESSDATA" /usr/share/tesseract-ocr/5/tessdata; \
+    fi && \
+    if [ "$ACTUAL_TESSDATA" != "/usr/share/tessdata" ] && [ ! -e "/usr/share/tessdata" ]; then \
+        ln -s "$ACTUAL_TESSDATA" /usr/share/tessdata; \
+    fi && \
+    chmod -R a+rX /usr/share/tesseract-ocr /usr/share/tessdata && \
+    tesseract --list-langs | grep -qi "eng" || (echo "FATAL: 'eng' language not recognized by tesseract!" >&2 && exit 1) && \
+    echo "Verified Tesseract languages:" && \
+    tesseract --list-langs
+
+# Point TESSDATA_PREFIX to the canonical verified tessdata directory on Ubuntu Jammy (4.00)
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/4.00/tessdata
 ENV PORT=8080
 
 # Create non-root application user

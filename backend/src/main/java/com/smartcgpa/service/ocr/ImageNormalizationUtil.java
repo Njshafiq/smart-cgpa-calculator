@@ -45,6 +45,12 @@ public class ImageNormalizationUtil {
             return new OrientationResult(null, 0, "", 0);
         }
 
+        // Fast-path: If tesseract is unavailable (e.g. missing language files), avoid useless OCR iterations
+        if (tesseract == null || (tesseract instanceof SafeTesseract st && !st.isAvailable())) {
+            log.info("SafeTesseract unavailable; returning default 0 degree orientation without OCR");
+            return new OrientationResult(src, 0, "", 0);
+        }
+
         // 1. Test 0 degrees first
         BufferedImage norm0 = normalizeForOcr(src);
         String text0 = doOcrSafe(tesseract, norm0);
