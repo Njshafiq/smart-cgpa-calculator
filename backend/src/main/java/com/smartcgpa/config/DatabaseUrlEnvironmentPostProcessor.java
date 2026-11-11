@@ -8,6 +8,9 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,6 +27,11 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        // Preserve in-memory H2 test isolation when test profile is active
+        if (Arrays.asList(environment.getActiveProfiles()).contains("test")) {
+            return;
+        }
+
         String databaseUrl = environment.getProperty("DATABASE_URL");
         String databaseUrlUnpooled = environment.getProperty("DATABASE_URL_UNPOOLED");
 
@@ -31,10 +39,30 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
         if (databaseUrl != null && !databaseUrl.isBlank()) {
             parseAndApply(databaseUrl, "spring.datasource.", properties);
+            String jdbcUrl = (String) properties.get("spring.datasource.url");
+            String username = (String) properties.get("spring.datasource.username");
+            String password = (String) properties.get("spring.datasource.password");
+            if (jdbcUrl != null) properties.put("SPRING_DATASOURCE_URL", jdbcUrl);
+            if (username != null) properties.put("SPRING_DATASOURCE_USERNAME", username);
+            if (password != null) properties.put("SPRING_DATASOURCE_PASSWORD", password);
         }
 
         if (databaseUrlUnpooled != null && !databaseUrlUnpooled.isBlank()) {
             parseAndApply(databaseUrlUnpooled, "spring.flyway.", properties);
+            String flywayUrl = (String) properties.get("spring.flyway.url");
+            String flywayUser = (String) properties.get("spring.flyway.user");
+            String flywayPassword = (String) properties.get("spring.flyway.password");
+            if (flywayUrl != null) {
+                properties.put("SPRING_FLYWAY_URL", flywayUrl);
+            }
+            if (flywayUser != null) {
+                properties.put("spring.flyway.username", flywayUser);
+                properties.put("SPRING_FLYWAY_USER", flywayUser);
+                properties.put("SPRING_FLYWAY_USERNAME", flywayUser);
+            }
+            if (flywayPassword != null) {
+                properties.put("SPRING_FLYWAY_PASSWORD", flywayPassword);
+            }
         }
 
         if (!properties.isEmpty()) {
@@ -81,13 +109,14 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
                 target.put(prefix + "url", jdbcUrl.toString());
 
                 if (userInfo != null && !userInfo.isBlank()) {
-                    int colonIdx = userInfo.indexOf(':');
+                    String decodedUserInfo = URLDecoder.decode(userInfo, StandardCharsets.UTF_8);
+                    int colonIdx = decodedUserInfo.indexOf(':');
                     String userKey = prefix.contains("flyway") ? prefix + "user" : prefix + "username";
                     if (colonIdx >= 0) {
-                        target.put(userKey, userInfo.substring(0, colonIdx));
-                        target.put(prefix + "password", userInfo.substring(colonIdx + 1));
+                        target.put(userKey, decodedUserInfo.substring(0, colonIdx));
+                        target.put(prefix + "password", decodedUserInfo.substring(colonIdx + 1));
                     } else {
-                        target.put(userKey, userInfo);
+                        target.put(userKey, decodedUserInfo);
                     }
                 }
             } catch (Exception ex) {
