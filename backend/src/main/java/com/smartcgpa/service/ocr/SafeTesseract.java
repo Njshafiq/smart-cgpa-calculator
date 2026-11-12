@@ -38,6 +38,12 @@ public class SafeTesseract extends Tesseract {
         return t;
     });
 
+    private static final java.util.concurrent.atomic.AtomicInteger TIMEOUT_COUNTER = new java.util.concurrent.atomic.AtomicInteger(0);
+
+    public static int getGlobalTimeoutCount() {
+        return TIMEOUT_COUNTER.get();
+    }
+
     private volatile String resolvedDatapath;
     private volatile boolean available;
     private final String cliExecutable;
@@ -293,9 +299,9 @@ public class SafeTesseract extends Tesseract {
     private String doOcrViaCli(BufferedImage bi) {
         File tempFile = null;
         try {
-            tempFile = File.createTempFile("smartcgpa_ocr_", ".png");
+            tempFile = File.createTempFile("smartcgpa_ocr_", ".bmp");
             tempFile.deleteOnExit();
-            ImageIO.write(bi, "png", tempFile);
+            ImageIO.write(bi, "bmp", tempFile);
             return doOcrViaCli(tempFile);
         } catch (IOException e) {
             log.warn("Failed to create temporary image for CLI OCR: {}", e.getMessage());
@@ -340,6 +346,7 @@ public class SafeTesseract extends Tesseract {
 
             boolean finished = process.waitFor(20, TimeUnit.SECONDS);
             if (!finished) {
+                TIMEOUT_COUNTER.incrementAndGet();
                 process.destroyForcibly();
                 log.warn("Tesseract CLI process timed out after 20s on file: {}", file.getName());
                 return "";

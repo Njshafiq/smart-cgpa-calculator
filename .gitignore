@@ -9,6 +9,7 @@ test-samples/
 *.jpg
 *.jpeg
 *.pdf
+!backend/curriculum-sources/*.pdf
 .idea/
 .vscode/
 *.log

@@ -51,6 +51,17 @@ ENV PORT=8080
 RUN groupadd -r smartcgpa && useradd -r -g smartcgpa -m smartcgpa
 RUN mkdir -p /app/uploads/marksheets && chown -R smartcgpa:smartcgpa /app
 
+# Copy curriculum sources into container and ensure readable by smartcgpa
+COPY --chown=smartcgpa:smartcgpa curriculum-sources /app/curriculum-sources
+RUN chmod -R a+rX /app/curriculum-sources
+
+# Build-time assertion: verify all required curriculum PDFs exist and are readable
+RUN echo "=== Verifying Curriculum Sources in Runtime Image ===" && \
+    test -f /app/curriculum-sources/R2021_CSE_Original.pdf || (echo "FATAL: R2021_CSE_Original.pdf is missing from /app/curriculum-sources!" >&2 && exit 1) && \
+    test -f /app/curriculum-sources/R2021_CSE_Revised.pdf || (echo "FATAL: R2021_CSE_Revised.pdf is missing from /app/curriculum-sources!" >&2 && exit 1) && \
+    test -f /app/curriculum-sources/R2021_IT.pdf || (echo "FATAL: R2021_IT.pdf is missing from /app/curriculum-sources!" >&2 && exit 1) && \
+    echo "SUCCESS: All required curriculum PDFs verified in /app/curriculum-sources"
+
 USER smartcgpa
 
 COPY --from=build --chown=smartcgpa:smartcgpa /app/target/smart-cgpa-backend-*.jar app.jar
