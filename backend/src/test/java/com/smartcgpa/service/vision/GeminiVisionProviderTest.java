@@ -238,6 +238,60 @@ class GeminiVisionProviderTest {
         assertEquals(1, circuitBreaker.getConsecutiveFailures());
     }
 
+    // ---------- Key failover bounds (parse-hang fix) ----------
+
+    @Test
+    void timeoutDoesNotFailOverToNextKey() {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to) -> {
+            calls.incrementAndGet();
+            throw new java.net.http.HttpTimeoutException("request timed out");
+        };
+        provider = new GeminiVisionProvider(circuitBreaker, "key-one,key-two", "gemini-3.5-flash-lite",
+                30, timeoutSender);
+
+        RawVisionObservationDto result = provider.extractFromImage(new byte[]{1}, "image/png", null);
+
+        assertFalse(result.success());
+        assertEquals(1, calls.get(), "a timeout must not stack another 30s attempt on the next key");
+    }
+
+    @Test
+    void serverErrorDoesNotFailOverToNextKey() {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        GeminiVisionProvider.HttpPostSender sender = (url, body, to) -> {
+            calls.incrementAndGet();
+            return new GeminiVisionProvider.HttpResponseWrapper(500, "Internal Server Error");
+        };
+        provider = new GeminiVisionProvider(circuitBreaker, "key-one,key-two", "gemini-3.5-flash-lite",
+                30, sender);
+
+        RawVisionObservationDto result = provider.extractFromImage(new byte[]{1}, "image/png", null);
+
+        assertFalse(result.success());
+        assertEquals(1, calls.get(), "only auth/rate-limit errors fail over");
+    }
+
+    @Test
+    void rateLimitAndAuthErrorsFailOverToNextKey() throws JsonProcessingException {
+        String successBody = buildGeminiApiResponse("{\"subjects\":[]}");
+        for (int failoverStatus : new int[]{429, 401, 403}) {
+            VisionCircuitBreaker breaker = new VisionCircuitBreaker(3, Duration.ofMillis(100), Duration.ofMillis(200));
+            java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+            GeminiVisionProvider.HttpPostSender sender = (url, body, to) ->
+                    calls.incrementAndGet() == 1
+                            ? new GeminiVisionProvider.HttpResponseWrapper(failoverStatus, "")
+                            : new GeminiVisionProvider.HttpResponseWrapper(200, successBody);
+            GeminiVisionProvider multiKey = new GeminiVisionProvider(breaker, "key-one,key-two",
+                    "gemini-3.5-flash-lite", 30, sender);
+
+            RawVisionObservationDto result = multiKey.extractFromImage(new byte[]{1}, "image/png", null);
+
+            assertTrue(result.success(), "HTTP " + failoverStatus + " should fail over to the next key");
+            assertEquals(2, calls.get());
+        }
+    }
+
     // ---------- Provider unavailable (no API key) ----------
 
     @Test

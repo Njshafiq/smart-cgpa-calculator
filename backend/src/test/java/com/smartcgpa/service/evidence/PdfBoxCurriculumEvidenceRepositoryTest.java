@@ -27,6 +27,11 @@ class PdfBoxCurriculumEvidenceRepositoryTest {
 
         repository = new PdfBoxCurriculumEvidenceRepository("curriculum-sources", lookupService);
         repository.init();
+        // Indexing is now asynchronous/non-blocking (findEvidence returns
+        // empty while warming up instead of scanning inside a parse
+        // request), so tests wait for the background index explicitly.
+        assertTrue(repository.awaitIndexing("R2021_CSE_Revised.pdf", 60, java.util.concurrent.TimeUnit.SECONDS),
+                "Background curriculum index must complete");
     }
 
     @Test
@@ -123,6 +128,20 @@ class PdfBoxCurriculumEvidenceRepositoryTest {
                 "Anna University", "2021", "CSE", "UNKNOWN999", 1
         );
         assertTrue(evidenceOpt.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Unknown code is negative-cached: repeat lookups do not rescan the PDF")
+    void testUnknownCodeNegativeCached() {
+        assertTrue(repository.findEvidence("Anna University", "2021", "CSE", "UNKNOWN999", 1).isEmpty());
+        assertTrue(repository.isNegativeCached("R2021_CSE_Revised.pdf", "UNKNOWN999"),
+                "Miss against a completed index must be negative-cached");
+
+        long startNanos = System.nanoTime();
+        assertTrue(repository.findEvidence("Anna University", "2021", "CSE", "UNKNOWN999", 1).isEmpty());
+        long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+        assertTrue(elapsedMs < 1_000,
+                "Negative-cached lookup must be immediate, not a full-PDF scan (took " + elapsedMs + "ms)");
     }
 
     @Test

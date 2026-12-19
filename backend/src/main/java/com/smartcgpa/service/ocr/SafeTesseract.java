@@ -44,11 +44,37 @@ public class SafeTesseract extends Tesseract {
         return TIMEOUT_COUNTER.get();
     }
 
+    /** Default per-call OCR timeout. Orientation trials set a shorter one. */
+    public static final long DEFAULT_OCR_TIMEOUT_MS = 15_000L;
+
+    // Static caches: probing `tesseract --version` (up to 5 candidate paths)
+    // and re-verifying the datapath on every instance added process spawns to
+    // every parse request. The CLI location does not change at runtime, and a
+    // successfully resolved datapath for a given preferred path is stable.
+    // Failed datapath resolutions are NOT cached, so a path that appears
+    // later (or a test's synthetic tessdata) is still picked up.
+    private static volatile boolean cliProbed = false;
+    private static volatile String cachedCliExecutable = null;
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> DATAPATH_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final String NULL_PREFERRED_KEY = "\0null-preferred";
+
+    // Daemon pool for the native (JNA) fallback, which has no interruptible
+    // timeout of its own. On timeout the native thread may linger until the
+    // library returns, but the request thread is released.
+    private static final ExecutorService NATIVE_POOL = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "safe-tesseract-native");
+        t.setDaemon(true);
+        return t;
+    });
+
     private volatile String resolvedDatapath;
     private volatile boolean available;
     private final String cliExecutable;
     private String language = "eng";
     private int pageSegMode = 3;
+    private volatile long ocrTimeoutMs = DEFAULT_OCR_TIMEOUT_MS;
+    private volatile boolean lastCallTimedOut = false;
 
     public SafeTesseract() {
         this(null);
@@ -65,8 +91,14 @@ public class SafeTesseract extends Tesseract {
         }
         super.setLanguage("eng");
 
-        log.info("SafeTesseract initialized: available={}, datapath='{}', cli='{}'",
-                this.available, this.resolvedDatapath, this.cliExecutable != null ? this.cliExecutable : "none (native-only)");
+        if (this.available) {
+            log.info("SafeTesseract initialized: available=true, datapath='{}', cli='{}'",
+                    this.resolvedDatapath, this.cliExecutable != null ? this.cliExecutable : "none (native-only)");
+        } else {
+            log.warn("SafeTesseract OCR unavailable: eng.traineddata not found (datapath='{}', TESSDATA_PREFIX='{}'); "
+                            + "OCR extraction will degrade to Gemini/manual review. The rest of the application is unaffected.",
+                    this.resolvedDatapath, System.getenv("TESSDATA_PREFIX"));
+        }
     }
 
     public static SafeTesseract create(String preferredDatapath) {
@@ -78,6 +110,19 @@ public class SafeTesseract extends Tesseract {
      * system properties, and standard Linux/Windows installation directories.
      */
     public static String resolveTessdataPath(String preferredPath) {
+        String cacheKey = preferredPath == null ? NULL_PREFERRED_KEY : preferredPath;
+        String cached = DATAPATH_CACHE.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        String resolved = resolveTessdataPathUncached(preferredPath);
+        if (resolved != null) {
+            DATAPATH_CACHE.put(cacheKey, resolved);
+        }
+        return resolved;
+    }
+
+    private static String resolveTessdataPathUncached(String preferredPath) {
         // 1. Explicitly configured path (e.g. app.tesseract.datapath)
         if (preferredPath != null && !preferredPath.isBlank()) {
             String verified = verifyTessdataCandidate(preferredPath);
@@ -170,21 +215,34 @@ public class SafeTesseract extends Tesseract {
      * Finds a working tesseract CLI binary on PATH or standard filesystem paths.
      */
     public static String findTesseractCli() {
-        if (isExecutableWorking("tesseract")) {
-            return "tesseract";
+        if (cliProbed) {
+            return cachedCliExecutable;
         }
-        String[] standardPaths = {
-                "/usr/bin/tesseract",
-                "/usr/local/bin/tesseract",
-                "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
-                "C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe"
-        };
-        for (String p : standardPaths) {
-            if (isExecutableWorking(p)) {
-                return p;
+        synchronized (SafeTesseract.class) {
+            if (cliProbed) {
+                return cachedCliExecutable;
             }
+            String found = null;
+            if (isExecutableWorking("tesseract")) {
+                found = "tesseract";
+            } else {
+                String[] standardPaths = {
+                        "/usr/bin/tesseract",
+                        "/usr/local/bin/tesseract",
+                        "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+                        "C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe"
+                };
+                for (String p : standardPaths) {
+                    if (isExecutableWorking(p)) {
+                        found = p;
+                        break;
+                    }
+                }
+            }
+            cachedCliExecutable = found;
+            cliProbed = true;
+            return found;
         }
-        return null;
     }
 
     private static boolean isExecutableWorking(String executable) {
@@ -207,6 +265,20 @@ public class SafeTesseract extends Tesseract {
 
     public String getCliExecutable() {
         return cliExecutable;
+    }
+
+    /** Per-call OCR timeout in milliseconds (clamped to 250ms..60s). */
+    public void setOcrTimeoutMs(long timeoutMs) {
+        this.ocrTimeoutMs = Math.max(250L, Math.min(timeoutMs, 60_000L));
+    }
+
+    public long getOcrTimeoutMs() {
+        return ocrTimeoutMs;
+    }
+
+    /** True if the most recent doOCR call hit its timeout and returned "". */
+    public boolean isLastCallTimedOut() {
+        return lastCallTimedOut;
     }
 
     @Override
@@ -238,6 +310,7 @@ public class SafeTesseract extends Tesseract {
 
     @Override
     public String doOCR(BufferedImage bi) throws TesseractException {
+        lastCallTimedOut = false;
         if (bi == null) return "";
         if (!available) {
             log.warn("SafeTesseract: OCR language data 'eng.traineddata' unavailable in datapath {}. Skipping native execution to prevent JVM crash.", resolvedDatapath);
@@ -266,6 +339,7 @@ public class SafeTesseract extends Tesseract {
 
     @Override
     public String doOCR(File file) throws TesseractException {
+        lastCallTimedOut = false;
         if (file == null || !file.exists()) return "";
         if (!available) {
             log.warn("SafeTesseract: OCR language data 'eng.traineddata' unavailable in datapath {}. Skipping native execution to prevent JVM crash.", resolvedDatapath);
@@ -330,8 +404,14 @@ public class SafeTesseract extends Tesseract {
             int psm = getPageSegMode();
             cmd.add("--psm");
             cmd.add(String.valueOf(psm >= 0 ? psm : 3));
+            // LSTM-only engine: faster and avoids legacy-engine stalls.
+            cmd.add("--oem");
+            cmd.add("1");
 
             ProcessBuilder pb = new ProcessBuilder(cmd);
+            // Tesseract's OpenMP threading thrashes on small (512MB/1CPU)
+            // instances and can make a single page take tens of seconds.
+            pb.environment().put("OMP_THREAD_LIMIT", "1");
             if (resolvedDatapath != null) {
                 pb.environment().put("TESSDATA_PREFIX", resolvedDatapath);
             }
@@ -344,11 +424,13 @@ public class SafeTesseract extends Tesseract {
             Future<String> stderrFuture = IO_POOL.submit(() ->
                     new String(proc.getErrorStream().readAllBytes(), StandardCharsets.UTF_8));
 
-            boolean finished = process.waitFor(20, TimeUnit.SECONDS);
+            long timeoutMs = ocrTimeoutMs;
+            boolean finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
             if (!finished) {
                 TIMEOUT_COUNTER.incrementAndGet();
+                lastCallTimedOut = true;
                 process.destroyForcibly();
-                log.warn("Tesseract CLI process timed out after 20s on file: {}", file.getName());
+                log.warn("Tesseract CLI process timed out after {}ms on file: {}", timeoutMs, file.getName());
                 return "";
             }
 
@@ -382,6 +464,34 @@ public class SafeTesseract extends Tesseract {
      * to prevent recog_all_words from executing on uninitialized state.
      */
     private String doOcrViaNative(BufferedImage bi) {
+        if (!available) {
+            return "";
+        }
+        // The JNA call cannot be interrupted, so bound the *request* thread
+        // with a Future timeout. The daemon worker may linger inside native
+        // code after a timeout; callers check isLastCallTimedOut() and stop
+        // issuing further OCR instead of piling up more native calls.
+        Future<String> future = NATIVE_POOL.submit(() -> doOcrViaNativeInternal(bi));
+        try {
+            String result = future.get(ocrTimeoutMs, TimeUnit.MILLISECONDS);
+            return result != null ? result : "";
+        } catch (TimeoutException e) {
+            TIMEOUT_COUNTER.incrementAndGet();
+            lastCallTimedOut = true;
+            future.cancel(true);
+            log.warn("Native Tesseract OCR timed out after {}ms; returning empty (native thread may linger)", ocrTimeoutMs);
+            return "";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            future.cancel(true);
+            return "";
+        } catch (Throwable t) {
+            log.warn("Native Tesseract OCR failed safely: {}", t.getMessage());
+            return "";
+        }
+    }
+
+    private String doOcrViaNativeInternal(BufferedImage bi) {
         if (!available) {
             return "";
         }

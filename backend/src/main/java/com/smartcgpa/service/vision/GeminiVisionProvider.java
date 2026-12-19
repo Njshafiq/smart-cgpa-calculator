@@ -100,6 +100,10 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     @PostConstruct
     void init() {
+        if (timeoutSeconds <= 0) {
+            log.warn("Invalid GEMINI_TIMEOUT={}s; falling back to 30s", timeoutSeconds);
+            timeoutSeconds = 30;
+        }
         initKeys();
         if (configured) {
             if (httpPostSender == null) {
@@ -122,14 +126,14 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     };
                     log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
                 } catch (Exception e) {
-                    log.warn("Could not initialize HttpClient for GeminiVisionProvider (e.g. sandbox socket restriction): {}", e.getMessage());
+                    log.warn("Could not initialize HttpClient for GeminiVisionProvider; Gemini extraction disabled, OCR/manual review will be used: {}", e.getMessage());
                     this.configured = false;
                 }
             } else {
                 log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
             }
         } else {
-            log.info("GeminiVisionProvider disabled: no API key configured (set GEMINI_API_KEY or app.vision.gemini.api-key)");
+            log.warn("GeminiVisionProvider disabled: GEMINI_API_KEY is not configured; extraction will fall back to OCR/manual review. The rest of the application is unaffected.");
         }
     }
 
@@ -161,27 +165,60 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
                     modelName);
 
+            // Failover is bounded in two ways so Vision cannot stack another
+            // 30s-per-key on top of slow OCR:
+            //  - only auth/rate-limit responses (401/403/429) fail over to
+            //    the next key; timeouts and other errors return immediately
+            //    (a timed-out request would likely time out again);
+            //  - the total time across all keys is capped at timeoutSeconds,
+            //    with each attempt getting only the remaining budget.
+            int totalBudgetSeconds = timeoutSeconds > 0 ? timeoutSeconds : 30;
+            long deadlineNanos = System.nanoTime() + Duration.ofSeconds(totalBudgetSeconds).toNanos();
             HttpResponseWrapper lastResponse = null;
             for (int attempt = 0; attempt < apiKeys.size(); attempt++) {
+                long remainingNanos = deadlineNanos - System.nanoTime();
+                long remainingSeconds = (remainingNanos + 999_999_999L) / 1_000_000_000L;
+                if (attempt > 0 && remainingSeconds <= 0) {
+                    log.warn("Gemini Vision total budget of {}s exhausted; not failing over to another key", totalBudgetSeconds);
+                    break;
+                }
+                int attemptTimeoutSeconds = (int) Math.max(1, Math.min(totalBudgetSeconds, remainingSeconds));
                 int idx = (currentKeyIndex.get() + attempt) % apiKeys.size();
                 String activeKey = apiKeys.get(idx);
                 currentActiveKey.set(activeKey);
 
-                lastResponse = httpPostSender.sendPost(url, requestBody, timeoutSeconds);
+                try {
+                    lastResponse = httpPostSender.sendPost(url, requestBody, attemptTimeoutSeconds);
+                } catch (java.net.http.HttpTimeoutException e) {
+                    log.warn("Gemini Vision request timed out after {}s; not failing over to another key", attemptTimeoutSeconds);
+                    circuitBreaker.recordFailure();
+                    return errorResult("Gemini Vision request timed out");
+                } catch (Exception e) {
+                    if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("timed out")) {
+                        log.warn("Gemini Vision request timed out; not failing over to another key");
+                        circuitBreaker.recordFailure();
+                        return errorResult("Gemini Vision request timed out");
+                    }
+                    log.error("Gemini Vision request failed: {}", e.getMessage());
+                    circuitBreaker.recordFailure();
+                    return errorResult("Gemini Vision request failed: " + e.getMessage());
+                }
 
                 if (lastResponse.statusCode() == 200) {
                     currentKeyIndex.set(idx);
                     return handleResponse(lastResponse);
                 }
 
-                if (lastResponse.statusCode() == 429 && apiKeys.size() > 1) {
-                    log.warn("Gemini API key #{} of {} hit quota limit (429). Failing over to next key...", idx + 1, apiKeys.size());
+                boolean failoverEligible = lastResponse.statusCode() == 429
+                        || lastResponse.statusCode() == 401
+                        || lastResponse.statusCode() == 403;
+                if (failoverEligible && attempt + 1 < apiKeys.size()) {
+                    log.warn("Gemini API key #{} of {} returned HTTP {}. Failing over to next key...",
+                            idx + 1, apiKeys.size(), lastResponse.statusCode());
                     continue;
                 }
 
-                if (apiKeys.size() == 1) {
-                    return handleResponse(lastResponse);
-                }
+                return handleResponse(lastResponse);
             }
 
             if (lastResponse != null) {
@@ -191,15 +228,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
             circuitBreaker.recordQuotaExhaustion();
             return errorResult("All configured Gemini API keys exhausted quota. Falling back to OCR/manual review.");
 
-        } catch (java.net.http.HttpTimeoutException e) {
-            log.warn("Gemini Vision request timed out after {}s", timeoutSeconds);
-            circuitBreaker.recordFailure();
-            return errorResult("Gemini Vision request timed out");
         } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("timed out")) {
-                circuitBreaker.recordFailure();
-                return errorResult("Gemini Vision request timed out");
-            }
             log.error("Gemini Vision request failed: {}", e.getMessage());
             circuitBreaker.recordFailure();
             return errorResult("Gemini Vision request failed: " + e.getMessage());

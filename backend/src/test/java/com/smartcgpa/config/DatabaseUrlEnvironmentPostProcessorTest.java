@@ -122,4 +122,83 @@ class DatabaseUrlEnvironmentPostProcessorTest {
         assertEquals("user_test", target.get("spring.flyway.user"));
         assertEquals("pass_secret", target.get("spring.flyway.password"));
     }
+
+    @Test
+    @DisplayName("Should parse postgres:// scheme, rename channel_binding, and preserve '+' and encoded ':' in password")
+    void shouldParsePostgresSchemeAndSpecialPasswordChars() {
+        Map<String, Object> target = new HashMap<>();
+        String raw = "postgres://app_user:p+ss%3Aword@ep-example-pooler.aws.neon.tech/cgpadb?sslmode=require&channel_binding=require";
+
+        DatabaseUrlEnvironmentPostProcessor.parseAndApply(raw, "spring.datasource.", target);
+
+        assertEquals("jdbc:postgresql://ep-example-pooler.aws.neon.tech/cgpadb?sslmode=require&channelBinding=require",
+                target.get("spring.datasource.url"));
+        assertEquals("app_user", target.get("spring.datasource.username"));
+        // Literal '+' must not become a space; %3A decodes to ':' inside the password.
+        assertEquals("p+ss:word", target.get("spring.datasource.password"));
+    }
+
+    @Test
+    @DisplayName("Should add sslmode=require for remote hosts and not for localhost")
+    void shouldAddSslModeOnlyForRemoteHosts() {
+        Map<String, Object> remote = new HashMap<>();
+        DatabaseUrlEnvironmentPostProcessor.parseAndApply(
+                "postgresql://u:p@ep-example.aws.neon.tech/cgpadb", "spring.datasource.", remote);
+        assertEquals("jdbc:postgresql://ep-example.aws.neon.tech/cgpadb?sslmode=require",
+                remote.get("spring.datasource.url"));
+
+        Map<String, Object> local = new HashMap<>();
+        DatabaseUrlEnvironmentPostProcessor.parseAndApply(
+                "postgresql://u:p@localhost:5432/cgpadb", "spring.datasource.", local);
+        assertEquals("jdbc:postgresql://localhost:5432/cgpadb", local.get("spring.datasource.url"));
+    }
+
+    @Test
+    @DisplayName("Should fail fast naming DATABASE_URL for unsupported scheme instead of localhost fallback")
+    void shouldFailFastOnUnsupportedScheme() {
+        Map<String, Object> target = new HashMap<>();
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+                DatabaseUrlEnvironmentPostProcessor.parseAndApply(
+                        "mysql://u:p@host/db", "spring.datasource.", target));
+        assertTrue(ex.getMessage().contains("DATABASE_URL"));
+        assertTrue(target.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should fail fast naming the variable when database name is missing")
+    void shouldFailFastOnMissingDatabaseName() {
+        Map<String, Object> target = new HashMap<>();
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+                DatabaseUrlEnvironmentPostProcessor.parseAndApply(
+                        "postgresql://u:p@ep-example.aws.neon.tech", "spring.datasource.", target, "DATABASE_URL_UNPOOLED"));
+        assertTrue(ex.getMessage().contains("DATABASE_URL_UNPOOLED"));
+    }
+
+    @Test
+    @DisplayName("On Render, missing required env vars fail fast naming them (without values)")
+    void shouldFailFastOnRenderWhenRequiredVarsMissing() {
+        MockEnvironment environment = new MockEnvironment();
+        environment.setProperty("RENDER", "true");
+        DatabaseUrlEnvironmentPostProcessor processor = new DatabaseUrlEnvironmentPostProcessor();
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+                processor.postProcessEnvironment(environment, new SpringApplication()));
+        assertTrue(ex.getMessage().contains("DATABASE_URL"));
+        assertTrue(ex.getMessage().contains("APP_JWT_SECRET"));
+        assertTrue(ex.getMessage().contains("APP_AUTH_PASSWORD_RESET_HMAC_SECRET"));
+    }
+
+    @Test
+    @DisplayName("On Render with required vars set, optional integrations only warn")
+    void shouldStartOnRenderWithRequiredVarsOnly() {
+        MockEnvironment environment = new MockEnvironment();
+        environment.setProperty("RENDER", "true");
+        environment.setProperty("DATABASE_URL",
+                "postgresql://u:p@ep-example-pooler.aws.neon.tech/cgpadb?sslmode=require");
+        environment.setProperty("APP_JWT_SECRET", "0123456789abcdef0123456789abcdef");
+        environment.setProperty("APP_AUTH_PASSWORD_RESET_HMAC_SECRET", "0123456789abcdef0123456789abcdef");
+        DatabaseUrlEnvironmentPostProcessor processor = new DatabaseUrlEnvironmentPostProcessor();
+        assertDoesNotThrow(() -> processor.postProcessEnvironment(environment, new SpringApplication()));
+        assertEquals("jdbc:postgresql://ep-example-pooler.aws.neon.tech/cgpadb?sslmode=require",
+                environment.getProperty("spring.datasource.url"));
+    }
 }

@@ -50,7 +50,7 @@ class MarksheetExtractionServiceTest {
     }
 
     @Test
-    void shouldExtractSubjectsAndComputeConfidence() {
+    void sampleFilenameWithNoReadableTextReturnsNoFabricatedSubjects() {
         byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 10, 0, 0, 0, 10, 8, 2, 0, 0, 0, (byte) 0x90, 0x77, (byte) 0x8F, 0x61};
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -61,15 +61,11 @@ class MarksheetExtractionServiceTest {
 
         ExtractionResultDto result = marksheetExtractionService.processEphemeralMarksheet(file);
 
+        // F19: a "sample" file name must not fabricate subjects/register number.
         assertNotNull(result);
-        assertEquals("311521104001", result.registerNumber());
-        assertEquals(1, result.semesterNumber());
-        assertFalse(result.subjects().isEmpty());
-        assertTrue(result.overallConfidence().doubleValue() > 0.80);
-
-        ExtractedSubjectDto first = result.subjects().get(0);
-        assertEquals("HS3152", first.subjectCode());
-        assertEquals("O", first.grade());
+        assertNull(result.registerNumber());
+        assertTrue(result.subjects().isEmpty());
+        assertTrue(result.needsManualReview());
     }
 }
 

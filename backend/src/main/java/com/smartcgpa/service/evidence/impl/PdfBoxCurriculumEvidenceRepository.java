@@ -27,7 +27,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,8 +44,29 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
     private final CurriculumLookupService curriculumLookupService;
     private Path resolvedBaseDir;
 
-    // In-memory cache for evidence: documentFilename -> (subjectCode -> CurriculumEvidenceDto)
+    /** Curriculum tables live in the first pages; indexing never scans beyond this. */
+    static final int MAX_INDEX_PAGES = 35;
+
+    // In-memory cache for evidence: documentFilename -> (subjectCode -> CurriculumEvidenceDto).
+    // Populated only by the background indexer; request threads never index.
     private final Map<String, Map<String, CurriculumEvidenceDto>> evidenceCache = new ConcurrentHashMap<>();
+
+    // Background indexing state: one future per document, started at init
+    // (warm-up) or lazily on first lookup. findEvidence never blocks on it:
+    // evidence is optional enrichment, so a not-yet-indexed document returns
+    // empty immediately instead of stalling a parse request for the seconds
+    // it takes to scan 35 pages of an ~823-page PDF.
+    private final Map<String, CompletableFuture<Map<String, CurriculumEvidenceDto>>> indexFutures =
+            new ConcurrentHashMap<>();
+    private final ExecutorService indexExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "curriculum-evidence-indexer");
+        t.setDaemon(true);
+        return t;
+    });
+
+    // Negative cache: "document|CODE" known absent from the completed index.
+    // Without it, every unknown code used to trigger a full-PDF page scan.
+    private final Set<String> negativeCache = ConcurrentHashMap.newKeySet();
 
     private static final Pattern CODE_IN_LINE_PATTERN = Pattern.compile("(?<=^|\\s)([A-Z]{2,3}[0-9]{3,4})(?=\\s|$)");
     private static final Pattern CATEGORY_PATTERN = Pattern.compile("\\b(HSMC|BSC|ESC|PCC|PEC|OEC|MC|EEC|PROJ)\\b");
@@ -58,6 +83,42 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
     public void init() {
         this.resolvedBaseDir = resolveBaseDirectory(this.configuredDir);
         log.info("PdfBoxCurriculumEvidenceRepository initialized with sources directory: {}", this.resolvedBaseDir);
+        // Warm up known curriculum documents in the background so the first
+        // parse request does not pay the indexing cost.
+        for (String doc : List.of("R2021_CSE_Revised.pdf", "R2021_IT.pdf")) {
+            if (hasDocument(doc)) {
+                ensureIndexingAsync(doc);
+            }
+        }
+    }
+
+    /** Starts background indexing for a document if not already started/done. */
+    private CompletableFuture<Map<String, CurriculumEvidenceDto>> ensureIndexingAsync(String documentFilename) {
+        return indexFutures.computeIfAbsent(documentFilename, doc ->
+                CompletableFuture.supplyAsync(() -> {
+                    Map<String, CurriculumEvidenceDto> indexed = indexDocument(doc);
+                    evidenceCache.put(doc, indexed);
+                    return indexed;
+                }, indexExecutor));
+    }
+
+    /**
+     * Waits for a document's background index to complete. For tests and
+     * diagnostics only; request paths must not block on indexing.
+     */
+    public boolean awaitIndexing(String documentFilename, long timeout, TimeUnit unit) {
+        try {
+            ensureIndexingAsync(documentFilename).get(timeout, unit);
+            return true;
+        } catch (Exception e) {
+            log.warn("Curriculum index for {} not ready: {}", documentFilename, e.getMessage());
+            return false;
+        }
+    }
+
+    /** True once a code is known absent from a completed index (test/diagnostic hook). */
+    public boolean isNegativeCached(String documentFilename, String subjectCode) {
+        return negativeCache.contains(documentFilename + "|" + subjectCode.trim().toUpperCase(Locale.ROOT));
     }
 
     private Path resolveBaseDirectory(String dir) {
@@ -116,16 +177,36 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
             }
         }
 
-        // Check cache
-        Map<String, CurriculumEvidenceDto> docCache = evidenceCache.computeIfAbsent(targetDoc, this::indexDocument);
-        CurriculumEvidenceDto cached = docCache.get(code);
+        // Negative cache: known-absent codes return immediately. Previously
+        // every unknown code fell through to a scan of ALL pages of the
+        // ~823-page PDF, inside the parse request, every time.
+        String negativeKey = targetDoc + "|" + code;
+        if (negativeCache.contains(negativeKey)) {
+            return Optional.empty();
+        }
 
+        // Non-blocking: if the background index is not ready yet, return
+        // empty now (evidence is optional) rather than indexing 35 pages
+        // synchronously inside this request. The index keeps warming up
+        // and later requests will hit it. Do NOT negative-cache here: the
+        // code may well exist once indexing completes.
+        CompletableFuture<Map<String, CurriculumEvidenceDto>> future = ensureIndexingAsync(targetDoc);
+        if (!future.isDone()) {
+            log.debug("Curriculum evidence index for {} still warming up; returning no evidence for {}", targetDoc, code);
+            return Optional.empty();
+        }
+
+        Map<String, CurriculumEvidenceDto> docCache = evidenceCache.getOrDefault(targetDoc, Map.of());
+        CurriculumEvidenceDto cached = docCache.get(code);
         if (cached != null) {
             return Optional.of(cached);
         }
 
-        // Fallback: If not indexed in first scan (e.g., deeper in syllabus pages), search specific subject
-        return searchSubjectInPdf(targetDoc, uni, reg, dept, code, semester);
+        // Index is complete and the code is not in the indexed curriculum
+        // tables (first MAX_INDEX_PAGES pages). No full-document fallback
+        // scan: remember the miss so repeat lookups are free.
+        negativeCache.add(negativeKey);
+        return Optional.empty();
     }
 
     private String determineSourceDocument(String regulation, String department) {
@@ -138,7 +219,7 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
         return null;
     }
 
-    private synchronized Map<String, CurriculumEvidenceDto> indexDocument(String documentFilename) {
+    private Map<String, CurriculumEvidenceDto> indexDocument(String documentFilename) {
         Map<String, CurriculumEvidenceDto> map = new HashMap<>();
         File file;
         try {
@@ -153,7 +234,7 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
         }
 
         try (PDDocument document = Loader.loadPDF(file)) {
-            int maxScanPages = Math.min(document.getNumberOfPages(), 35); // Curriculum tables are in first 35 pages
+            int maxScanPages = Math.min(document.getNumberOfPages(), MAX_INDEX_PAGES); // Curriculum tables are in first pages
 
             for (int p = 1; p <= maxScanPages; p++) {
                 final int pageNum = p;
@@ -215,85 +296,6 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
         }
 
         return map;
-    }
-
-    private Optional<CurriculumEvidenceDto> searchSubjectInPdf(
-            String documentFilename,
-            String university,
-            String regulation,
-            String department,
-            String subjectCode,
-            Integer semester
-    ) {
-        File file;
-        try {
-            file = resolveSafeFile(documentFilename);
-        } catch (Exception e) {
-            return Optional.empty();
-        }
-
-        if (!file.exists()) {
-            return Optional.empty();
-        }
-
-        try (PDDocument document = Loader.loadPDF(file)) {
-            int numPages = document.getNumberOfPages();
-            for (int p = 1; p <= numPages; p++) {
-                final int pageNum = p;
-                PDPage page = document.getPage(pageNum - 1);
-                PDRectangle box = page.getCropBox() != null ? page.getCropBox() : page.getMediaBox();
-                final float pageWidth = box.getWidth();
-                final float pageHeight = box.getHeight();
-
-                List<LinePositionHolder> lines = extractLinesWithPositions(document, pageNum);
-                for (LinePositionHolder holder : lines) {
-                    if (holder.lineText.contains(subjectCode)) {
-                        Optional<CurriculumLookupService.SubjectInfo> catalogInfo =
-                                curriculumLookupService.lookupSubject(regulation, subjectCode);
-
-                        String subjectName = catalogInfo.map(CurriculumLookupService.SubjectInfo::subjectName)
-                                .orElseGet(() -> extractNameFromLine(holder.lineText, subjectCode));
-                        BigDecimal credits = catalogInfo.map(CurriculumLookupService.SubjectInfo::defaultCredits)
-                                .orElseGet(() -> extractCreditsFromLine(holder.lineText));
-                        String category = catalogInfo.map(CurriculumLookupService.SubjectInfo::category)
-                                .orElseGet(() -> extractCategoryFromLine(holder.lineText));
-
-                        BoundingBoxDto bbox = new BoundingBoxDto(
-                                holder.minX / pageWidth,
-                                holder.minY / pageHeight,
-                                (holder.maxX - holder.minX) / pageWidth,
-                                (holder.maxY - holder.minY) / pageHeight
-                        );
-
-                        CurriculumEvidenceDto evidence = new CurriculumEvidenceDto(
-                                university,
-                                regulation,
-                                department,
-                                semester,
-                                subjectCode,
-                                subjectName,
-                                credits,
-                                category,
-                                documentFilename,
-                                pageNum,
-                                holder.lineText,
-                                bbox,
-                                CurriculumEvidenceDto.STATUS_VERIFIED
-                        );
-
-                        // Save into cache
-                        Map<String, CurriculumEvidenceDto> cache = evidenceCache.computeIfAbsent(documentFilename, k -> new ConcurrentHashMap<>());
-                        cache.put(subjectCode, evidence);
-
-                        return Optional.of(evidence);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.error("Error searching subject {} in {}: {}", subjectCode, documentFilename, e.getMessage());
-        }
-
-        return Optional.empty();
     }
 
     @Override

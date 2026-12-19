@@ -186,11 +186,17 @@ public class CalculationServiceImpl implements CalculationService {
             );
         }
 
-        BigDecimal totalRegisteredCredits = BigDecimal.ZERO;
-        BigDecimal totalEarnedCredits = BigDecimal.ZERO;
-        BigDecimal totalWeightedGradePoints = BigDecimal.ZERO;
-        int totalArrears = 0;
-
+        // CGPA rule (F2, mirrored by frontend backlogTracker.ts): one entry
+        // per subject code — the latest attempt. "Latest" ordering is the
+        // order of allSemesterSubjects (callers pass semesters in ascending
+        // semester order), then item order within a semester; a later
+        // occurrence of the same code replaces the earlier one. Pending
+        // arrears stay in the denominator at 0 points; retaken credits are
+        // never counted twice. Audit / zero-credit rows are ignored and do
+        // not erase an earlier credited attempt. Rows without a subject
+        // code cannot be matched across attempts, so each counts once.
+        java.util.Map<String, SubjectCalculationItem> latestByCode = new java.util.LinkedHashMap<>();
+        int codelessCount = 0;
         for (List<SubjectCalculationItem> semester : allSemesterSubjects) {
             if (semester == null) continue;
             for (SubjectCalculationItem item : semester) {
@@ -199,19 +205,31 @@ public class CalculationServiceImpl implements CalculationService {
                 BigDecimal credits = item.credits() != null ? item.credits() : BigDecimal.ZERO;
                 if (credits.compareTo(BigDecimal.ZERO) <= 0) continue;
 
+                String code = item.subjectCode() != null ? item.subjectCode().trim().toUpperCase(Locale.ROOT) : "";
+                String key = code.isEmpty() ? "\0codeless-" + (codelessCount++) : code;
+                latestByCode.put(key, item);
+            }
+        }
+
+        BigDecimal totalRegisteredCredits = BigDecimal.ZERO;
+        BigDecimal totalEarnedCredits = BigDecimal.ZERO;
+        BigDecimal totalWeightedGradePoints = BigDecimal.ZERO;
+        int totalArrears = 0;
+
+        for (SubjectCalculationItem item : latestByCode.values()) {
+            BigDecimal credits = item.credits();
+            boolean isPass = isPassGrade(university, regulationYear, item.grade());
+
+            totalRegisteredCredits = totalRegisteredCredits.add(credits);
+
+            if (isPass) {
+                totalEarnedCredits = totalEarnedCredits.add(credits);
                 int gradePoint = getGradePoint(university, regulationYear, item.grade());
-                boolean isPass = isPassGrade(university, regulationYear, item.grade());
-
-                totalRegisteredCredits = totalRegisteredCredits.add(credits);
-
-                if (isPass) {
-                    totalEarnedCredits = totalEarnedCredits.add(credits);
-                } else {
-                    totalArrears++;
-                }
-
-                BigDecimal weightedPoints = credits.multiply(BigDecimal.valueOf(gradePoint));
-                totalWeightedGradePoints = totalWeightedGradePoints.add(weightedPoints);
+                totalWeightedGradePoints = totalWeightedGradePoints
+                        .add(credits.multiply(BigDecimal.valueOf(gradePoint)));
+            } else {
+                // Pending arrear: credits in denominator, 0 points.
+                totalArrears++;
             }
         }
 

@@ -4,6 +4,7 @@ import com.smartcgpa.exception.EmailDeliveryException;
 import com.smartcgpa.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
@@ -28,10 +29,23 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.auth.password-reset.dev-mode:false}")
     private boolean devMode;
 
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
     public EmailServiceImpl(@Autowired(required = false) JavaMailSender mailSender,
                             Environment environment) {
         this.mailSender = mailSender;
         this.environment = environment;
+    }
+
+    @PostConstruct
+    void warnIfMailUnconfigured() {
+        // Mail is optional for startup: the app must boot (and serve extraction)
+        // even without SMTP. Only password-reset delivery degrades.
+        if (mailSender == null || mailHost == null || mailHost.isBlank()) {
+            log.warn("SMTP is not configured (SPRING_MAIL_HOST/SPRING_MAIL_USERNAME/SPRING_MAIL_PASSWORD); "
+                    + "password-reset emails cannot be delivered. The rest of the application is unaffected.");
+        }
     }
 
     private boolean isDevelopmentEnvironment() {

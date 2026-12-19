@@ -29,6 +29,19 @@ public class ImageNormalizationUtil {
 
     private static final Pattern CODE_PATTERN = Pattern.compile("\\b([A-Za-z]{2,4}\\d{3,4})\\b");
 
+    /** Longest side cap for full OCR: a 4096x4096 upload is OCR'd at 2200px, not full size. */
+    public static final int MAX_OCR_LONGEST_SIDE = 2200;
+    /** Small images are upscaled at most 2x and never past this longest side. */
+    public static final int UPSCALE_TARGET_LONGEST_SIDE = 1800;
+    /** Rotation trials run on a downscaled image; only the winner is re-OCR'd full-size. */
+    public static final int TRIAL_LONGEST_SIDE = 1200;
+    /** Overall orientation budget: 0deg + rotation trials + winner re-OCR. */
+    public static final long ORIENTATION_BUDGET_MS = 25_000L;
+    /** Per-trial OCR timeout for rotation candidates. */
+    public static final long TRIAL_OCR_TIMEOUT_MS = 6_000L;
+    /** Per-call timeout cap for the initial 0-degree OCR. */
+    public static final long INITIAL_OCR_TIMEOUT_MS = 12_000L;
+
     public record OrientationResult(
             BufferedImage orientedImage,
             int rotationAngle,
@@ -39,6 +52,12 @@ public class ImageNormalizationUtil {
     /**
      * Evaluates orientations (0, 90, 180, 270) and returns the oriented image with the highest
      * academic text score.
+     *
+     * <p>Bounded so a weak/blank image cannot hang a parse request: a decent
+     * 0-degree result is accepted in a single OCR pass; rotation trials run
+     * on a downscaled image with a short per-trial timeout; the whole search
+     * has an overall budget; and no further trials run after an OCR timeout
+     * (a timed-out engine will almost certainly time out again).</p>
      */
     public static OrientationResult detectAndOrient(BufferedImage src, ITesseract tesseract) {
         if (src == null) {
@@ -51,38 +70,102 @@ public class ImageNormalizationUtil {
             return new OrientationResult(src, 0, "", 0);
         }
 
-        // 1. Test 0 degrees first
-        BufferedImage norm0 = normalizeForOcr(src);
-        String text0 = doOcrSafe(tesseract, norm0);
-        int score0 = scoreOcrText(text0);
+        long startNanos = System.nanoTime();
+        SafeTesseract safe = (tesseract instanceof SafeTesseract st) ? st : null;
+        long originalTimeoutMs = safe != null ? safe.getOcrTimeoutMs() : 0L;
+        try {
+            // 1. Test 0 degrees first, at full (capped) OCR resolution, since
+            // this text is what the caller parses when upright is accepted.
+            if (safe != null) {
+                safe.setOcrTimeoutMs(Math.min(originalTimeoutMs, INITIAL_OCR_TIMEOUT_MS));
+            }
+            BufferedImage norm0 = normalizeForOcr(src);
+            String text0 = doOcrSafe(tesseract, norm0);
+            int score0 = scoreOcrText(text0);
 
-        // Fast-path: If upright orientation already has strong academic text and codes, keep 0
-        if (score0 >= 250 && hasAcademicCodeAndKeyword(text0)) {
-            return new OrientationResult(src, 0, text0, score0);
-        }
+            // Fast-path: decent upright text is accepted in one pass. The
+            // lower bar requires both a subject code and an academic keyword,
+            // so random weak OCR still falls through to rotation trials.
+            if (score0 >= 250 || (score0 >= 120 && hasAcademicCodeAndKeyword(text0))) {
+                return new OrientationResult(src, 0, text0, score0);
+            }
+            if (safe != null && safe.isLastCallTimedOut()) {
+                log.warn("Orientation OCR timed out at 0 deg; skipping rotation trials");
+                return new OrientationResult(src, 0, text0, score0);
+            }
 
-        int bestAngle = 0;
-        int bestScore = score0;
-        String bestText = text0;
-        BufferedImage bestImage = src;
+            int bestAngle = 0;
+            int bestScore = score0;
+            String bestText = text0;
+            BufferedImage bestImage = src;
+            boolean bestFromTrial = false;
 
-        int[] candidateAngles = {90, 180, 270};
-        for (int angle : candidateAngles) {
-            BufferedImage rotated = rotate(src, angle);
-            BufferedImage norm = normalizeForOcr(rotated);
-            String txt = doOcrSafe(tesseract, norm);
-            int score = scoreOcrText(txt);
+            int[] candidateAngles = {90, 180, 270};
+            for (int angle : candidateAngles) {
+                long remainingMs = ORIENTATION_BUDGET_MS - elapsedMs(startNanos);
+                if (remainingMs <= 500) {
+                    log.warn("Orientation budget ({}ms) exhausted; returning best so far ({} deg, score={})",
+                            ORIENTATION_BUDGET_MS, bestAngle, bestScore);
+                    break;
+                }
+                if (safe != null) {
+                    safe.setOcrTimeoutMs(Math.min(TRIAL_OCR_TIMEOUT_MS, remainingMs));
+                }
+                BufferedImage rotated = rotate(src, angle);
+                // Trial OCR on a downscaled image: enough to score
+                // orientation, far cheaper than full-resolution OCR.
+                BufferedImage trial = normalizeForOcr(rotated, TRIAL_LONGEST_SIDE);
+                String txt = doOcrSafe(tesseract, trial);
+                int score = scoreOcrText(txt);
 
-            if (score > bestScore) {
-                bestScore = score;
-                bestAngle = angle;
-                bestText = txt;
-                bestImage = rotated;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestAngle = angle;
+                    bestText = txt;
+                    bestImage = rotated;
+                    bestFromTrial = true;
+                }
+
+                if (safe != null && safe.isLastCallTimedOut()) {
+                    log.warn("Orientation trial OCR timed out at {} deg; aborting further trials", angle);
+                    break;
+                }
+                // A clearly readable rotation needs no further trials.
+                if (score >= 250 || (score >= 120 && hasAcademicCodeAndKeyword(txt))) {
+                    break;
+                }
+            }
+
+            // If a rotation won on trial text, re-OCR it once at full capped
+            // resolution (within the remaining budget) so the caller parses
+            // full-quality text, not the downscaled trial text.
+            if (bestFromTrial && bestAngle != 0 && !(safe != null && safe.isLastCallTimedOut())) {
+                long remainingMs = ORIENTATION_BUDGET_MS - elapsedMs(startNanos);
+                if (remainingMs > 1_000) {
+                    if (safe != null) {
+                        safe.setOcrTimeoutMs(Math.min(originalTimeoutMs, remainingMs));
+                    }
+                    String fullText = doOcrSafe(tesseract, normalizeForOcr(bestImage));
+                    int fullScore = scoreOcrText(fullText);
+                    if (fullScore >= bestScore) {
+                        bestText = fullText;
+                        bestScore = fullScore;
+                    }
+                }
+            }
+
+            log.info("Detected best document orientation: {} deg (score={}, prevScore0={}, elapsedMs={})",
+                    bestAngle, bestScore, score0, elapsedMs(startNanos));
+            return new OrientationResult(bestImage, bestAngle, bestText, bestScore);
+        } finally {
+            if (safe != null) {
+                safe.setOcrTimeoutMs(originalTimeoutMs);
             }
         }
+    }
 
-        log.info("Detected best document orientation: {} deg (score={}, prevScore0={})", bestAngle, bestScore, score0);
-        return new OrientationResult(bestImage, bestAngle, bestText, bestScore);
+    private static long elapsedMs(long startNanos) {
+        return (System.nanoTime() - startNanos) / 1_000_000L;
     }
 
     public static int scoreOcrText(String text) {
@@ -145,22 +228,42 @@ public class ImageNormalizationUtil {
 
     /**
      * Preprocesses an image by converting to grayscale, increasing contrast,
-     * and scaling if resolution is too low for OCR.
+     * and scaling to a bounded size for OCR.
+     *
+     * <p>Scaling is bounded in both directions: the longest side is capped
+     * at {@link #MAX_OCR_LONGEST_SIDE} (a 4096x4096 upload is downscaled,
+     * not OCR'd full-size), and upscaling only happens when the longest
+     * side is below 1400px, at most 2x and never past
+     * {@link #UPSCALE_TARGET_LONGEST_SIDE}. Previously either dimension
+     * below 1400 triggered a 2x upscale with no cap, so e.g. 4096x1000
+     * became 8192x2000.</p>
      */
     public static BufferedImage normalizeForOcr(BufferedImage src) {
+        return normalizeForOcr(src, MAX_OCR_LONGEST_SIDE);
+    }
+
+    /** As {@link #normalizeForOcr(BufferedImage)} with a custom longest-side cap (orientation trials). */
+    static BufferedImage normalizeForOcr(BufferedImage src, int maxLongestSide) {
         if (src == null) return null;
 
         int width = src.getWidth();
         int height = src.getHeight();
+        int longest = Math.max(width, height);
+        int cap = Math.max(1, maxLongestSide);
 
-        // 1. Scale up if resolution is too low
-        double scale = 1.0;
-        if (width < 1400 || height < 1400) {
-            scale = 2.0;
+        double scale;
+        if (longest > cap) {
+            scale = (double) cap / longest;
+        } else if (longest < 1400) {
+            int upscaleTarget = Math.min(UPSCALE_TARGET_LONGEST_SIDE, cap);
+            scale = Math.min(2.0, (double) upscaleTarget / longest);
+            if (scale < 1.0) scale = 1.0;
+        } else {
+            scale = 1.0;
         }
 
-        int targetW = (int) (width * scale);
-        int targetH = (int) (height * scale);
+        int targetW = Math.max(1, (int) Math.round(width * scale));
+        int targetH = Math.max(1, (int) Math.round(height * scale));
 
         BufferedImage scaled = new BufferedImage(targetW, targetH, BufferedImage.TYPE_BYTE_GRAY);
         Graphics2D g2d = scaled.createGraphics();
@@ -170,7 +273,7 @@ public class ImageNormalizationUtil {
         g2d.drawImage(src, 0, 0, targetW, targetH, null);
         g2d.dispose();
 
-        // 2. High-contrast histogram stretch preserving gradient ink for handwriting
+        // High-contrast histogram stretch preserving gradient ink for handwriting
         return enhanceContrast(scaled);
     }
 

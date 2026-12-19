@@ -96,8 +96,12 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
                 sub.setGradePoints(calculationService.getGradePoint(request.regulationYear(), s.grade()));
                 sub.setAttemptNumber(s.attemptNumber() != null ? s.attemptNumber() : 1);
                 boolean isPass = calculationService.isPassGrade(request.regulationYear(), s.grade());
+                // Status is derived from the grade (F10): a failed attempt is
+                // never "cleared", and a first-attempt pass is not a cleared
+                // arrear either — isCleared is only honoured when the client
+                // reports a prior failed attempt AND the grade passes.
                 sub.setIsBacklog(!isPass);
-                sub.setIsCleared(isPass);
+                sub.setIsCleared(isPass && Boolean.TRUE.equals(s.isCleared()));
                 subjectEntities.add(sub);
             }
             if (semester.getSubjects() == null) {
@@ -157,19 +161,47 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
         semesterRepository.deleteAll(semesters);
     }
 
+    /**
+     * CGPA rule (F2, mirrored by frontend backlogTracker.ts and
+     * CalculationServiceImpl.calculateCgpa): one entry per subject code —
+     * the latest attempt. Ordering is ascending semester number (repository
+     * query), then stored subject order within a semester; the cumulative
+     * CGPA stored on each semester uses the latest attempts known up to and
+     * including that semester. Pending arrears stay in the denominator at
+     * 0 points; retaken credits are never counted twice. Zero-credit rows
+     * are ignored and do not erase an earlier credited attempt.
+     * Runs inside the caller's @Transactional save/delete methods.
+     */
     private void recalculateCgpaForUser(UUID userId, String regulation) {
         List<SemesterEntity> semesters = semesterRepository.findByUserIdOrderBySemesterNumberAsc(userId);
-        BigDecimal runningRegistered = BigDecimal.ZERO;
-        BigDecimal runningPoints = BigDecimal.ZERO;
+        Map<String, SubjectEntity> latestByCode = new LinkedHashMap<>();
+        int codelessCount = 0;
 
         for (SemesterEntity sem : semesters) {
             if (sem.getSubjects() != null) {
                 for (SubjectEntity sub : sem.getSubjects()) {
-                    if (sub.getCredits() != null && sub.getCredits().compareTo(BigDecimal.ZERO) > 0) {
-                        runningRegistered = runningRegistered.add(sub.getCredits());
-                        runningPoints = runningPoints.add(sub.getCredits().multiply(BigDecimal.valueOf(sub.getGradePoints())));
+                    if (sub.getCredits() == null || sub.getCredits().compareTo(BigDecimal.ZERO) <= 0) {
+                        continue;
                     }
+                    String code = sub.getSubjectCode() != null
+                            ? sub.getSubjectCode().trim().toUpperCase(Locale.ROOT) : "";
+                    String key = code.isEmpty() ? "\0codeless-" + (codelessCount++) : code;
+                    latestByCode.put(key, sub);
                 }
+            }
+
+            BigDecimal runningRegistered = BigDecimal.ZERO;
+            BigDecimal runningPoints = BigDecimal.ZERO;
+            for (SubjectEntity latest : latestByCode.values()) {
+                runningRegistered = runningRegistered.add(latest.getCredits());
+                String reg = latest.getSemester() != null && latest.getSemester().getRegulationYear() != null
+                        ? latest.getSemester().getRegulationYear() : regulation;
+                if (calculationService.isPassGrade(reg, latest.getGrade())) {
+                    int gradePoints = latest.getGradePoints() != null ? latest.getGradePoints() : 0;
+                    runningPoints = runningPoints.add(
+                            latest.getCredits().multiply(BigDecimal.valueOf(gradePoints)));
+                }
+                // Pending arrear: credits in denominator, 0 points.
             }
 
             if (runningRegistered.compareTo(BigDecimal.ZERO) > 0) {

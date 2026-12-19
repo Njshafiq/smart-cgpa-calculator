@@ -46,6 +46,9 @@ RUN echo "=== Verifying Tesseract OCR Installation & Language Data ===" && \
 # Point TESSDATA_PREFIX to the canonical verified tessdata directory on Ubuntu Jammy (4.00)
 ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/4.00/tessdata
 ENV PORT=8080
+# Limit glibc malloc arenas: native Tesseract/Leptonica allocations otherwise
+# fragment and inflate RSS on small (512MB) instances.
+ENV MALLOC_ARENA_MAX=2
 
 # Create non-root application user
 RUN groupadd -r smartcgpa && useradd -r -g smartcgpa -m smartcgpa
@@ -68,4 +71,12 @@ COPY --from=build --chown=smartcgpa:smartcgpa /app/target/smart-cgpa-backend-*.j
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
+# Container-aware JVM sizing for Render's 512MB free tier. Without explicit
+# flags the JVM default heap is only ~25% of the container limit (~128MB),
+# which Spring Boot + Hibernate + PDFBox/Tesseract can OOM on; with no cgroup
+# limit visible it can instead size for the host and get OOM-killed.
+# MaxRAMPercentage=65 leaves room for metaspace, thread stacks, direct/native
+# (Tesseract) memory. ExitOnOutOfMemoryError makes Render restart a clean
+# process instead of leaving a zombie that never answers health checks.
+# $JAVA_OPTS (set in Render -> Environment) is appended last so it can override.
+ENTRYPOINT ["sh", "-c", "exec java -XX:MaxRAMPercentage=65.0 -XX:InitialRAMPercentage=40.0 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Djava.security.egd=file:/dev/./urandom $JAVA_OPTS -jar app.jar"]

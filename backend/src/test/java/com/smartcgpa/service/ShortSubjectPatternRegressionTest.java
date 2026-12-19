@@ -64,24 +64,26 @@ class ShortSubjectPatternRegressionTest {
                 PH3256 B+
                 """;
 
-        // Using synthetic PDF text or passing through parser test
-        // Verify regex directly via subjects extracted
-        // We will test with a dummy image file that triggers text processing or test through a mock file
-        MockMultipartFile file = new MockMultipartFile(
-                "file",
-                "sample.png",
-                "image/png",
-                new byte[]{ (byte) 137, 80, 78, 71, 13, 10, 26, 10 }
-        );
-
-        // Even on fallback or direct parsing, we assert that B+ and A+ are recognized
-        ExtractionResultDto result = marksheetExtractionService.processEphemeralMarksheet(file);
+        // Parse the OCR text directly (no fabricated fallback subjects -- F19)
+        CurriculumLookupServiceImpl lookup = new CurriculumLookupServiceImpl();
+        lookup.init();
+        com.smartcgpa.service.extractor.GenericLayoutAgnosticExtractor extractor =
+                new com.smartcgpa.service.extractor.GenericLayoutAgnosticExtractor(
+                        lookup,
+                        new ConfidenceEvaluatorImpl(new CalculationServiceImpl()),
+                        new LocalFileStorageServiceImpl());
+        ExtractionResultDto result = extractor.parseRawText(sampleText, "coe1.png");
         assertNotNull(result);
-        Optional<ExtractedSubjectDto> cySubject = result.subjects().stream()
-                .filter(s -> "CY3151".equals(s.subjectCode()))
+        Optional<ExtractedSubjectDto> geSubject = result.subjects().stream()
+                .filter(s -> "GE3251".equals(s.subjectCode()))
                 .findFirst();
-        assertTrue(cySubject.isPresent());
-        assertEquals("B+", cySubject.get().grade(), "Grade B+ must not be truncated to B");
+        assertTrue(geSubject.isPresent());
+        assertEquals("B+", geSubject.get().grade(), "Grade B+ must not be truncated to B");
+        Optional<ExtractedSubjectDto> maSubject = result.subjects().stream()
+                .filter(s -> "MA3251".equals(s.subjectCode()))
+                .findFirst();
+        assertTrue(maSubject.isPresent());
+        assertEquals("A+", maSubject.get().grade(), "Grade A+ must not be truncated to A");
     }
 }
 

@@ -98,8 +98,16 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         String finalName = extracted.subjectName();
         BigDecimal finalCredits = extracted.credits();
         CreditSource creditSource = CreditSource.UNVERIFIED;
-        boolean needsConfirmation = false;
-        String confirmationReason = "";
+        // F22: resolution must never silently clear earlier uncertainty.
+        boolean needsConfirmation = extracted.needsConfirmation();
+        String confirmationReason = extracted.confirmationReason() != null
+                ? extracted.confirmationReason().trim() : "";
+        if (rawCode == null || rawCode.isBlank()) {
+            // Code was suggested from the subject name alone; that is a guess.
+            needsConfirmation = true;
+            confirmationReason = appendReason(confirmationReason,
+                    "Subject code suggested from name ('" + extracted.subjectName() + "' -> " + code + "); please confirm");
+        }
         CurriculumEvidenceDto evidence = extracted.evidence();
 
         // Perform verified curriculum matching when Anna University is active (not explicitly another university)
@@ -109,6 +117,12 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
             if (exactMatch.isPresent()) {
                 CurriculumLookupService.SubjectInfo official = exactMatch.get();
+                if (namesClearlyMismatch(extracted.subjectName(), official.subjectName())) {
+                    needsConfirmation = true;
+                    confirmationReason = appendReason(confirmationReason,
+                            "Extracted name '" + extracted.subjectName().trim() + "' does not match curriculum name '"
+                                    + official.subjectName() + "' for code " + code + "; please confirm");
+                }
                 finalName = official.subjectName();
                 BigDecimal officialCredits = official.defaultCredits();
 
@@ -121,7 +135,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                     } else {
                         creditSource = CreditSource.EXTRACTED;
                         needsConfirmation = true;
-                        confirmationReason = "Extracted credits (" + finalCredits + ") differ from curriculum (differ from official curriculum: " + officialCredits + "); student verification required";
+                        confirmationReason = appendReason(confirmationReason, "Extracted credits (" + finalCredits + ") differ from curriculum (differ from official curriculum: " + officialCredits + "); student verification required");
                     }
                 }
             } else {
@@ -146,7 +160,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                             } else {
                                 creditSource = CreditSource.EXTRACTED;
                                 needsConfirmation = true;
-                                confirmationReason = "Extracted credits (" + finalCredits + ") differ from curriculum (differ from official curriculum: " + officialCredits + "); student verification required";
+                                confirmationReason = appendReason(confirmationReason, "Extracted credits (" + finalCredits + ") differ from curriculum (differ from official curriculum: " + officialCredits + "); student verification required");
                             }
                         }
                         evidence = ev;
@@ -163,7 +177,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                         finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
                         creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
                         needsConfirmation = true;
-                        confirmationReason = "Ambiguous subject code; multiple curriculum candidates found. Student verification required";
+                        confirmationReason = appendReason(confirmationReason, "Ambiguous subject code; multiple curriculum candidates found. Student verification required");
                     } else if (candidates.size() == 1) {
                         String suggestedCode = candidates.get(0);
                         finalCode = suggestedCode;
@@ -178,15 +192,15 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                         }
                         creditSource = CreditSource.UNVERIFIED;
                         needsConfirmation = true;
-                        confirmationReason = "Code suggested from OCR text (" + code + " -> " + suggestedCode + "); student confirmation required";
+                        confirmationReason = appendReason(confirmationReason, "Code suggested from OCR text (" + code + " -> " + suggestedCode + "); student confirmation required");
                     } else {
                         finalCode = code;
                         finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
                         creditSource = CreditSource.UNVERIFIED;
                         needsConfirmation = true;
-                        confirmationReason = finalCredits == null
+                        confirmationReason = appendReason(confirmationReason, finalCredits == null
                                 ? "Credits not found in curriculum; student verification required"
-                                : "Subject code not found in verified curriculum; student verification required";
+                                : "Subject code not found in verified curriculum; student verification required");
                     }
                 }
             }
@@ -196,9 +210,9 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
             finalName = (finalName != null && !finalName.isBlank()) ? finalName : "Subject " + code;
             creditSource = finalCredits != null ? CreditSource.EXTRACTED : CreditSource.UNVERIFIED;
             needsConfirmation = true;
-            confirmationReason = finalCredits == null
+            confirmationReason = appendReason(confirmationReason, finalCredits == null
                     ? "Credit value required; student confirmation required"
-                    : "Extracted from document; student confirmation required";
+                    : "Extracted from document; student confirmation required");
         }
 
         // Clean grade and evaluate status
@@ -207,18 +221,17 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
         // Confidence evaluation
         ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, grade, finalCredits, regulation);
-        BigDecimal confidence = extracted.confidence() != null ? extracted.confidence() : eval.score();
+        BigDecimal confidence = extracted.confidence() != null
+                ? extracted.confidence().min(eval.score()) : eval.score();
 
         if (finalCredits == null) {
             needsConfirmation = true;
             if (confirmationReason.isEmpty()) {
                 confirmationReason = "Credits not found in curriculum; student verification required";
             }
-        } else if (eval.needsConfirmation() && !needsConfirmation && finalCredits.compareTo(BigDecimal.ZERO) > 0) {
+        } else if (eval.needsConfirmation()) {
             needsConfirmation = true;
-            if (confirmationReason.isEmpty()) {
-                confirmationReason = eval.reason();
-            }
+            confirmationReason = appendReason(confirmationReason, eval.reason());
         }
 
         Integer resolvedSemester = extracted.originalSemester();
@@ -286,9 +299,11 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                 visionSubject.rawSubjectName(),
                 visionSubject.rawCredits(),
                 visionSubject.rawGrade(),
-                BigDecimal.valueOf(0.90),
-                false,
-                "",
+                // Vision rows are unverified observations, not cross-checked facts:
+                // low confidence + explicit confirmation until the student verifies.
+                BigDecimal.valueOf(0.60),
+                true,
+                "Vision AI observation; not cross-checked against OCR, please confirm",
                 false,
                 null,
                 null,
@@ -321,6 +336,38 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
             resolved.add(resolveVisionSubject(obs, effectiveContext));
         }
         return resolved;
+    }
+
+    static String appendReason(String existing, String addition) {
+        if (addition == null || addition.isBlank()) return existing != null ? existing : "";
+        if (existing == null || existing.isBlank()) return addition.trim();
+        return existing.contains(addition.trim()) ? existing : existing + "; " + addition.trim();
+    }
+
+    /**
+     * True only when an extracted name shares no significant word with the
+     * curriculum name for the same code -- a sign the code may have been
+     * misread as a different valid code (F22). Placeholder/blank names and
+     * partial names that overlap the official name do not flag.
+     */
+    public static boolean namesClearlyMismatch(String extractedName, String officialName) {
+        if (extractedName == null || officialName == null) return false;
+        String extracted = extractedName.trim();
+        if (extracted.isBlank() || extracted.toLowerCase(Locale.ROOT).startsWith("subject ")) return false;
+        Set<String> extractedTokens = significantTokens(extracted);
+        Set<String> officialTokens = significantTokens(officialName);
+        if (extractedTokens.isEmpty() || officialTokens.isEmpty()) return false;
+        extractedTokens.retainAll(officialTokens);
+        return extractedTokens.isEmpty();
+    }
+
+    private static Set<String> significantTokens(String name) {
+        Set<String> stop = Set.of("and", "of", "the", "for", "in", "to", "a", "an");
+        Set<String> tokens = new HashSet<>();
+        for (String tok : name.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
+            if (tok.length() >= 3 && !stop.contains(tok)) tokens.add(tok);
+        }
+        return tokens;
     }
 
     // --- Fuzzy candidate detection ---

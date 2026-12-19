@@ -1,0 +1,147 @@
+# Smart CGPA — Extraction, Arrear & Live-Site Startup Fixes
+
+**Date:** 19 December 2026
+**Where:** Prepared in a staging copy of `Njshafiq/smart-cgpa-calculator` (base commit `e7a84ec`), for branch `fix/extraction-arrear-parse` at the owner's request so it can be experienced/tested via Render branch deploy + Vercel preview. `main` must not be modified or merged without testing; nothing was deployed by Muse.
+**Source report:** `~/workspace/smart-cgpa-report/extraction-arrear-report.md` (findings F1–F32)
+**Patch:** `~/workspace/smart-cgpa-report/smart-cgpa-fixes.patch` (original vs this copy, excluding `node_modules/`, `target/`, `dist/`, `.git/`)
+
+> ⚠️ **Live site first:** The backend returning HTTP 503 `x-render-routing: hibernate-wake-error` means the Render service is asleep-and-failing-to-wake, crash-looping, OOM-killed, or suspended. **These code fixes alone will not revive a suspended service, a failed build, or a crash caused by missing Render env vars.** Nothing was deployed. See "Render dashboard checklist" below — that part only you can do.
+
+---
+
+## 1. Arrear save + CGPA rule + review gating (F1, F2, F10, F13)
+
+### F1 — Authenticated save no longer drops arrear subjects
+- **Files:** `frontend/src/components/marksheet/ReviewCorrection.tsx`, `frontend/src/utils/calculator.ts` (new helpers `groupArrearsByOriginalSemester`, `mergeArrearSubjects`)
+- **What changed:** No backend/API change needed. The existing `GET /api/records/semesters` returns all semesters with subjects and `POST /api/records/semesters` overwrites one semester. The frontend now groups extracted arrears by `originalSemester`, fetches existing records first (aborts with an error instead of dropping arrears if the fetch fails), merges each group into that semester's existing subjects (preserving its other subjects, recomputing its SGPA), POSTs each group, then the current semester. Arrears whose original semester equals the current semester merge into the current payload. Partial failure: all groups are attempted, the error lists saved vs failed semesters/codes, and success is not reported; retry is safe because merging dedupes the same attempt. The 401/no-token guest fallback also saves arrears now (it dropped them too).
+- **Why:** Previously the logged-in payload contained only current-semester rows, so a cleared arrear shown in review was permanently lost on save.
+- **Limitation:** Each semester save is transactional (`@Transactional`), but the multi-group save is not one transaction; partial-failure surfacing is the mitigation.
+
+### F2 — One CGPA rule everywhere
+- **Files:** `backend/.../service/impl/CalculationServiceImpl.java`, `backend/.../service/impl/AcademicRecordServiceImpl.java`, `frontend/src/utils/backlogTracker.ts`
+- **Rule (now identical in frontend, backend calculate, backend stored CGPA):** latest attempt per normalized subject code; pending arrear credits stay in the denominator at 0 points; retaken credits counted **once**. "Latest" = ascending semester order, then stored/item order within a semester (documented in code). Audit/zero-credit rows are ignored and don't erase an earlier credited attempt. Code-less rows: backend counts each once (stored records always have codes, so no practical divergence from the frontend, which skips them).
+- **Why:** Backend previously summed every attempt row (failed 0 + cleared grade, credits twice), frontend counted latest only, spec said passed-only — three different CGPAs for the same student.
+
+### F10 — Guest arrear merge no longer mislabels failures
+- **Files:** `frontend/src/utils/calculator.ts` (`arrearStatusForGrade`, `mergeArrearSubjects`), `frontend/src/utils/backlogTracker.ts`, `backend/.../service/impl/AcademicRecordServiceImpl.java` (`isCleared` derivation)
+- **What changed:** Status is derived from the new grade — `CLEARED` only on a pass, otherwise `PENDING` — in the shared merge used by guest and authenticated paths. Prior attempts are preserved in an `attempts` array (guest localStorage persists it; the backend DTO has no attempts field, so authenticated saves carry the summary via `attemptNumber`/`isBacklog`/`isCleared` only — server-side attempt history remains a data-model limitation). Backend no longer labels first-attempt passes or failed attempts as `isCleared`. Unknown original semester still falls back to the previous semester, but now triggers the F13 confirmation below (no picker UI added).
+
+### F13 — Save gating for uncertain rows
+- **Files:** `frontend/src/components/marksheet/ReviewCorrection.tsx`, `frontend/src/utils/calculator.ts` (`REVIEW_CONFIDENCE_THRESHOLD`, `rowsNeedingConfirmation`)
+- **What changed:** Per-row threshold 0.85 (same value as the backend `needsManualReview` mean cutoff, applied per row so one bad grade can't average away). Saving requires an explicit confirm dialog listing each flagged row (`CODE — Name: reasons`) when `needsConfirmation`, confidence < 0.85, or an arrear has an unknown original semester; the same list shows in an amber banner. Cancelling aborts the save.
+
+## 2. Extraction correctness (F3, F4/F7, F13/F22, F19, F21)
+
+### F3 — Repeat subject codes are kept, not silently dropped
+- **Files:** `backend/.../service/impl/MarksheetExtractionServiceImpl.java`, `backend/.../service/extractor/GenericLayoutAgnosticExtractor.java`
+- **What changed:** Removed code-only `seenCodes` dropping in all four primary parsing strategies and the generic extractor. Only exact duplicates (same code + grade + arrear flag + originalSemester) are deduped; repeat codes in another section or with another grade are kept as separate observations and flagged `needsConfirmation` with a reason. The generic extractor now tracks current/arrear sections and carries `isArrear`/`originalSemester` into the DTO. The Anna row grade token was tightened to known grades — previously `... Data Science RA Fail` parsed the grade as "Science" and the RA row was silently dropped.
+
+### F4/F7 — Multi-page OCR/Vision and merge instead of replacement
+- **File:** `backend/.../service/impl/MarksheetExtractionServiceImpl.java`
+- **What changed:** Scanned-PDF OCR processes all pages up to `maxPdfPages` (was 3). Vision runs per page (provider API is single-image) up to `maxPdfPages`, and results are merged: OCR rows Vision didn't return are kept, agreeing rows add nothing, grade conflicts for the same code flag the OCR row with both grades in the reason, Vision-only rows are appended flagged. Wholesale replacement by row count is gone. Vision page truncation adds an extraction warning and forces manual review.
+- **Note:** Multi-page Vision can mean up to `maxPdfPages` provider calls on a long PDF when Vision triggers — bounded by existing config, but watch cost/latency.
+
+### F21 — Semester detection
+- **Files:** `backend/.../service/extractor/AcademicDocumentDetector.java`, `MarksheetExtractionServiceImpl.java`
+- **What changed:** Rewrote `detectSemesterNumber`: longest-match, word-boundary roman numerals (II–VIII no longer collapse to Semester 1), word/ordinal/digit forms, explicit "current semester" heading wins, otherwise first non-arrear heading wins; arrear/backlog/supplementary mentions can't override the document semester. Removed a digit-only fallback regex that could reintroduce arrear-semester picks; a Vision semester is adopted only if no semester was detected from text.
+- **Limitation:** Semester still defaults to 1 in the result DTO when undetected (returning null would change the API contract); detection itself no longer picks wrong semesters.
+
+### F19 — No fabricated subjects
+- **File:** `MarksheetExtractionServiceImpl.java` (+ 3 existing tests updated)
+- **What changed:** Removed fabricated fallback subjects/register number for `dummy`/`sample`/`sem1_marksheet` filenames. Empty OCR now returns empty subjects + manual review (Vision may still run). A real user file named `sample.pdf` can no longer return invented Semester 1 subjects.
+
+### F13/F22 — Confidence honesty (backend)
+- **Files:** `backend/.../service/resolver/impl/AcademicDataResolverImpl.java`, `backend/.../service/impl/ConfidenceEvaluatorImpl.java`, generic extractor / primary parser name checks
+- **What changed:** Vision rows start at 0.60 confidence with `needsConfirmation=true` and a "not cross-checked" reason (was hard-coded 0.90, unflagged). The resolver preserves prior `needsConfirmation` and appends reasons instead of overwriting them; name-only code suggestions flag confirmation; an exact code match with a clearly mismatched extracted name (no shared significant word) flags confirmation showing both names. Resolver confidence is `min(extracted, evaluator)` so it never raises confidence. Confidence evaluator: verified zero credits score normally; missing/negative/>10 credits flag confirmation.
+- **Limitation:** The Vision DTO schema has no table/section/originalSemester fields, so Vision rows still default `isArrear=false` — they're now flagged for confirmation instead of being trusted, and merge conflicts are surfaced.
+
+## 3. Live-site startup failure (Render 503 `hibernate-wake-error`)
+
+The 503 is generated by Render's edge before the request reaches the app: the instance is asleep-and-failing-to-wake, crash-looping, OOM-killed, or suspended. Ranked code-side causes found:
+
+1. **Missing/short required secrets → instant startup crash.** `APP_JWT_SECRET` defaults empty and `JwtUtils` throws if missing/<32 bytes; `APP_AUTH_PASSWORD_RESET_HMAC_SECRET` defaults empty and `PasswordResetServiceImpl` (`@PostConstruct`, non-dev) throws if <32 chars. Either missing in Render = crash loop = wake error, buried as bean-creation stack traces.
+2. **Missing/malformed `DATABASE_URL` → silent localhost fallback → connection-refused crash.** Datasource defaulted to localhost (with a hardcoded default password). The old `DatabaseUrlEnvironmentPostProcessor` silently ignored unrecognized `DATABASE_URL` forms and could embed credentials into an unparseable JDBC URL. Flyway + `ddl-auto: validate` run at startup; migration failure, checksum drift, Flyway through Neon's pooled endpoint without `DATABASE_URL_UNPOOLED`, or Neon cold-start without connect retries can also kill/hang startup.
+3. **OOM on 512MB free tier.** Dockerfile had no JVM memory flags (default heap ~128MB if cgroup-visible, host-sized → OOM-kill if not). Spring Boot + Hibernate + PDFBox/Tesseract + Gemini base64 easily exceeds that. Hikari pool 10/2 with 60s max-lifetime churn and Tomcat's default 200 threads added pressure.
+4. **Health path marking a live app dead.** Plain `/actuator/health` includes the DB indicator, so a DB/Neon hiccup returns 503 even when the process is up. Port binding itself was correct (`$PORT`, `0.0.0.0`).
+5. **Verified degrade-safe (not startup killers):** Gemini key empty, Google client-id empty, mail host empty, lazy OCR, curriculum PDF/JSON loading, upload-dir creation. **CORS** would break the browser after wake if `APP_CORS_ALLOWED_ORIGINS` is unset (default is localhost-only) — not the cause of the curl-level 503, but required for the Vercel frontend.
+6. **Parser bugs fixed:** literal `+` in DB passwords was decoded to a space; decoding userinfo before splitting broke encoded `:` in passwords; Neon's `channel_binding` is ignored by pgJDBC (correct name `channelBinding`; ignored ≠ fatal); IPv6 hosts lost brackets; `sslmode=require` was forced even for localhost.
+
+### Changes
+- **`backend/Dockerfile`** — entrypoint now `exec java -XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=40 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true … $JAVA_OPTS -jar app.jar` (`JAVA_OPTS` last so Render env can override); `MALLOC_ARENA_MAX=2` for native Tesseract allocations.
+- **`backend/src/main/resources/application.yml`** — Hikari defaults 5 max / 1 min-idle, max-lifetime 300s, connection-timeout 30s (Neon cold start); Flyway `connect-retries: 3` (5s interval); SMTP timeouts 10s; Tomcat threads max 50 / min-spare 5; explicit health groups (`liveness: livenessState` only, `readiness: readinessState,db`, details never shown); **removed the hardcoded default datasource password** (now `${SPRING_DATASOURCE_PASSWORD:}` — local dev must set the env var or `DATABASE_URL`; test profile uses H2 and is unaffected).
+- **`backend/.../config/DatabaseUrlEnvironmentPostProcessor.java`** — rewritten parser (quotes tolerated, scheme normalization, split-then-percent-decode preserving `+`/`%3A`, `channel_binding`→`channelBinding`, sslmode only for remote hosts, IPv6 brackets). Malformed/unsupported `DATABASE_URL`/`DATABASE_URL_UNPOOLED` **fails fast naming the variable** (never the value). On Render (detected via platform env), missing DB URL / `APP_JWT_SECRET` (<32B) / `APP_AUTH_PASSWORD_RESET_HMAC_SECRET` (<32 chars) fails fast with one clear message before Flyway/Hibernate timeouts; missing optional vars log `[WARN] Smart CGPA startup config: …` and degrade.
+- **`backend/.../security/JwtUtils.java`** — fail-fast messages point to Render → Environment → `APP_JWT_SECRET`. No default secret added.
+- **`EmailServiceImpl.java` / `GeminiVisionProvider.java` / `SafeTesseract.java`** — optional integrations log WARN and degrade instead of failing silently or killing startup; invalid `GEMINI_TIMEOUT ≤ 0` falls back to 30s with WARN.
+- **`frontend/src/config/api.ts`** — `fetchWithWakeRetry`: retries only 502/503/504 + network errors, backoff 2/4/7/10/14/18/20s (~75s + request time), `onRetry` callback, clear final message.
+- **`frontend/src/components/marksheet/MarksheetUploader.tsx`** — guest `parse-guest` auto-retries with "Server is waking up — retrying…" shown per queue item (fresh FormData per attempt; also fixes FormData reuse in the 401→guest fallback). **Authenticated `/upload` is deliberately not auto-retried** (a 502/504/network drop can occur after the server stored the upload; re-POSTing could duplicate records) — it shows the clear wake message + a labelled manual **Retry** button.
+
+### Env vars to verify in Render (names only)
+- **Required (app will not start without):** `DATABASE_URL` (Neon pooled) *or* `SPRING_DATASOURCE_URL` + `SPRING_DATASOURCE_USERNAME` + `SPRING_DATASOURCE_PASSWORD`; `APP_JWT_SECRET` (≥32 bytes); `APP_AUTH_PASSWORD_RESET_HMAC_SECRET` (≥32 chars); `APP_CORS_ALLOWED_ORIGINS` (exact Vercel origin, no trailing slash — required for browser use).
+- **Strongly recommended:** `DATABASE_URL_UNPOOLED` (Neon direct connection, for Flyway).
+- **Optional (feature degrades, app boots):** `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT`, `GOOGLE_CLIENT_ID`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_FROM`.
+- **Do not set:** `PORT` (Render injects it). Optional tuning: `JAVA_OPTS`, `DB_POOL_*`, `SERVER_TOMCAT_THREADS_MAX`. On Vercel: `VITE_API_BASE_URL` must be the Render backend URL (rebuild after changing).
+
+### Render dashboard checklist (only you can do this)
+1. Service top status: **Suspended?** A suspended free service will not wake regardless of code — resume/upgrade first. Note instance type (Free = 512MB, sleeps after ~15 min idle; first wake ~50s+ is normal).
+2. **Events/Deploys:** did the latest deploy succeed, or fail at build (Maven/apt tesseract) vs runtime crash-loop? Check deployed commit/branch and that Root Directory / Dockerfile path point at `backend/`.
+3. **Logs** (deploy + runtime), search for: `cannot start on Render` (new fail-fast, names the missing var), `APP_JWT_SECRET`, `APP_AUTH_PASSWORD_RESET_HMAC_SECRET`, `DATABASE_URL`, `Flyway`, `HikariPool`, `OutOfMemoryError`, `Killed` / exit code 137 (OOM), `No open ports detected`, and the healthy line `Started SmartCgpaApplication` / `Tomcat started on port`.
+4. **Environment:** verify every required name above exists (watch typos like `JWT_SECRET` vs `APP_JWT_SECRET`, and values pasted with quotes). Re-copy `DATABASE_URL`/`DATABASE_URL_UNPOOLED` from Neon if the password was rotated; confirm the Neon project/compute isn't suspended.
+5. **Settings → Health Check Path:** set to `/actuator/health/liveness` (process-up only; `/actuator/health` and `/actuator/health/readiness` return 503 when the DB is down, by design).
+6. After fixing env/code: **Manual Deploy → Deploy latest commit** (clear build cache if the image looks stale), watch logs for `Started SmartCgpaApplication`, and test `GET /actuator/health/liveness` before testing upload.
+
+## Tests run
+
+**Frontend** (`cd frontend && npm test`, `npm run build` — `tsc -b && vite build`):
+- All suites pass: parity 10/10, features audit 59 (was 30; +29 new assertions for F1/F2/F10/F13 helpers), multi-document 50, functional defects 26, wake-retry 12 (new). Build clean. Baseline before edits also passed; no regressions.
+
+**Backend** (JDK 21 + Maven 3.9.9 fetched into `~/workspace/tools/`; Java TCP egress is sandbox-blocked, so Maven Central artifacts were seeded into `~/.m2/repository` via Python and Maven run offline):
+```
+export JAVA_HOME=$HOME/workspace/tools/jdk-21.0.13.1+2
+export PATH=$JAVA_HOME/bin:$HOME/workspace/tools/apache-maven-3.9.9/bin:$PATH
+cd backend
+mvn -o -Dmaven.repo.local=$HOME/.m2/repository \
+  -Dtest=CalculationCgpaArrearTest,ParityCalculationTest,DatabaseUrlEnvironmentPostProcessorTest,ExtractionCorrectnessFixTest \
+  -DargLine="-Xmx512m" test
+# Tests run: 26, Failures: 0, Errors: 0 — BUILD SUCCESS
+```
+- New tests: `ExtractionCorrectnessFixTest` (10), `CalculationCgpaArrearTest` (4), `DatabaseUrlEnvironmentPostProcessorTest` (+6).
+- Related existing extraction classes (9 classes): 37 run, 36 passed, 1 failure — `HandwrittenMarksheetExtractionTest.testGeminiUnavailableFallback` expects academic-document detection from OCR of a rendered image; there is no Tesseract on this machine, so OCR text is empty. That path is unchanged by these edits: pre-existing, environment-dependent, not a regression.
+- Full backend suite was **not** run. Docker image was **not** built (no docker binary here) — verify on first Render deploy via logs.
+
+## What was NOT fixed, and why
+
+- **Server-side attempt-history model** (report's data-model plan): needs schema migration + API changes; too large/risky for this pass. Guest mode preserves attempts locally; authenticated mode carries summary fields only.
+- **Vision arrear classification:** Vision DTO has no section/originalSemester fields; rows are flagged for confirmation instead. Adding fields end-to-end (prompt, DTO, provider, review UI) is the follow-up.
+- **Semester default 1 in DTO** when undetected (API contract), **unknown-original-semester picker UI**, **fractional-credit totals** (F11; arrear-group totals rounded to DTO integers), **reconciliation vs printed totals** (F18), **grade vocabulary widening** (F9), **defaults inventing university/department** (F8), and the remaining medium/low findings (F14–F18, F20, F23–F32) — documented in the report, out of scope for this top-issues pass.
+- **Multi-group arrear save is not one transaction** (see F1 limitation).
+- **Nothing deployed; Render service not revived** — see checklist above.
+
+## How to review / apply to the original repo yourself
+
+1. Review the patch: `~/workspace/smart-cgpa-report/smart-cgpa-fixes.patch`, or diff folders directly:
+   `diff -ru --exclude=node_modules --exclude=target --exclude=dist ~/workspace/repos/smart-cgpa-calculator ~/workspace/smart-cgpa-fix`
+2. Apply in your real repo checkout (not done for you): from the repo root, `git apply --check smart-cgpa-fixes.patch` then `git apply smart-cgpa-fixes.patch` (patch paths are `a/…`/`b/…` relative to repo root; `FIXES.md` itself is included as a new file — delete it if you don't want it committed). Alternatively copy individual changed files from `~/workspace/smart-cgpa-fix/`.
+3. Before committing: set local dev env (`DATABASE_URL` or `SPRING_DATASOURCE_*` — the hardcoded default DB password was removed), run `mvn test` in `backend/` and `npm test && npm run build` in `frontend/` on your machine, then commit/push and redeploy Render + Vercel yourself, following the Render checklist above.
+
+---
+
+## 4. Image parse hang (backend UP, parse never returns)
+
+Live evidence 19 Dec 2026 evening: backend health `UP`, but `POST /api/marksheet/parse-guest` with a small synthetic PNG (`aiConsent=false`) timed out after 120s with 0 bytes; the UI showed a generic failure. Root causes and fixes:
+
+1. **Orientation detection ran up to 4 full OCR passes × 20s.** `ImageNormalizationUtil.detectAndOrient` now accepts 0° in one pass (score ≥250, or ≥120 with subject-code + keyword); rotation trials run downscaled (longest side 1200) with ~6s timeouts, a 25s overall budget, early stop on a readable rotation, and abort after any OCR timeout. `normalizeForOcr` caps the longest side at 2200px and bounds upscale (only if longest side <1400, max 2× / ~1800) — previously a 4096×1000 image became 8192×2000.
+2. **Curriculum evidence blocked the parse request.** First lookup synchronously indexed 35 pages of the ~823-page curriculum PDF; unknown codes then scanned **all** pages per code with no negative cache. Indexing is now async warm-up at startup, `findEvidence` returns empty immediately while warming (evidence is optional), the full-document scan is removed, and unknown codes are negative-cached. Behavior change: codes outside the indexed curriculum tables return no evidence instead of a deep-page match.
+3. **Tesseract overhead.** CLI/datapath probing is statically cached (was per instance); CLI runs with `OMP_THREAD_LIMIT=1` and `--oem 1`; per-call timeout is configurable, default 15s; the native JNA fallback is timeout-wrapped instead of unbounded.
+4. **No overall deadline.** `extractTextAndParse` now has a 75s parse deadline (`app.extraction.parse-deadline-ms`): Vision is skipped/stopped when ≤5s remains (warning → manual review), PDF page OCR stops after the deadline or a page timeout, and 180° retries only run with time remaining and no prior timeout.
+5. **Gemini failover compounded latency.** Key failover now happens only on 401/403/429, never on timeout/500, and total time across keys is capped at the configured timeout.
+6. **Frontend had no parse timeout.** `fetchWithTimeout` (90s, AbortController) wraps guest parse and authenticated upload; a hang surfaces "Parsing is taking too long… tap Retry, ideally with a smaller, clearer image (or a PDF)" instead of spinning forever. Wake-retry for fast 502/503/504 is unchanged; a timeout is not wake-retried. Authenticated upload is still not auto-retried (manual Retry).
+
+### Tests (parse-hang pass)
+- Backend targeted: 70 run, 0 failures (`CalculationCgpaArrearTest, ParityCalculationTest, DatabaseUrlEnvironmentPostProcessorTest, ExtractionCorrectnessFixTest, PdfBoxCurriculumEvidenceRepositoryTest, ImageNormalizationUtilTest, GeminiVisionProviderTest, SafeTesseractSafeguardTest`); broader regression set 30 run, 0 failures. Full suite not run.
+- Frontend: `npm test` all pass (parity 10, features audit 59, multi-document 50, functional defects 26, wake-retry 12, parse-timeout 21); `npm run build` clean.
+
+### How to experience/test this branch
+1. **Render:** smart-cgpa-backend → Settings → Branch: `fix/extraction-arrear-parse` → Manual Deploy. Health Check Path: `/actuator/health/liveness`. Verify env names: `DATABASE_URL`, `APP_JWT_SECRET`, `APP_AUTH_PASSWORD_RESET_HMAC_SECRET`, `APP_CORS_ALLOWED_ORIGINS` (add the Vercel preview origin if testing from preview), recommended `DATABASE_URL_UNPOOLED`. Watch logs for `Started SmartCgpaApplication`.
+2. **Vercel:** the branch push creates a Preview deployment; open its URL (ensure `VITE_API_BASE_URL` points at the Render backend).
+3. Test image parse (guest + logged in), arrear save, and CGPA values. If parse still fails, capture Render logs during the attempt and search: `timed out`, `OutOfMemoryError`, `Killed`, `Started SmartCgpaApplication`.
+4. Merge to `main` only after testing; until then the live site keeps running the old code.

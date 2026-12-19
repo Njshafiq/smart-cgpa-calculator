@@ -202,31 +202,74 @@ public class AcademicDocumentDetector {
         return null;
     }
 
+    // Longest roman numerals first, with word boundaries, so "VI SEMESTER" cannot
+    // collapse to Semester 1 via the substring "I SEMESTER" (F21).
+    private static final Pattern ROMAN_BEFORE_SEMESTER = Pattern.compile(
+            "(?i)\\b(VIII|VII|VI|IV|V|III|II|I)\\s+SEMESTER\\b");
+    private static final Pattern ROMAN_AFTER_SEMESTER = Pattern.compile(
+            "(?i)\\bSEMESTER\\s*[:\\-]?\\s*(VIII|VII|VI|IV|V|III|II|I)\\b");
+    private static final Pattern WORD_BEFORE_SEMESTER = Pattern.compile(
+            "(?i)\\b(FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH)\\s+SEMESTER\\b");
+    private static final Pattern ORDINAL_BEFORE_SEMESTER = Pattern.compile(
+            "(?i)\\b([1-8])(?:ST|ND|RD|TH)\\s+SEMESTER\\b");
+    private static final Pattern DIGIT_AFTER_SEMESTER = Pattern.compile(
+            "(?i)\\bSEMESTER\\s*[:\\-]?\\s*0?([1-8])\\b(?!\\.\\d)");
+
+    private static Integer romanToSemester(String roman) {
+        return switch (roman.toUpperCase(Locale.ROOT)) {
+            case "I" -> 1; case "II" -> 2; case "III" -> 3; case "IV" -> 4;
+            case "V" -> 5; case "VI" -> 6; case "VII" -> 7; case "VIII" -> 8;
+            default -> null;
+        };
+    }
+
+    private static Integer wordToSemester(String word) {
+        return switch (word.toUpperCase(Locale.ROOT)) {
+            case "FIRST" -> 1; case "SECOND" -> 2; case "THIRD" -> 3; case "FOURTH" -> 4;
+            case "FIFTH" -> 5; case "SIXTH" -> 6; case "SEVENTH" -> 7; case "EIGHTH" -> 8;
+            default -> null;
+        };
+    }
+
+    private static Integer semesterInLine(String line) {
+        Matcher m = ROMAN_BEFORE_SEMESTER.matcher(line);
+        if (m.find()) return romanToSemester(m.group(1));
+        m = WORD_BEFORE_SEMESTER.matcher(line);
+        if (m.find()) return wordToSemester(m.group(1));
+        m = ORDINAL_BEFORE_SEMESTER.matcher(line);
+        if (m.find()) return Integer.parseInt(m.group(1));
+        m = ROMAN_AFTER_SEMESTER.matcher(line);
+        if (m.find()) return romanToSemester(m.group(1));
+        m = DIGIT_AFTER_SEMESTER.matcher(line);
+        if (m.find()) return Integer.parseInt(m.group(1));
+        return null;
+    }
+
     /**
-     * Extracts semester number from roman numerals, words, or standard digit patterns.
+     * Extracts the document's current semester number from roman numerals, words,
+     * or digit patterns. An explicit "current semester" heading wins; otherwise the
+     * first non-arrear semester mention (the document heading) wins, so a later
+     * lower-semester arrear mention cannot override it (F21).
      */
     public static Integer detectSemesterNumber(String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        String upper = text.toUpperCase(Locale.ROOT);
-        if (upper.contains("FIRST SEMESTER") || upper.contains("1ST SEMESTER") || upper.contains("I SEMESTER") || upper.contains("SEMESTER 1") || upper.contains("SEMESTER: 1") || upper.contains("SEMESTER - 1")) return 1;
-        if (upper.contains("SECOND SEMESTER") || upper.contains("2ND SEMESTER") || upper.contains("II SEMESTER") || upper.contains("SEMESTER 2") || upper.contains("SEMESTER: 2") || upper.contains("SEMESTER - 2")) return 2;
-        if (upper.contains("THIRD SEMESTER") || upper.contains("3RD SEMESTER") || upper.contains("III SEMESTER") || upper.contains("SEMESTER 3") || upper.contains("SEMESTER: 3") || upper.contains("SEMESTER - 3")) return 3;
-        if (upper.contains("FOURTH SEMESTER") || upper.contains("4TH SEMESTER") || upper.contains("IV SEMESTER") || upper.contains("SEMESTER 4") || upper.contains("SEMESTER: 4") || upper.contains("SEMESTER - 4")) return 4;
-        if (upper.contains("FIFTH SEMESTER") || upper.contains("5TH SEMESTER") || upper.contains("V SEMESTER") || upper.contains("SEMESTER 5") || upper.contains("SEMESTER: 5") || upper.contains("SEMESTER - 5")) return 5;
-        if (upper.contains("SIXTH SEMESTER") || upper.contains("6TH SEMESTER") || upper.contains("VI SEMESTER") || upper.contains("SEMESTER 6") || upper.contains("SEMESTER: 6") || upper.contains("SEMESTER - 6")) return 6;
-        if (upper.contains("SEVENTH SEMESTER") || upper.contains("7TH SEMESTER") || upper.contains("VII SEMESTER") || upper.contains("SEMESTER 7") || upper.contains("SEMESTER: 7") || upper.contains("SEMESTER - 7")) return 7;
-        if (upper.contains("EIGHTH SEMESTER") || upper.contains("8TH SEMESTER") || upper.contains("VIII SEMESTER") || upper.contains("SEMESTER 8") || upper.contains("SEMESTER: 8") || upper.contains("SEMESTER - 8")) return 8;
-
-        // Try regex for explicit semester label (e.g. "Semester : 05" or "Semester: 3", ignoring GPAs like "Semester : 8.5")
-        Matcher m = Pattern.compile("(?i)(?<!current\\s)Semester\\s*[:\\-]?\\s*0?([1-8])\\b(?!\\.\\d)").matcher(text);
-        if (m.find()) {
-            try {
-                return Integer.parseInt(m.group(1));
-            } catch (NumberFormatException ignored) {}
+        Integer firstHeadingSemester = null;
+        for (String line : text.split("\\r?\\n")) {
+            String lower = line.toLowerCase(Locale.ROOT);
+            boolean arrearContext = lower.contains("arrear") || lower.contains("backlog")
+                    || lower.contains("supplementary") || lower.contains("previous semester");
+            Integer sem = semesterInLine(line);
+            if (sem == null) continue;
+            if (lower.contains("current") && !arrearContext) {
+                return sem;
+            }
+            if (!arrearContext && firstHeadingSemester == null) {
+                firstHeadingSemester = sem;
+            }
         }
-        return null;
+        return firstHeadingSemester;
     }
 
     /**
