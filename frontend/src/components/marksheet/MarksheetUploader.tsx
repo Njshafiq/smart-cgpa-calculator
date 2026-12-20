@@ -24,6 +24,7 @@ import {
   SERVER_WAKING_MESSAGE,
 } from '../../config/api';
 import { shouldRejectExtractionResult } from '../../utils/extractionResult';
+import { compressImageForUpload } from '../../utils/imageCompress';
 
 export interface UploadedMarksheetResult {
   id: string;
@@ -138,10 +139,24 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       if (useAiExtraction && !aiConsentGranted) {
         throw new Error('AI extraction blocked: student consent was not granted for Google Gemini processing.');
       }
+      // Downscale large phone photos before upload (<=1800px JPEG);
+      // PDFs pass through unchanged, failures keep the original file.
+      // The original stays in the queue item for preview.
+      setFileQueue((prev) =>
+        prev.map((item) =>
+          item.id === pendingItem.id ? { ...item, statusMessage: 'Preparing image…' } : item
+        )
+      );
+      const uploadFile = await compressImageForUpload(pendingItem.file);
+      setFileQueue((prev) =>
+        prev.map((item) =>
+          item.id === pendingItem.id ? { ...item, statusMessage: 'Extracting subjects…' } : item
+        )
+      );
       // Fresh FormData per attempt: a consumed request body must never be reused.
       const buildFormData = () => {
         const formData = new FormData();
-        formData.append('file', pendingItem.file);
+        formData.append('file', uploadFile);
         formData.append('aiConsent', String(useAiExtraction && aiConsentGranted));
         return formData;
       };

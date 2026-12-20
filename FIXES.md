@@ -353,3 +353,82 @@ quota were fine then and the earlier Vision absence was transient and silent.
 3. Delete any wrong row with the trash button; confirm count/SGPA update and
    save unblocks. Try a large phone photo (>3MB) and confirm no restart.
 4. Merge only after testing; default branch stays untouched until then.
+
+---
+
+## 7. Extraction speed (round 7, branch `fix/extraction-speed`)
+
+User evidence 20 Dec 2026 night: extraction takes ~1 minute logged in
+(guest synthetic/handwritten retest was ~27s). Profile from code + `[PARSE]`
+stage logs on the 0.15-CPU/512MB instance: orientation detection (up to
+several downscaled Tesseract trials) + Tesseract first pass ran **before**
+Gemini Vision even though, with AI consent on, Vision was the stage that
+actually read the handwriting — OCR time was mostly wasted, then Vision
+added its own ~10-25s. Upload of a full-size phone photo (several MB)
+added mobile upload + backend decode time. Cold start (free-tier spin
+down, ~2-3 min wake) is separate and unchanged.
+
+### Changes
+- **Vision-first fast path (images, aiConsent=true, Gemini available):**
+  downscaled JPEG (≤1600px) goes straight to Gemini — it handles rotation
+  and handwriting — skipping orientation OCR trials + Tesseract entirely
+  when the result is solid (≥4 coded rows, garbage not dominant; garbage
+  filter + resolver + confirmation flags unchanged). Vision timeout is
+  capped (≤30s, ~20s reserved) so failure/empty/low-quality results fall
+  back to the full OCR pipeline and merge Vision rows; Vision is never
+  called twice, and failure reasons still surface as distinct warnings
+  (round-3 behaviour). Small/arrear-only sheets (<4 coded rows) take the
+  slower OCR+merge path for completeness. `aiConsent=false` and PDFs keep
+  the existing pipeline (PDF text layer is already fast; scanned PDFs
+  keep OCR+Vision). Stage logs: `vision-first-start/end/failed/merge`
+  with `elapsedMs` (existing `[PARSE]` timing kept).
+- **Frontend image compression:** photos downscaled in-browser to
+  ≤1800px JPEG q0.85 before upload (`src/utils/imageCompress.ts`; backend
+  never uses more than 1800/1600px). PDFs unchanged; any failure or
+  not-smaller result keeps the original; original kept for preview.
+  Queue shows "Preparing image…" → "Extracting subjects…".
+
+### Expected timings / trade-offs
+- Before: ~27s guest / ~60s logged-in (OCR stages + Vision serially).
+- After (expected, to verify live): Vision-only path ≈ upload (smaller)
+  + Gemini call ≈ **10-25s** typical; OCR fallback path similar to before
+  but bounded by the same 60s deadline.
+- Trade-off: fast path depends on Gemini availability/quota — on
+  429/timeout/circuit-open it falls back to OCR (slower, handwriting may
+  need manual correction) with the warning shown. More Vision calls than
+  before (every consented image, not only poor-OCR ones) → quota usage up.
+  Printed marksheets go through Vision first too; rows remain
+  confirmation-flagged and curriculum-resolved exactly as before.
+
+### Tests (round-7 pass)
+- Backend: new `ParseRound7VisionFirstTest` (accepted fast path, failure
+  fallback + single Vision call, low-quality merge, no-consent never
+  calls Vision) + round-3/round-2 targeted sets.
+- Frontend: `npm test` all pass (incl. new `imageCompress` 8 assertions);
+  `npm run build` clean.
+
+### Retest steps
+1. Point Render at `fix/extraction-speed` (or merge after approval);
+   watch `[PARSE] stage=vision-first-end accepted=true elapsedMs=…`.
+2. Upload the same handwritten photo logged in: expect subjects in
+   ~10-25s, no garbage rows. Upload with AI off: OCR path as before.
+
+### Refinement: handwriting/print routing (quota protection)
+Not every image goes to Gemini. With AI consent + Gemini available, a
+cheap probe runs first: ONE downscaled (≤1200px, ≤6s) OCR pass scored for
+subject-code hits, academic keywords and readable words
+(`stage=route-probe route=… handwritingScore=… codeHits=…`).
+- **Printed** (≥4 code hits): probe text accepted directly — no full OCR,
+  **no Gemini call**. 3 code hits (or 2 + ≥3 keywords): full free OCR
+  pipeline, still no Gemini unless parse ends with <3 subjects.
+- **Handwriting / poor probe** (<3 code hits, garbled): direct Gemini
+  Vision-first as above, skipping full OCR.
+- **Ambiguous**: Gemini (consent + availability already established);
+  circuit-breaker/quota failures fall back to OCR with the round-3
+  distinct warnings.
+Expected Gemini reduction: printed marksheets (the common case) make
+**zero** Gemini calls vs one per image in the unrouted Vision-first
+design; only handwriting/ambiguous/poor-OCR images consume quota.
+Detector fixtures: printed probe text routes `ocr-accept`,
+handwritten-garbage probe text routes `vision` (unit-tested); live
+accuracy to confirm from `route-probe` logs on real uploads.
