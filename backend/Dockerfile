@@ -49,6 +49,10 @@ ENV PORT=8080
 # Limit glibc malloc arenas: native Tesseract/Leptonica allocations otherwise
 # fragment and inflate RSS on small (512MB) instances.
 ENV MALLOC_ARENA_MAX=2
+# Native (JNA) Tesseract threads: OpenMP defaults to host core count and
+# thrashes on the 0.15-CPU free tier. The CLI path already sets this per
+# process; the ENV covers the in-process native fallback too.
+ENV OMP_THREAD_LIMIT=1
 
 # Create non-root application user
 RUN groupadd -r smartcgpa && useradd -r -g smartcgpa -m smartcgpa

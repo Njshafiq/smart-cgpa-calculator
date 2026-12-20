@@ -386,6 +386,25 @@ class GeminiVisionProviderTest {
         }
     }
 
+    @Test
+    void callerTimeoutCapClampsProviderBudget() {
+        // Configured timeout is 30s; a 3s caller cap (remaining parse
+        // deadline) must clamp the per-attempt HTTP timeout to <=3s.
+        java.util.concurrent.atomic.AtomicInteger seenTimeout =
+                new java.util.concurrent.atomic.AtomicInteger(-1);
+        GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout) -> {
+            seenTimeout.set(timeout);
+            return new GeminiVisionProvider.HttpResponseWrapper(500, "err");
+        };
+        GeminiVisionProvider capped = new GeminiVisionProvider(
+                circuitBreaker, "test-api-key", "gemini-3.5-flash-lite", 30, sender);
+
+        capped.extractFromImage(new byte[]{1}, "image/png", null, 3_000L);
+
+        assertTrue(seenTimeout.get() > 0 && seenTimeout.get() <= 3,
+                "attempt timeout must be clamped to caller cap, was " + seenTimeout.get());
+    }
+
     // ========== Test helpers ==========
 
     private GeminiVisionProvider createProviderWithMockedResponse(int statusCode, String body) {

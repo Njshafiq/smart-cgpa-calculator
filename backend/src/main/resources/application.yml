@@ -51,6 +51,13 @@ spring:
           timeout: ${SPRING_MAIL_SMTP_TIMEOUT_MS:10000}
           writetimeout: ${SPRING_MAIL_SMTP_WRITE_TIMEOUT_MS:10000}
 
+# Explicit levels so [PARSE]/[OCR-WARMUP]/[INDEXER] stage logs are
+# guaranteed visible in Render logs regardless of profile defaults.
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.smartcgpa: ${APP_LOG_LEVEL:INFO}
+
 server:
   port: ${PORT:8080}
   address: ${SERVER_ADDRESS:0.0.0.0}
@@ -59,7 +66,7 @@ server:
   tomcat:
     # Default 200 threads is far more than a 512MB free-tier instance can serve.
     threads:
-      max: ${SERVER_TOMCAT_THREADS_MAX:50}
+      max: ${SERVER_TOMCAT_THREADS_MAX:20}
       min-spare: ${SERVER_TOMCAT_THREADS_MIN_SPARE:5}
     remoteip:
       remote-ip-header: x-forwarded-for
@@ -117,6 +124,12 @@ app:
     max-image-height: ${APP_MAX_IMAGE_HEIGHT:4096}
     max-image-pixels: ${APP_MAX_IMAGE_PIXELS:16000000}
     max-pdf-pages: ${APP_MAX_PDF_PAGES:20}
+  extraction:
+    # Hard parse budget: extraction runs on a bounded executor and the
+    # request returns a 200 partial result (timedOut=true) past this.
+    parse-deadline-ms: ${APP_EXTRACTION_PARSE_DEADLINE_MS:60000}
+  ocr:
+    warmup-enabled: ${OCR_WARMUP_ENABLED:true}
   tesseract:
     datapath: ${TESSDATA_PREFIX:}
   vision:
@@ -126,5 +139,8 @@ app:
       timeout-seconds: ${GEMINI_TIMEOUT:30}
   curriculum:
     sources-dir: ${CURRICULUM_SOURCES_DIR:curriculum-sources}
+    # Delay background curriculum indexing after startup so it does not
+    # compete with the first parse requests on a 0.15-CPU instance.
+    warmup-delay-seconds: ${CURRICULUM_WARMUP_DELAY_SECONDS:90}
 
 

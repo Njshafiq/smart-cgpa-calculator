@@ -149,6 +149,12 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     @Override
     public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint) {
+        return extractFromImage(imageBytes, mimeType, contextHint, 0L);
+    }
+
+    @Override
+    public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint,
+                                                    long timeoutMs) {
         if (!configured || apiKeys.isEmpty()) {
             return errorResult("Gemini Vision not configured (no API key)");
         }
@@ -172,7 +178,12 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
             //    (a timed-out request would likely time out again);
             //  - the total time across all keys is capped at timeoutSeconds,
             //    with each attempt getting only the remaining budget.
-            int totalBudgetSeconds = timeoutSeconds > 0 ? timeoutSeconds : 30;
+            int configuredBudgetSeconds = timeoutSeconds > 0 ? timeoutSeconds : 30;
+            // Caller cap (remaining parse deadline) wins over the configured
+            // timeout; floor to whole seconds so we never exceed the cap.
+            int totalBudgetSeconds = timeoutMs > 0
+                    ? (int) Math.max(1L, Math.min(configuredBudgetSeconds, timeoutMs / 1000L))
+                    : configuredBudgetSeconds;
             long deadlineNanos = System.nanoTime() + Duration.ofSeconds(totalBudgetSeconds).toNanos();
             HttpResponseWrapper lastResponse = null;
             for (int attempt = 0; attempt < apiKeys.size(); attempt++) {

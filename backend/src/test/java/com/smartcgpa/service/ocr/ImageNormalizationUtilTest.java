@@ -23,15 +23,17 @@ class ImageNormalizationUtilTest {
     }
 
     @Test
-    void normalizeCapsLongestSideAt2200() {
+    void normalizeCapsLongestSideAt1600() {
+        // Round 2 caps: 1600 / 1400 / 1000 (was 2200 / 1800 / 1200).
+        assertEquals(1600, ImageNormalizationUtil.MAX_OCR_LONGEST_SIDE);
+        assertEquals(1400, ImageNormalizationUtil.UPSCALE_TARGET_LONGEST_SIDE);
+        assertEquals(1000, ImageNormalizationUtil.TRIAL_LONGEST_SIDE);
         BufferedImage out = ImageNormalizationUtil.normalizeForOcr(image(4096, 4096));
-        assertEquals(2200, out.getWidth());
-        assertEquals(2200, out.getHeight());
+        assertEquals(1600, out.getWidth());
+        assertEquals(1600, out.getHeight());
 
-        // Previously: either dimension < 1400 triggered a 2x upscale with no
-        // cap, so 4096x1000 became 8192x2000.
         BufferedImage wide = ImageNormalizationUtil.normalizeForOcr(image(4096, 1000));
-        assertEquals(2200, wide.getWidth());
+        assertEquals(1600, wide.getWidth());
         assertTrue(wide.getHeight() < 1000);
     }
 
@@ -42,14 +44,14 @@ class ImageNormalizationUtilTest {
         assertEquals(600, small.getWidth());
         assertEquals(400, small.getHeight());
 
-        // Longest side < 1400: upscale toward ~1800, never past it.
-        BufferedImage mid = ImageNormalizationUtil.normalizeForOcr(image(1300, 1000));
-        assertEquals(1800, mid.getWidth());
-        assertTrue(mid.getHeight() <= 1800);
+        // 1000px upload: upscale toward 1400 (1.4x), not the old 1800 (1.8x).
+        BufferedImage mid = ImageNormalizationUtil.normalizeForOcr(image(1000, 600));
+        assertEquals(1400, mid.getWidth());
+        assertEquals(840, mid.getHeight());
 
-        // Already in the good range: unchanged.
-        BufferedImage good = ImageNormalizationUtil.normalizeForOcr(image(2000, 1000));
-        assertEquals(2000, good.getWidth());
+        // Already in the good range (1400..1600): unchanged.
+        BufferedImage good = ImageNormalizationUtil.normalizeForOcr(image(1500, 1000));
+        assertEquals(1500, good.getWidth());
         assertEquals(1000, good.getHeight());
     }
 
@@ -84,7 +86,7 @@ class ImageNormalizationUtilTest {
         verify(tesseract, times(4)).doOCR(captor.capture());
         List<BufferedImage> calls = captor.getAllValues();
         // First pass: full capped resolution. Trials: downscaled.
-        assertEquals(2200, Math.max(calls.get(0).getWidth(), calls.get(0).getHeight()));
+        assertEquals(1600, Math.max(calls.get(0).getWidth(), calls.get(0).getHeight()));
         for (int i = 1; i < calls.size(); i++) {
             assertTrue(Math.max(calls.get(i).getWidth(), calls.get(i).getHeight())
                             <= ImageNormalizationUtil.TRIAL_LONGEST_SIDE,
@@ -122,5 +124,42 @@ class ImageNormalizationUtilTest {
         // Unavailable OCR returns empty quickly and does not report a timeout.
         assertEquals("", safe.doOCR(image(100, 100)));
         assertFalse(safe.isLastCallTimedOut());
+    }
+
+    @Test
+    void orientationPassTimeoutsAreClampedToParseDeadline() throws Exception {
+        SafeTesseract safe = mock(SafeTesseract.class);
+        when(safe.isAvailable()).thenReturn(true);
+        when(safe.getOcrTimeoutMs()).thenReturn(15_000L);
+        when(safe.isLastCallTimedOut()).thenReturn(false);
+        when(safe.doOCR(any(BufferedImage.class))).thenReturn("x");
+
+        // Deadline 8s out, 5s reserve -> orientation budget ~3s. Every pass
+        // timeout must be clamped to that budget, not the 12s/6s defaults.
+        long deadline = System.currentTimeMillis() + 8_000L;
+        ImageNormalizationUtil.detectAndOrient(image(1600, 1200), safe, deadline);
+
+        ArgumentCaptor<Long> timeouts = ArgumentCaptor.forClass(Long.class);
+        verify(safe, atLeastOnce()).setOcrTimeoutMs(timeouts.capture());
+        // Last call restores the original timeout in the finally block.
+        java.util.List<Long> passTimeouts =
+                timeouts.getAllValues().subList(0, timeouts.getAllValues().size() - 1);
+        assertFalse(passTimeouts.isEmpty());
+        for (Long timeout : passTimeouts) {
+            assertTrue(timeout <= 3_000L,
+                    "orientation pass timeout " + timeout + "ms exceeds deadline-clamped budget");
+        }
+    }
+
+    @Test
+    void orientationSkipsOcrWhenDeadlineAlreadyExhausted() throws Exception {
+        SafeTesseract safe = mock(SafeTesseract.class);
+        when(safe.isAvailable()).thenReturn(true);
+
+        ImageNormalizationUtil.OrientationResult result = ImageNormalizationUtil.detectAndOrient(
+                image(1000, 600), safe, System.currentTimeMillis() + 1_000L);
+
+        assertEquals("", result.ocrText());
+        verify(safe, never()).doOCR(any(BufferedImage.class));
     }
 }

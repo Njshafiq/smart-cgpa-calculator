@@ -777,8 +777,14 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     }
   };
 
+  const extractionWarnings: string[] = Array.isArray(extractionData.extractionWarnings)
+    ? extractionData.extractionWarnings
+    : [];
   const hasUncertainty =
-    extractionData.needsManualReview || confirmationRows.length > 0;
+    extractionData.needsManualReview ||
+    extractionData.timedOut ||
+    extractionWarnings.length > 0 ||
+    confirmationRows.length > 0;
 
   const fileUrl = extractionData.fileUrl || null;
   const isPdf = extractionData.fileType === 'application/pdf';
@@ -988,6 +994,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               Some fields have missing credits or require verification. Confirm or edit courses below before saving.
               Saving will ask you to explicitly confirm the rows listed here.
             </p>
+            {extractionWarnings.length > 0 && (
+              <ul className="list-disc list-inside text-amber-800">
+                {extractionWarnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
+                ))}
+              </ul>
+            )}
             {confirmationRows.length > 0 && (
               <ul className="list-disc list-inside text-amber-800">
                 {confirmationRows.map((r) => (

@@ -53,8 +53,30 @@ public class SafeTesseract extends Tesseract {
     // successfully resolved datapath for a given preferred path is stable.
     // Failed datapath resolutions are NOT cached, so a path that appears
     // later (or a test's synthetic tessdata) is still picked up.
-    private static volatile boolean cliProbed = false;
+    // Only a SUCCESSFUL probe is cached. Round 1 cached failure forever:
+    // one slow first probe (2s budget on a cold 0.15-CPU instance) pinned
+    // every later parse to the native JNA path, whose threads linger.
     private static volatile String cachedCliExecutable = null;
+    // Backoff only after a probe TIMEOUT (binary exists but hangs), so a
+    // hanging binary is not re-probed for 10s on every instance; a plain
+    // not-found is cheap to re-check and is retried on the next instance.
+    private static volatile long lastProbeTimeoutAtMs = 0L;
+    static final long PROBE_TIMEOUT_BACKOFF_MS = 30_000L;
+    static final long PROBE_TIMEOUT_MS = 10_000L;
+    // Test seam: candidate override + cache reset (package-private).
+    private static volatile List<String> cliCandidatesOverride = null;
+
+    static void resetCliProbeCacheForTests() {
+        synchronized (SafeTesseract.class) {
+            cachedCliExecutable = null;
+            lastProbeTimeoutAtMs = 0L;
+            cliCandidatesOverride = null;
+        }
+    }
+
+    static void setCliCandidatesOverrideForTests(List<String> candidates) {
+        cliCandidatesOverride = candidates;
+    }
     private static final java.util.concurrent.ConcurrentHashMap<String, String> DATAPATH_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final String NULL_PREFERRED_KEY = "\0null-preferred";
@@ -212,46 +234,88 @@ public class SafeTesseract extends Tesseract {
     }
 
     /**
-     * Finds a working tesseract CLI binary on PATH or standard filesystem paths.
+     * Finds a working tesseract CLI binary. Absolute paths are preferred
+     * (existence-checked before spawning, so a missing binary fails fast
+     * without a process spawn); bare {@code tesseract} (PATH lookup) is the
+     * fallback. Success is cached; failure is NOT cached forever -- the
+     * next instance retries (with a short backoff only after a probe
+     * timeout, so a hanging binary cannot block every construction).
      */
     public static String findTesseractCli() {
-        if (cliProbed) {
-            return cachedCliExecutable;
+        String cached = cachedCliExecutable;
+        if (cached != null) {
+            return cached;
         }
         synchronized (SafeTesseract.class) {
-            if (cliProbed) {
+            if (cachedCliExecutable != null) {
                 return cachedCliExecutable;
             }
-            String found = null;
-            if (isExecutableWorking("tesseract")) {
-                found = "tesseract";
-            } else {
-                String[] standardPaths = {
-                        "/usr/bin/tesseract",
-                        "/usr/local/bin/tesseract",
-                        "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
-                        "C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe"
-                };
-                for (String p : standardPaths) {
-                    if (isExecutableWorking(p)) {
-                        found = p;
-                        break;
+            long sinceTimeout = System.currentTimeMillis() - lastProbeTimeoutAtMs;
+            if (lastProbeTimeoutAtMs > 0 && sinceTimeout < PROBE_TIMEOUT_BACKOFF_MS) {
+                log.warn("[OCR-PROBE] stage=cli-probe-backoff remainingMs={} (last probe timed out; using native fallback meanwhile)",
+                        PROBE_TIMEOUT_BACKOFF_MS - sinceTimeout);
+                return null;
+            }
+            List<String> candidates = cliCandidatesOverride != null ? cliCandidatesOverride : List.of(
+                    "/usr/bin/tesseract",
+                    "/usr/local/bin/tesseract",
+                    "tesseract",
+                    "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+                    "C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe");
+            for (String candidate : candidates) {
+                // Absolute/relative paths: cheap existence check first.
+                if (candidate.contains("/") || candidate.contains("\\")) {
+                    File bin = new File(candidate);
+                    if (!bin.isFile() || !bin.canExecute()) {
+                        continue;
                     }
                 }
+                ProbeResult result = probeExecutable(candidate, PROBE_TIMEOUT_MS);
+                if (result == ProbeResult.OK) {
+                    cachedCliExecutable = candidate;
+                    log.info("[OCR-PROBE] stage=cli-probe-ok cli='{}'", candidate);
+                    return candidate;
+                }
+                if (result == ProbeResult.TIMEOUT) {
+                    lastProbeTimeoutAtMs = System.currentTimeMillis();
+                    log.warn("[OCR-PROBE] stage=cli-probe-timeout cli='{}' timeoutMs={} (failure NOT cached; retry after {}ms backoff)",
+                            candidate, PROBE_TIMEOUT_MS, PROBE_TIMEOUT_BACKOFF_MS);
+                    return null;
+                }
+                log.warn("[OCR-PROBE] stage=cli-probe-failed cli='{}' (failure NOT cached; next instance retries)",
+                        candidate);
             }
-            cachedCliExecutable = found;
-            cliProbed = true;
-            return found;
+            return null;
         }
     }
 
-    private static boolean isExecutableWorking(String executable) {
+    private enum ProbeResult { OK, FAILED, TIMEOUT }
+
+    private static ProbeResult probeExecutable(String executable, long timeoutMs) {
+        Process p = null;
         try {
-            Process p = new ProcessBuilder(executable, "--version").start();
-            boolean ok = p.waitFor(2, TimeUnit.SECONDS);
-            return ok && p.exitValue() == 0;
+            ProcessBuilder pb = new ProcessBuilder(executable, "--version");
+            pb.environment().put("OMP_THREAD_LIMIT", "1");
+            pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+            p = pb.start();
+            boolean finished = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
+            if (!finished) {
+                // Kill AND reap: round 1 left the probe process running,
+                // competing for the tiny CPU with the parse that spawned it.
+                p.destroyForcibly();
+                p.waitFor(2, TimeUnit.SECONDS);
+                return ProbeResult.TIMEOUT;
+            }
+            return p.exitValue() == 0 ? ProbeResult.OK : ProbeResult.FAILED;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            if (p != null) {
+                p.destroyForcibly();
+            }
+            return ProbeResult.FAILED;
         } catch (Throwable t) {
-            return false;
+            return ProbeResult.FAILED;
         }
     }
 
@@ -390,6 +454,8 @@ public class SafeTesseract extends Tesseract {
 
     private String doOcrViaCli(File file) {
         Process process = null;
+        Future<String> stdoutFuture = null;
+        Future<String> stderrFuture = null;
         try {
             List<String> cmd = new ArrayList<>();
             cmd.add(cliExecutable);
@@ -419,9 +485,9 @@ public class SafeTesseract extends Tesseract {
             process = pb.start();
             final Process proc = process;
 
-            Future<String> stdoutFuture = IO_POOL.submit(() ->
+            stdoutFuture = IO_POOL.submit(() ->
                     new String(proc.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
-            Future<String> stderrFuture = IO_POOL.submit(() ->
+            stderrFuture = IO_POOL.submit(() ->
                     new String(proc.getErrorStream().readAllBytes(), StandardCharsets.UTF_8));
 
             long timeoutMs = ocrTimeoutMs;
@@ -430,13 +496,21 @@ public class SafeTesseract extends Tesseract {
                 TIMEOUT_COUNTER.incrementAndGet();
                 lastCallTimedOut = true;
                 process.destroyForcibly();
-                log.warn("Tesseract CLI process timed out after {}ms on file: {}", timeoutMs, file.getName());
+                // Reap (bounded) and cancel the IO readers so neither the
+                // child process nor its reader threads linger.
+                process.waitFor(2, TimeUnit.SECONDS);
+                stdoutFuture.cancel(true);
+                stderrFuture.cancel(true);
+                log.warn("[PARSE] stage=ocr-cli-timeout timeoutMs={} file={}", timeoutMs, file.getName());
                 return "";
             }
 
             int exitCode = process.exitValue();
-            String stdout = stdoutFuture.get(2, TimeUnit.SECONDS);
-            String stderr = stderrFuture.get(2, TimeUnit.SECONDS);
+            // Combined stdout+stderr budget <= 1s total (round 1 allowed
+            // 2s + 2s AFTER the OCR timeout, per pass).
+            long ioDeadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+            String stdout = getBeforeDeadline(stdoutFuture, ioDeadlineNanos);
+            String stderr = getBeforeDeadline(stderrFuture, ioDeadlineNanos);
 
             if (exitCode != 0) {
                 log.warn("Tesseract CLI process exited with code {} for {}. Stderr: {}. Subprocess isolated; JVM process intact.",
@@ -446,8 +520,20 @@ public class SafeTesseract extends Tesseract {
 
             return stdout != null ? stdout : "";
         } catch (InterruptedException e) {
+            // Parse-deadline cancellation lands here: kill the child so it
+            // stops competing for CPU, then restore the interrupt flag.
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+                try {
+                    process.waitFor(2, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    // Flag restored below.
+                }
+            }
+            if (stdoutFuture != null) stdoutFuture.cancel(true);
+            if (stderrFuture != null) stderrFuture.cancel(true);
             Thread.currentThread().interrupt();
-            log.warn("Tesseract CLI process was interrupted for file: {}", file.getName());
+            log.warn("[PARSE] stage=ocr-cli-interrupted file={}", file.getName());
             return "";
         } catch (Throwable t) {
             log.warn("Tesseract CLI execution failed safely: {}", t.getMessage());
@@ -456,6 +542,23 @@ public class SafeTesseract extends Tesseract {
             if (process != null && process.isAlive()) {
                 process.destroyForcibly();
             }
+        }
+    }
+
+    private static String getBeforeDeadline(Future<String> future, long deadlineNanos) {
+        long remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L;
+        try {
+            return future.get(Math.max(1L, remainingMs), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            log.warn("[PARSE] stage=ocr-cli-io-timeout (stdout/stderr not drained within combined 1s budget)");
+            return "";
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            return "";
+        } catch (Throwable t) {
+            return "";
         }
     }
 

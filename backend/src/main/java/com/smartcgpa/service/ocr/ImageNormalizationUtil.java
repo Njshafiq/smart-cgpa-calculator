@@ -29,14 +29,16 @@ public class ImageNormalizationUtil {
 
     private static final Pattern CODE_PATTERN = Pattern.compile("\\b([A-Za-z]{2,4}\\d{3,4})\\b");
 
-    /** Longest side cap for full OCR: a 4096x4096 upload is OCR'd at 2200px, not full size. */
-    public static final int MAX_OCR_LONGEST_SIDE = 2200;
+    /** Longest side cap for full OCR: a 4096x4096 upload is OCR'd at 1600px, not full size. */
+    public static final int MAX_OCR_LONGEST_SIDE = 1600;
     /** Small images are upscaled at most 2x and never past this longest side. */
-    public static final int UPSCALE_TARGET_LONGEST_SIDE = 1800;
+    public static final int UPSCALE_TARGET_LONGEST_SIDE = 1400;
     /** Rotation trials run on a downscaled image; only the winner is re-OCR'd full-size. */
-    public static final int TRIAL_LONGEST_SIDE = 1200;
-    /** Overall orientation budget: 0deg + rotation trials + winner re-OCR. */
-    public static final long ORIENTATION_BUDGET_MS = 25_000L;
+    public static final int TRIAL_LONGEST_SIDE = 1000;
+    /** Overall orientation budget cap: 0deg + rotation trials + winner re-OCR. */
+    public static final long ORIENTATION_BUDGET_MS = 20_000L;
+    /** Time kept back from the caller's parse deadline for parse/resolver/return. */
+    public static final long ORIENTATION_DEADLINE_RESERVE_MS = 5_000L;
     /** Per-trial OCR timeout for rotation candidates. */
     public static final long TRIAL_OCR_TIMEOUT_MS = 6_000L;
     /** Per-call timeout cap for the initial 0-degree OCR. */
@@ -60,6 +62,21 @@ public class ImageNormalizationUtil {
      * (a timed-out engine will almost certainly time out again).</p>
      */
     public static OrientationResult detectAndOrient(BufferedImage src, ITesseract tesseract) {
+        return detectAndOrient(src, tesseract,
+                System.currentTimeMillis() + ORIENTATION_BUDGET_MS + ORIENTATION_DEADLINE_RESERVE_MS);
+    }
+
+    /**
+     * Deadline-aware orientation: the budget is
+     * {@code min(20s, remaining parse time - reserve)} and every OCR pass
+     * timeout is clamped to the budget remaining <em>after</em> that pass's
+     * normalize/rotate work, so orientation can never eat the whole parse
+     * deadline (round-1 it had its own unclamped 25s on top of everything).
+     *
+     * @param parseDeadlineEpochMs caller's hard parse deadline (epoch millis)
+     */
+    public static OrientationResult detectAndOrient(BufferedImage src, ITesseract tesseract,
+                                                    long parseDeadlineEpochMs) {
         if (src == null) {
             return new OrientationResult(null, 0, "", 0);
         }
@@ -71,15 +88,25 @@ public class ImageNormalizationUtil {
         }
 
         long startNanos = System.nanoTime();
+        long budgetMs = Math.min(ORIENTATION_BUDGET_MS,
+                Math.max(0L, parseDeadlineEpochMs - System.currentTimeMillis()
+                        - ORIENTATION_DEADLINE_RESERVE_MS));
+        if (budgetMs <= 500L) {
+            log.warn("[PARSE] stage=orientation-skipped reason=deadline budgetMs={}", budgetMs);
+            return new OrientationResult(src, 0, "", 0);
+        }
         SafeTesseract safe = (tesseract instanceof SafeTesseract st) ? st : null;
         long originalTimeoutMs = safe != null ? safe.getOcrTimeoutMs() : 0L;
         try {
             // 1. Test 0 degrees first, at full (capped) OCR resolution, since
             // this text is what the caller parses when upright is accepted.
-            if (safe != null) {
-                safe.setOcrTimeoutMs(Math.min(originalTimeoutMs, INITIAL_OCR_TIMEOUT_MS));
-            }
+            // Normalize first, then clamp the pass timeout to what is left.
             BufferedImage norm0 = normalizeForOcr(src);
+            if (safe != null) {
+                safe.setOcrTimeoutMs(Math.min(
+                        Math.min(originalTimeoutMs, INITIAL_OCR_TIMEOUT_MS),
+                        Math.max(250L, budgetMs - elapsedMs(startNanos))));
+            }
             String text0 = doOcrSafe(tesseract, norm0);
             int score0 = scoreOcrText(text0);
 
@@ -102,19 +129,21 @@ public class ImageNormalizationUtil {
 
             int[] candidateAngles = {90, 180, 270};
             for (int angle : candidateAngles) {
-                long remainingMs = ORIENTATION_BUDGET_MS - elapsedMs(startNanos);
+                long remainingMs = budgetMs - elapsedMs(startNanos);
                 if (remainingMs <= 500) {
-                    log.warn("Orientation budget ({}ms) exhausted; returning best so far ({} deg, score={})",
-                            ORIENTATION_BUDGET_MS, bestAngle, bestScore);
+                    log.warn("[PARSE] stage=orientation-budget-exhausted budgetMs={} bestAngle={} bestScore={}",
+                            budgetMs, bestAngle, bestScore);
                     break;
-                }
-                if (safe != null) {
-                    safe.setOcrTimeoutMs(Math.min(TRIAL_OCR_TIMEOUT_MS, remainingMs));
                 }
                 BufferedImage rotated = rotate(src, angle);
                 // Trial OCR on a downscaled image: enough to score
                 // orientation, far cheaper than full-resolution OCR.
                 BufferedImage trial = normalizeForOcr(rotated, TRIAL_LONGEST_SIDE);
+                if (safe != null) {
+                    // Clamp after rotate+normalize, not before.
+                    safe.setOcrTimeoutMs(Math.min(TRIAL_OCR_TIMEOUT_MS,
+                            Math.max(250L, budgetMs - elapsedMs(startNanos))));
+                }
                 String txt = doOcrSafe(tesseract, trial);
                 int score = scoreOcrText(txt);
 
@@ -140,12 +169,14 @@ public class ImageNormalizationUtil {
             // resolution (within the remaining budget) so the caller parses
             // full-quality text, not the downscaled trial text.
             if (bestFromTrial && bestAngle != 0 && !(safe != null && safe.isLastCallTimedOut())) {
-                long remainingMs = ORIENTATION_BUDGET_MS - elapsedMs(startNanos);
+                long remainingMs = budgetMs - elapsedMs(startNanos);
                 if (remainingMs > 1_000) {
+                    BufferedImage fullImage = normalizeForOcr(bestImage);
                     if (safe != null) {
-                        safe.setOcrTimeoutMs(Math.min(originalTimeoutMs, remainingMs));
+                        safe.setOcrTimeoutMs(Math.min(originalTimeoutMs,
+                                Math.max(250L, budgetMs - elapsedMs(startNanos))));
                     }
-                    String fullText = doOcrSafe(tesseract, normalizeForOcr(bestImage));
+                    String fullText = doOcrSafe(tesseract, fullImage);
                     int fullScore = scoreOcrText(fullText);
                     if (fullScore >= bestScore) {
                         bestText = fullText;
@@ -233,10 +264,10 @@ public class ImageNormalizationUtil {
      * <p>Scaling is bounded in both directions: the longest side is capped
      * at {@link #MAX_OCR_LONGEST_SIDE} (a 4096x4096 upload is downscaled,
      * not OCR'd full-size), and upscaling only happens when the longest
-     * side is below 1400px, at most 2x and never past
-     * {@link #UPSCALE_TARGET_LONGEST_SIDE}. Previously either dimension
-     * below 1400 triggered a 2x upscale with no cap, so e.g. 4096x1000
-     * became 8192x2000.</p>
+     * side is below {@link #UPSCALE_TARGET_LONGEST_SIDE}, at most 2x and
+     * never past it. On a 0.15-CPU instance OCR cost grows with pixel
+     * count, so caps were lowered in round 2 (2200/1800/1200 -&gt;
+     * 1600/1400/1000): a 1000px upload is now OCR'd at 1400px, not 1800px.</p>
      */
     public static BufferedImage normalizeForOcr(BufferedImage src) {
         return normalizeForOcr(src, MAX_OCR_LONGEST_SIDE);
@@ -254,7 +285,7 @@ public class ImageNormalizationUtil {
         double scale;
         if (longest > cap) {
             scale = (double) cap / longest;
-        } else if (longest < 1400) {
+        } else if (longest < UPSCALE_TARGET_LONGEST_SIDE) {
             int upscaleTarget = Math.min(UPSCALE_TARGET_LONGEST_SIDE, cap);
             scale = Math.min(2.0, (double) upscaleTarget / longest);
             if (scale < 1.0) scale = 1.0;
@@ -304,36 +335,33 @@ public class ImageNormalizationUtil {
     }
 
     private static BufferedImage enhanceContrast(BufferedImage grayImg) {
-        int w = grayImg.getWidth();
-        int h = grayImg.getHeight();
-        BufferedImage result = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_GRAY);
-
+        // 256-entry LUT over the raw byte raster. The previous per-pixel
+        // getSample/setSample loop was a measurable slice of parse time on
+        // a 0.15-CPU instance (millions of bounds-checked raster calls).
+        if (grayImg.getType() != BufferedImage.TYPE_BYTE_GRAY
+                || !(grayImg.getRaster().getDataBuffer()
+                        instanceof java.awt.image.DataBufferByte buffer)) {
+            return grayImg;
+        }
+        byte[] data = buffer.getData();
         int min = 255;
         int max = 0;
-
-        // Sample min and max luminosity
-        for (int y = 0; y < h; y += 4) {
-            for (int x = 0; x < w; x += 4) {
-                int val = grayImg.getRaster().getSample(x, y, 0);
-                if (val < min) min = val;
-                if (val > max) max = val;
-            }
+        for (int i = 0; i < data.length; i += 16) {
+            int val = data[i] & 0xFF;
+            if (val < min) min = val;
+            if (val > max) max = val;
         }
-
         if (max <= min) return grayImg;
 
         double factor = 255.0 / (max - min);
-
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int val = grayImg.getRaster().getSample(x, y, 0);
-                int stretched = (int) ((val - min) * factor);
-                if (stretched < 0) stretched = 0;
-                if (stretched > 255) stretched = 255;
-                result.getRaster().setSample(x, y, 0, stretched);
-            }
+        int[] lut = new int[256];
+        for (int v = 0; v < 256; v++) {
+            int stretched = (int) ((v - min) * factor);
+            lut[v] = stretched < 0 ? 0 : Math.min(stretched, 255);
         }
-
-        return result;
+        for (int i = 0; i < data.length; i++) {
+            data[i] = (byte) lut[data[i] & 0xFF];
+        }
+        return grayImg;
     }
 }

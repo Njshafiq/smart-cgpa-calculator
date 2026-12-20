@@ -7,6 +7,7 @@ import {
   PARSE_TIMEOUT_MESSAGE,
   PARSE_TIMEOUT_MS,
 } from '../config/api';
+import { shouldRejectExtractionResult } from '../utils/extractionResult';
 
 console.log('--- Running Marksheet Parse Timeout Tests ---');
 
@@ -237,6 +238,54 @@ async function main() {
       'after a wake retry, a hanging attempt times out and stops retrying',
     );
   }
+
+  // Uploader gate: partial (timed-out) results reach review, junk is rejected
+  assert(
+    shouldRejectExtractionResult({ isAcademicDocument: false, subjects: [] }),
+    'non-academic empty result is rejected',
+  );
+  assert(
+    !shouldRejectExtractionResult({
+      isAcademicDocument: true,
+      subjects: [],
+      needsManualReview: true,
+      timedOut: true,
+      extractionWarnings: ['Parsing timed out on the server.'],
+    }),
+    'timed-out partial result is NOT rejected (goes to manual review)',
+  );
+  assert(
+    !shouldRejectExtractionResult({
+      isAcademicDocument: false,
+      subjects: [],
+      timedOut: true,
+    }),
+    'timedOut alone exempts the gate',
+  );
+  assert(
+    !shouldRejectExtractionResult({
+      isAcademicDocument: false,
+      subjects: [],
+      needsManualReview: true,
+    }),
+    'needsManualReview alone exempts the gate',
+  );
+  assert(
+    !shouldRejectExtractionResult({
+      isAcademicDocument: false,
+      subjects: [],
+      extractionWarnings: ['Vision check skipped; please verify manually'],
+    }),
+    'extractionWarnings alone exempt the gate',
+  );
+  assert(
+    !shouldRejectExtractionResult({ isAcademicDocument: false, subjects: [{ subjectCode: 'CS3351' }] }),
+    'result with subjects is not rejected',
+  );
+  assert(
+    !shouldRejectExtractionResult({ isAcademicDocument: true, subjects: [] }),
+    'academic document with no subjects yet is not rejected',
+  );
 
   console.log(`Parse timeout tests passed: ${passedTests}`);
 }

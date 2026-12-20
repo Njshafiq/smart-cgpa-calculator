@@ -26,6 +26,7 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,6 +37,13 @@ import java.math.BigDecimal;
 import java.awt.geom.Rectangle2D;
 import java.util.*;
 
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,23 +78,127 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     private int pdfDpi = 200;
 
     /**
-     * Overall parse budget. OCR, rotation retries and Vision are all
-     * individually bounded, but without a shared deadline they stacked
-     * (orientation trials + PDF page OCR + per-page Vision) past 120s on a
-     * small instance. Work that would start after this budget is skipped
-     * with an extraction warning (which forces manual review) instead of
-     * hanging the request.
+     * Hard overall parse budget (round 2). Round 1's 75s deadline was only
+     * cooperative: stages checked it between passes, but a single stuck
+     * stage (orientation OCR, Vision, CLI IO) could blow straight past it
+     * and the request hung with 0 bytes. Now the whole extraction core runs
+     * on a bounded executor (1 thread, queue of 2 -- a 0.15-CPU instance
+     * cannot OCR in parallel anyway) and the request thread waits at most
+     * this long, then returns a 200 partial result (timedOut=true) instead
+     * of hanging or 503/504-ing (which would trigger frontend wake-retries).
+     * Cooperative per-stage clamps below still apply inside the budget.
      */
-    @org.springframework.beans.factory.annotation.Value("${app.extraction.parse-deadline-ms:75000}")
-    private long parseDeadlineMs = 75_000L;
+    @org.springframework.beans.factory.annotation.Value("${app.extraction.parse-deadline-ms:60000}")
+    private long parseDeadlineMs = 60_000L;
 
     public void setParseDeadlineMs(long parseDeadlineMs) {
         this.parseDeadlineMs = parseDeadlineMs;
     }
 
-    private long parseDeadlineFrom(long startMs) {
-        long budget = parseDeadlineMs > 0 ? parseDeadlineMs : 75_000L;
-        return startMs + budget;
+    private long effectiveParseDeadlineMs() {
+        return parseDeadlineMs > 0 ? parseDeadlineMs : 60_000L;
+    }
+
+    private final ThreadPoolExecutor extractionExecutor = new ThreadPoolExecutor(
+            1, 1, 60L, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(2),
+            runnable -> {
+                Thread t = new Thread(runnable, "marksheet-extraction");
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
+
+    {
+        // Idle extraction threads (many short-lived instances in tests) expire.
+        extractionExecutor.allowCoreThreadTimeOut(true);
+    }
+
+    /** reqId from the controller (MDC), or a fresh one for direct callers/tests. */
+    private static String currentReqId() {
+        String reqId = MDC.get("reqId");
+        return reqId != null && !reqId.isBlank()
+                ? reqId
+                : UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    /**
+     * Partial result for deadline expiry / queue-full: HTTP 200 with empty
+     * subjects, manual review forced, and a clear warning. isAcademicDocument
+     * stays true for frontend compatibility (the uploader gate also exempts
+     * timedOut/needsManualReview/extractionWarnings).
+     */
+    private static ExtractionResultDto partialTimedOutResult(UUID uploadId, String warning) {
+        return new ExtractionResultDto(
+                uploadId, null, null, 1, null,
+                BigDecimal.ZERO, true, List.of(),
+                "[Structured Notice: " + warning + "]",
+                true, null, null, null, null, null, null, null,
+                List.of(warning), true);
+    }
+
+    /**
+     * Runs the extraction core on the bounded executor with a hard wait.
+     * Queue wait counts against the budget (the core receives the same
+     * deadline epoch), so a queued request cannot stack a full second
+     * budget behind the running one.
+     */
+    private ExtractionResultDto runExtractionBounded(UUID uploadId, String storagePath,
+                                                     String mimeType, boolean aiConsent, String reqId) {
+        long budgetMs = effectiveParseDeadlineMs();
+        long startMs = System.currentTimeMillis();
+        long deadlineEpochMs = startMs + budgetMs;
+        Future<ExtractionResultDto> future;
+        try {
+            future = extractionExecutor.submit(() ->
+                    extractTextAndParse(uploadId, storagePath, mimeType, aiConsent, reqId, deadlineEpochMs));
+        } catch (RejectedExecutionException e) {
+            log.warn("[PARSE][reqId={}] stage=queue-full budgetMs={} (extraction busy; returning partial result)",
+                    reqId, budgetMs);
+            return partialTimedOutResult(uploadId,
+                    "Server is busy parsing another marksheet right now. Please wait a few seconds and tap Retry.");
+        }
+        try {
+            return future.get(budgetMs, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            log.warn("[PARSE][reqId={}] stage=deadline-expiry budgetMs={} elapsedMs={} (returning 200 partial result, timedOut=true)",
+                    reqId, budgetMs, System.currentTimeMillis() - startMs);
+            return partialTimedOutResult(uploadId,
+                    "Parsing timed out on the server. Please tap Retry, ideally with a smaller, clearer image (or a PDF), or enter subjects manually.");
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            log.warn("[PARSE][reqId={}] stage=deadline-interrupted elapsedMs={}",
+                    reqId, System.currentTimeMillis() - startMs);
+            return partialTimedOutResult(uploadId,
+                    "Parsing was interrupted on the server. Please tap Retry.");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("Marksheet extraction failed: " + cause.getMessage(), cause);
+        }
+    }
+
+    /** Clamps an OCR pass timeout to the time left before the parse deadline. */
+    private static void clampOcrTimeout(ITesseract tesseract, long deadlineMs, String reqId, String stage) {
+        if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe) {
+            long clamped = Math.min(safe.getOcrTimeoutMs(), Math.max(250L, remainingMs(deadlineMs)));
+            safe.setOcrTimeoutMs(clamped);
+            log.info("[PARSE][reqId={}] stage={} ocrTimeoutMs={} remainingMs={}",
+                    reqId, stage, clamped, remainingMs(deadlineMs));
+        }
+    }
+
+    private static void logOcrTimeoutIfAny(ITesseract tesseract, String reqId, String stage) {
+        if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe && safe.isLastCallTimedOut()) {
+            log.warn("[PARSE][reqId={}] stage=ocr-timeout at={}", reqId, stage);
+        }
     }
 
     private static long remainingMs(long deadlineMs) {
@@ -196,7 +308,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     @Override
     public ExtractionResultDto processMarksheet(UUID userId, MultipartFile file, boolean aiConsent) {
+        String reqId = currentReqId();
+        log.info("[PARSE][reqId={}] stage=service-start mode=authenticated sizeBytes={} contentType={} aiConsent={}",
+                reqId, file != null ? file.getSize() : -1,
+                file != null ? file.getContentType() : null, aiConsent);
         FileStorageService.StoredFile stored = fileStorageService.storeMarksheet(userId, file);
+        log.info("[PARSE][reqId={}] stage=stored mode=authenticated sizeBytes={} mimeType={}",
+                reqId, stored.sizeBytes(), stored.mimeType());
         UserEntity user = userId != null ? userRepository.findById(userId).orElse(null) : null;
 
         MarksheetUploadEntity uploadEntity = new MarksheetUploadEntity();
@@ -208,7 +326,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         uploadEntity.setExtractionStatus("PROCESSING");
         uploadEntity = uploadRepository.save(uploadEntity);
 
-        ExtractionResultDto result = extractTextAndParse(uploadEntity.getId(), stored.storagePath(), stored.mimeType(), aiConsent);
+        // Bounded + hard deadline: a timed-out result is a normal partial
+        // DTO (empty subjects, needsManualReview), so the persistence below
+        // records NEEDS_REVIEW instead of crashing or hanging.
+        ExtractionResultDto result = runExtractionBounded(
+                uploadEntity.getId(), stored.storagePath(), stored.mimeType(), aiConsent, reqId);
+        log.info("[PARSE][reqId={}] stage=extraction-returned mode=authenticated subjects={} needsManualReview={} timedOut={}",
+                reqId, result.subjects().size(), result.needsManualReview(), result.timedOut());
 
         uploadEntity.setExtractionStatus(result.needsManualReview() ? "NEEDS_REVIEW" : "COMPLETED");
         uploadEntity.setOverallConfidence(result.overallConfidence());
@@ -247,22 +371,29 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     @Override
     public ExtractionResultDto processEphemeralMarksheet(MultipartFile file, boolean aiConsent) {
+        String reqId = currentReqId();
+        log.info("[PARSE][reqId={}] stage=service-start mode=guest sizeBytes={} contentType={} aiConsent={}",
+                reqId, file != null ? file.getSize() : -1,
+                file != null ? file.getContentType() : null, aiConsent);
         FileStorageService.StoredFile stored = fileStorageService.storeEphemeral(file);
+        log.info("[PARSE][reqId={}] stage=stored mode=guest sizeBytes={} mimeType={}",
+                reqId, stored.sizeBytes(), stored.mimeType());
         try {
-            return extractTextAndParse(null, stored.storagePath(), stored.mimeType(), aiConsent);
+            ExtractionResultDto result = runExtractionBounded(
+                    null, stored.storagePath(), stored.mimeType(), aiConsent, reqId);
+            log.info("[PARSE][reqId={}] stage=extraction-returned mode=guest subjects={} needsManualReview={} timedOut={}",
+                    reqId, result.subjects().size(), result.needsManualReview(), result.timedOut());
+            return result;
         } finally {
             fileStorageService.deleteFile(stored.storagePath());
         }
     }
 
-    private ExtractionResultDto extractTextAndParse(UUID uploadId, String storagePath, String mimeType) {
-        return extractTextAndParse(uploadId, storagePath, mimeType, false);
-    }
-
-    private ExtractionResultDto extractTextAndParse(UUID uploadId, String storagePath, String mimeType, boolean aiConsent) {
-        String requestId = UUID.randomUUID().toString().substring(0, 8);
+    private ExtractionResultDto extractTextAndParse(UUID uploadId, String storagePath, String mimeType,
+                                                    boolean aiConsent, String requestId, long deadlineMs) {
         long tStart = System.currentTimeMillis();
-        long deadlineMs = parseDeadlineFrom(tStart);
+        log.info("[PARSE][reqId={}] stage=extraction-start mimeType={} aiConsent={} remainingMs={}",
+                requestId, mimeType, aiConsent, remainingMs(deadlineMs));
         // Declared before OCR so PDF/Vision truncation can warn; any
         // warning forces needsManualReview below (existing pattern).
         List<String> extractionWarnings = new ArrayList<>();
@@ -284,16 +415,20 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 if (pdfPages > maxPdfPages) {
                     throw new IllegalArgumentException(String.format("PDF exceeds maximum allowed page count of %d pages (found %d pages).", maxPdfPages, pdfPages));
                 }
+                log.info("[PARSE][reqId={}] stage=pdf-open pages={} remainingMs={}",
+                        requestId, pdfPages, remainingMs(deadlineMs));
                 long t0 = System.currentTimeMillis();
                 PDFTextStripper stripper = new PDFTextStripper();
                 rawText = stripper.getText(document);
                 tPdfBox = System.currentTimeMillis() - t0;
+                log.info("[PARSE][reqId={}] stage=pdf-text chars={} elapsedMs={}",
+                        requestId, rawText == null ? 0 : rawText.trim().length(), tPdfBox);
 
                 // If PDF has no text layer (e.g. vector-rendered canvas or scanned page in PDF)
                 if (rawText == null || rawText.trim().length() < 20) {
                     log.info("[PERF][reqId={}] PDF has minimal text stream ({} chars), invoking OCR on rendered pages at {} DPI",
                             requestId, rawText == null ? 0 : rawText.trim().length(), pdfDpi);
-                    PdfOcrResult ocrResult = performOcrOnPdf(document, deadlineMs);
+                    PdfOcrResult ocrResult = performOcrOnPdf(document, deadlineMs, requestId, aiConsent);
                     extractionWarnings.addAll(ocrResult.warnings());
                     rawText = ocrResult.text();
                     orientedImageBytes = ocrResult.firstPageBytes();
@@ -316,18 +451,31 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(sourceFile, maxImageWidth, maxImageHeight, maxImagePixels);
                 if (orig != null) {
                     dimensions = orig.getWidth() + "x" + orig.getHeight();
+                    log.info("[PARSE][reqId={}] stage=image-decoded dims={} remainingMs={}",
+                            requestId, dimensions, remainingMs(deadlineMs));
                     int timeoutsBefore = com.smartcgpa.service.ocr.SafeTesseract.getGlobalTimeoutCount();
                     ITesseract tesseract = createTesseractInstance();
                     long tOcr0 = System.currentTimeMillis();
+                    log.info("[PARSE][reqId={}] stage=orientation-start dims={} remainingMs={}",
+                            requestId, dimensions, remainingMs(deadlineMs));
                     com.smartcgpa.service.ocr.ImageNormalizationUtil.OrientationResult orientResult =
-                            com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(orig, tesseract);
+                            com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(orig, tesseract, deadlineMs);
                     tTesseract = System.currentTimeMillis() - tOcr0;
                     timeoutCount = com.smartcgpa.service.ocr.SafeTesseract.getGlobalTimeoutCount() - timeoutsBefore;
+                    log.info("[PARSE][reqId={}] stage=orientation-end angle={} score={} ocrTimeouts={} elapsedMs={} remainingMs={}",
+                            requestId, orientResult.rotationAngle(), orientResult.score(),
+                            timeoutCount, tTesseract, remainingMs(deadlineMs));
                     tPrep = Math.max(0, (System.currentTimeMillis() - tImg0) - tTesseract);
                     rawText = orientResult.ocrText();
-                    orientedImageBytes = com.smartcgpa.service.ocr.ImageNormalizationUtil.toByteArray(orientResult.orientedImage(), "png");
+                    // PNG encode only when Vision may actually run: round 1
+                    // paid it on every parse, including aiConsent=false.
+                    if (aiConsent) {
+                        orientedImageBytes = com.smartcgpa.service.ocr.ImageNormalizationUtil.toByteArray(orientResult.orientedImage(), "png");
+                    }
                 } else {
-                    rawText = performOcrOnFile(sourceFile, deadlineMs);
+                    log.info("[PARSE][reqId={}] stage=image-decode-null fallback=direct-ocr remainingMs={}",
+                            requestId, remainingMs(deadlineMs));
+                    rawText = performOcrOnFile(sourceFile, deadlineMs, requestId);
                     tPrep = System.currentTimeMillis() - tImg0;
                 }
             } catch (IllegalArgumentException e) {
@@ -339,7 +487,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 // after orientation OCR already consumed the budget or timed
                 // out: that repeat was part of the >120s hang.
                 if (timeoutCount == 0 && remainingMs(deadlineMs) > 10_000) {
-                    rawText = performOcrOnFile(sourceFile, deadlineMs);
+                    rawText = performOcrOnFile(sourceFile, deadlineMs, requestId);
                 } else {
                     rawText = "";
                     extractionWarnings.add("OCR did not complete within the parse time budget; please verify manually");
@@ -355,6 +503,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         }
 
         long tParse0 = System.currentTimeMillis();
+        log.info("[PARSE][reqId={}] stage=parse-start rawTextChars={} ocrTimeouts={} remainingMs={}",
+                requestId, rawText.length(), timeoutCount, remainingMs(deadlineMs));
 
         // 1. Extract Register Number
         String registerNumber = null;
@@ -746,18 +896,23 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 || (hasAcademicSignals && extractedSubjects.size() < 6)
         );
 
-        if (shouldTriggerVision && remainingMs(deadlineMs) <= 5_000) {
-            // A Vision call can take up to its provider timeout; starting
-            // one with no budget left is how slow OCR + Vision exceeded
-            // the client timeout. Skip it and flag for manual review.
+        log.info("[PARSE][reqId={}] stage=parse-end subjects={} elapsedMs={} remainingMs={} visionTriggered={}",
+                requestId, extractedSubjects.size(), System.currentTimeMillis() - tParse0,
+                remainingMs(deadlineMs), shouldTriggerVision);
+        if (shouldTriggerVision && remainingMs(deadlineMs) < 8_000) {
+            // Vision needs a real slice of budget; starting one with <8s
+            // left (round 1: <=5s, then a full unclamped 30s provider call)
+            // is how slow OCR + Vision exceeded the client timeout.
             extractionWarnings.add("Vision check skipped because OCR used the parse time budget; please verify manually");
-            log.warn("[PERF][reqId={}] Skipping Vision: parse deadline nearly exhausted ({}ms remaining)",
+            log.warn("[PARSE][reqId={}] stage=vision-skipped reason=deadline remainingMs={}",
                     requestId, remainingMs(deadlineMs));
             shouldTriggerVision = false;
         }
 
         if (shouldTriggerVision) {
             long tGemini0 = System.currentTimeMillis();
+            log.info("[PARSE][reqId={}] stage=vision-start remainingMs={}",
+                    requestId, remainingMs(deadlineMs));
             try {
                 // F4: Vision runs per page (up to maxPdfPages), not page 1 only,
                 // and its rows are merged with OCR rows instead of replacing them.
@@ -770,12 +925,22 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 for (byte[] imgBytes : pageImages) {
                     pageIndex++;
                     if (imgBytes == null || imgBytes.length == 0) continue;
-                    if (remainingMs(deadlineMs) <= 5_000) {
+                    if (remainingMs(deadlineMs) < 8_000) {
                         extractionWarnings.add("Vision stopped after " + (pageIndex - 1) + " of " + pageImages.size()
                                 + " pages due to the parse time budget; please verify manually");
+                        log.warn("[PARSE][reqId={}] stage=vision-stopped page={} remainingMs={}",
+                                requestId, pageIndex, remainingMs(deadlineMs));
                         break;
                     }
-                    RawVisionObservationDto visionObs = visionProvider.extractFromImage(imgBytes, "image/png", "Academic marksheet, semester examination grade sheet, or student record, page " + pageIndex);
+                    // Clamp the provider to the remaining budget minus a
+                    // 2s reserve for resolver/serialization/return.
+                    long visionTimeoutMs = Math.max(1_000L, remainingMs(deadlineMs) - 2_000L);
+                    log.info("[PARSE][reqId={}] stage=vision-page-start page={} visionTimeoutMs={} remainingMs={}",
+                            requestId, pageIndex, visionTimeoutMs, remainingMs(deadlineMs));
+                    RawVisionObservationDto visionObs = visionProvider.extractFromImage(imgBytes, "image/png", "Academic marksheet, semester examination grade sheet, or student record, page " + pageIndex, visionTimeoutMs);
+                    log.info("[PARSE][reqId={}] stage=vision-page-end page={} success={} remainingMs={}",
+                            requestId, pageIndex,
+                            visionObs != null && visionObs.success(), remainingMs(deadlineMs));
                     if (visionObs == null || !visionObs.success() || visionObs.subjects() == null || visionObs.subjects().isEmpty()) {
                         continue;
                     }
@@ -801,7 +966,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     AcademicDataResolver.ResolutionContext visionCtx = AcademicDataResolver.ResolutionContext.of(
                             detectedUniv, effectiveReg, detectedDept, semesterNumber
                     );
+                    log.info("[PARSE][reqId={}] stage=resolver-start source=vision page={} remainingMs={}",
+                            requestId, pageIndex, remainingMs(deadlineMs));
                     List<ExtractedSubjectDto> resolvedVision = academicDataResolver.resolveVisionObservations(visionObs, visionCtx);
+                    log.info("[PARSE][reqId={}] stage=resolver-end source=vision page={} subjects={} remainingMs={}",
+                            requestId, pageIndex, resolvedVision.size(), remainingMs(deadlineMs));
                     extractedSubjects = mergeVisionSubjects(extractedSubjects, resolvedVision);
 
                     if (visionObs.detectedRegisterNumber() != null && registerNumber == null) {
@@ -812,9 +981,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                 }
             } catch (Exception e) {
-                log.warn("[PERF][reqId={}] Vision AI fallback extraction encountered error: {}", requestId, e.getMessage());
+                log.warn("[PARSE][reqId={}] stage=vision-error error={}", requestId, e.getMessage());
             } finally {
                 tGemini = System.currentTimeMillis() - tGemini0;
+                log.info("[PARSE][reqId={}] stage=vision-end elapsedMs={} remainingMs={}",
+                        requestId, tGemini, remainingMs(deadlineMs));
             }
         }
 
@@ -822,10 +993,16 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
         // Final Resolution: Resolve all extracted subjects against curriculum records and attach evidence
         if (academicDataResolver != null && !extractedSubjects.isEmpty()) {
+            long tResolver0 = System.currentTimeMillis();
+            log.info("[PARSE][reqId={}] stage=resolver-start source=final subjects={} remainingMs={}",
+                    requestId, extractedSubjects.size(), remainingMs(deadlineMs));
             AcademicDataResolver.ResolutionContext context = AcademicDataResolver.ResolutionContext.of(
                     detectedUniv, finalRegulation, detectedDept, semesterNumber
             );
             extractedSubjects = academicDataResolver.resolveSubjects(extractedSubjects, context);
+            log.info("[PARSE][reqId={}] stage=resolver-end source=final subjects={} elapsedMs={} remainingMs={}",
+                    requestId, extractedSubjects.size(),
+                    System.currentTimeMillis() - tResolver0, remainingMs(deadlineMs));
         }
 
         boolean isAcademicDocument = hasAcademicSignals || !extractedSubjects.isEmpty();
@@ -846,6 +1023,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         long totalDuration = System.currentTimeMillis() - tStart;
         log.info("[PERF][reqId={}] Marksheet extraction completed in {} ms | Pages: {} | Dim: {} | PDFBox: {} ms | Prep: {} ms | Tesseract: {} ms (Timeouts: {}) | Gemini: {} ms | Parse: {} ms | Subjects: {}",
                 requestId, totalDuration, pdfPages, dimensions, tPdfBox, tPrep, tTesseract, timeoutCount, tGemini, tParse, extractedSubjects.size());
+        log.info("[PARSE][reqId={}] stage=extraction-complete totalMs={} subjects={} needsManualReview={} warnings={} ocrTimeouts={}",
+                requestId, totalDuration, extractedSubjects.size(), needsManualReview,
+                extractionWarnings.size(), timeoutCount);
 
         return new ExtractionResultDto(
                 uploadId,
@@ -864,7 +1044,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 detectedDegree,
                 null,
                 detectedAcadYear,
-                detectedExamPeriod
+                detectedExamPeriod,
+                // Structured warnings (also appended to rawText above for
+                // backward compatibility) + timedOut=false on normal return.
+                List.copyOf(extractionWarnings),
+                false
         );
     }
 
@@ -875,14 +1059,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         this.maxPdfPages = maxPages;
     }
 
-    private String performOcrOnFile(File file, long deadlineMs) {
+    private String performOcrOnFile(File file, long deadlineMs, String reqId) {
         try {
             BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(file, maxImageWidth, maxImageHeight, maxImagePixels);
             if (orig == null) {
                 ITesseract tesseract = createTesseractInstance();
-                return tesseract.doOCR(file);
+                // Round 1 left this pass at the full default timeout.
+                clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-file-start");
+                String text = tesseract.doOCR(file);
+                logOcrTimeoutIfAny(tesseract, reqId, "ocr-file");
+                return text;
             }
-            return performNormalizedOcr(orig, deadlineMs);
+            return performNormalizedOcr(orig, deadlineMs, reqId);
         } catch (IllegalArgumentException e) {
             log.error("Image security check failed in performOcrOnFile: {}", e.getMessage());
             throw e;
@@ -903,7 +1091,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             List<String> warnings
     ) {}
 
-    private PdfOcrResult performOcrOnPdf(PDDocument document, long deadlineMs) {
+    private PdfOcrResult performOcrOnPdf(PDDocument document, long deadlineMs, String reqId, boolean aiConsent) {
         StringBuilder sb = new StringBuilder();
         List<String> warnings = new ArrayList<>();
         byte[] firstPageBytes = null;
@@ -929,10 +1117,15 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 BufferedImage image = renderer.renderImageWithDPI(i, pdfDpi);
                 if (i == 0 && image != null) {
                     dimensions = image.getWidth() + "x" + image.getHeight() + " (" + pdfDpi + " DPI)";
-                    try (java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
-                        javax.imageio.ImageIO.write(image, "PNG", baos);
-                        firstPageBytes = baos.toByteArray();
-                    } catch (Exception ignored) {}
+                    log.info("[PARSE][reqId={}] stage=pdf-page-rendered page={} dims={} remainingMs={}",
+                            reqId, i + 1, dimensions, remainingMs(deadlineMs));
+                    // First-page PNG only when Vision may run (aiConsent).
+                    if (aiConsent) {
+                        try (java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
+                            javax.imageio.ImageIO.write(image, "PNG", baos);
+                            firstPageBytes = baos.toByteArray();
+                        } catch (Exception ignored) {}
+                    }
                 }
                 long tNorm0 = System.currentTimeMillis();
                 BufferedImage norm0 = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(image);
@@ -940,10 +1133,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
                 long tOcr0 = System.currentTimeMillis();
                 ITesseract tesseract = createTesseractInstance();
-                if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe) {
-                    safe.setOcrTimeoutMs(Math.min(safe.getOcrTimeoutMs(), Math.max(250, remainingMs(deadlineMs))));
-                }
+                clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-pdf-page-start");
                 String text0 = tesseract.doOCR(norm0);
+                logOcrTimeoutIfAny(tesseract, reqId, "ocr-pdf-page");
                 totalTesseractMs += (System.currentTimeMillis() - tOcr0);
                 boolean pageOcrTimedOut = tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe
                         && safe.isLastCallTimedOut();
@@ -959,7 +1151,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     totalRenderPrepMs += (System.currentTimeMillis() - tRot0);
 
                     long tOcrRot0 = System.currentTimeMillis();
+                    // Re-clamp: the first pass already consumed part of the
+                    // budget (round 1 reused its timeout for the 2nd pass).
+                    clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-pdf-rot180-start");
                     String text180 = tesseract.doOCR(norm180);
+                    logOcrTimeoutIfAny(tesseract, reqId, "ocr-pdf-rot180");
                     totalTesseractMs += (System.currentTimeMillis() - tOcrRot0);
                     if (text180 != null && text180.trim().length() > (text0 == null ? 0 : text0.trim().length())) {
                         text0 = text180;
@@ -982,14 +1178,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return new PdfOcrResult(sb.toString(), firstPageBytes, pages, dimensions, totalRenderPrepMs, totalTesseractMs, (timeoutsAfter - timeoutsBefore), warnings);
     }
 
-    private String performNormalizedOcr(BufferedImage srcImage, long deadlineMs) {
+    private String performNormalizedOcr(BufferedImage srcImage, long deadlineMs, String reqId) {
         ITesseract tesseract = createTesseractInstance();
         try {
-            if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe) {
-                safe.setOcrTimeoutMs(Math.min(safe.getOcrTimeoutMs(), Math.max(250, remainingMs(deadlineMs))));
-            }
+            // Normalize first, then clamp to what actually remains.
             BufferedImage norm0 = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(srcImage);
+            clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-normalized-start");
             String text0 = tesseract.doOCR(norm0);
+            logOcrTimeoutIfAny(tesseract, reqId, "ocr-normalized");
             boolean timedOut = tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe
                     && safe.isLastCallTimedOut();
 
@@ -999,7 +1195,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             if ((text0 == null || text0.trim().length() < 30) && !timedOut && remainingMs(deadlineMs) > 7_000) {
                 BufferedImage rot180 = com.smartcgpa.service.ocr.ImageNormalizationUtil.rotate(srcImage, 180);
                 BufferedImage norm180 = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(rot180);
+                clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-rot180-start");
                 String text180 = tesseract.doOCR(norm180);
+                logOcrTimeoutIfAny(tesseract, reqId, "ocr-rot180");
                 if (text180 != null && text180.trim().length() > (text0 == null ? 0 : text0.trim().length())) {
                     return text180;
                 }
@@ -1011,7 +1209,10 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 return "";
             }
             try {
-                return tesseract.doOCR(srcImage);
+                clampOcrTimeout(tesseract, deadlineMs, reqId, "ocr-fallback-start");
+                String text = tesseract.doOCR(srcImage);
+                logOcrTimeoutIfAny(tesseract, reqId, "ocr-fallback");
+                return text;
             } catch (Throwable fallbackErr) {
                 return "";
             }
@@ -1134,14 +1335,17 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return result;
     }
 
-    /** One image per page, up to maxPdfPages, for per-page Vision (F4). */
+    /** Max pages sent to Vision per parse (round 2 cap; was maxPdfPages). */
+    static final int MAX_VISION_PAGES = 3;
+
+    /** One image per page, up to {@link #MAX_VISION_PAGES}, for per-page Vision (F4). */
     private List<byte[]> extractPageImageBytes(File sourceFile, String mimeType, byte[] orientedImageBytes, long deadlineMs) {
         List<byte[]> pages = new ArrayList<>();
         try {
             if ("application/pdf".equals(mimeType)) {
                 try (PDDocument doc = Loader.loadPDF(sourceFile)) {
                     int pageLimit = maxPdfPages > 0 ? maxPdfPages : doc.getNumberOfPages();
-                    int count = Math.min(doc.getNumberOfPages(), pageLimit);
+                    int count = Math.min(doc.getNumberOfPages(), Math.min(pageLimit, MAX_VISION_PAGES));
                     PDFRenderer renderer = new PDFRenderer(doc);
                     for (int i = 0; i < count; i++) {
                         if (i > 0 && remainingMs(deadlineMs) <= 5_000) {

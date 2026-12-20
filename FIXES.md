@@ -145,3 +145,129 @@ Live evidence 19 Dec 2026 evening: backend health `UP`, but `POST /api/marksheet
 2. **Vercel:** the branch push creates a Preview deployment; open its URL (ensure `VITE_API_BASE_URL` points at the Render backend).
 3. Test image parse (guest + logged in), arrear save, and CGPA values. If parse still fails, capture Render logs during the attempt and search: `timed out`, `OutOfMemoryError`, `Killed`, `Started SmartCgpaApplication`.
 4. Merge to `main` only after testing; until then the live site keeps running the old code.
+
+---
+
+## 5. Parse hang round 2 (branch deployed, health UP, guest parse still silent-hangs)
+
+Live evidence 19–20 Dec 2026: branch `fix/extraction-arrear-parse` deployed on Render free
+(512MB / 0.15 CPU), health `UP`, but a synthetic guest parse (1000×600 PNG, `aiConsent=false`)
+timed out after 100s with 0 bytes and **no app log lines for the request**. Round 1's deadline
+was cooperative only and started after storage; orientation OCR had its own unclamped 25s budget
+(1.8× upscale 1000→1800, up to 5 passes, per-pixel contrast, PNG encode even with
+`aiConsent=false`), the Vision call was not clamped to remaining time, several OCR second passes
+were unclamped, CLI stdout/stderr could add 4s/pass, the SafeTesseract CLI probe (2s, inside
+`synchronized`) cached failure **forever** (→ native JNA path, lingering threads, no
+`OMP_THREAD_LIMIT` in the Dockerfile), the curriculum indexer started at `@PostConstruct`
+(2 PDFs × 35 pages) competing with first parses, there were no entry/stage logs, no extraction
+concurrency limit (Tomcat 50 threads), and the DTO had no `warnings`/`timedOut` (warnings were
+buried in `rawText`, which the frontend ignores; its gate threw on empty subjects +
+`!isAcademicDocument`).
+
+### Changes
+
+1. **Hard budget + bounded executor** (`MarksheetExtractionServiceImpl`, `ExtractionResultDto`,
+   `application.yml`): guest + authenticated extraction core runs on a 1-thread executor
+   (queue 2, daemon); the request waits at most `app.extraction.parse-deadline-ms`
+   (default now **60000**, env `APP_EXTRACTION_PARSE_DEADLINE_MS`; queue wait counts against
+   it). On timeout/queue-full: `cancel(true)` and return **HTTP 200 partial DTO** — empty
+   subjects, `needsManualReview=true`, `overallConfidence=0`, `isAcademicDocument=true`
+   (compat), `extractionWarnings=[clear message]`, `timedOut=true`. (Deliberately not
+   503/504: that would trigger the frontend wake-retry storm.) DTO gained
+   `extractionWarnings` + `timedOut` (17/10/9-arg constructors kept, defaulting empty/false;
+   null collections normalized). Normal completion populates structured warnings,
+   `timedOut=false`. Authenticated path persists the partial result as `NEEDS_REVIEW`.
+2. **Stage logs with reqId** (`MarksheetUploadController` sets MDC `reqId`;
+   `logging.level` explicit in `application.yml`): `[PARSE][reqId=…] stage=controller-entry`
+   (size/type/aiConsent only, no filename), `service-start`, `stored`, `extraction-start`,
+   `image-decoded dims=…`, `orientation-start/end` (angle/score/ocrTimeouts),
+   `ocr-*-start` (clamped timeout), `stage=ocr-timeout`, `parse-start/end`,
+   `vision-start/page-start/page-end/end/skipped/stopped`, `resolver-start/end`,
+   `deadline-expiry`, `queue-full`, `extraction-complete totalMs=…`, `controller-exit`.
+   Existing `[PERF][reqId=…]` completion line kept.
+3. **CLI probe** (`SafeTesseract`, new `OcrWarmupRunner`): prefers `/usr/bin/tesseract`
+   (existence-checked before spawn), probe timeout 10s, output `DISCARD`,
+   `destroyForcibly` + reap on timeout, **failure never cached forever** (30s backoff only
+   after a probe *timeout*; not-found retries next instance), success cached. Startup warmup
+   component probes CLI+datapath on a daemon thread (`[OCR-WARMUP] stage=warmup-done
+   available=… cli='…' datapath='…'`; disable via `OCR_WARMUP_ENABLED=false`, off in test
+   profile; missing binary fails fast).
+4. **Indexer delay** (`PdfBoxCurriculumEvidenceRepository`): startup warm-up delayed ~90s
+   (`CURRICULUM_WARMUP_DELAY_SECONDS`), logged as `[INDEXER] stage=warmup-delayed /
+   warmup-start / index-start / index-done`. On-demand `ensureIndexingAsync`
+   (`findEvidence`/`awaitIndexing`) still starts immediately.
+5. **Orientation cost** (`ImageNormalizationUtil`): deadline passed into `detectAndOrient`;
+   budget = `min(20s, remaining − 5s reserve)`; every pass timeout clamped to remaining
+   *after* normalize/rotate; caps 2200/1800/1200 → **1600/1400/1000** (1000px upload now
+   OCR'd at 1400px, not 1800px); `enhanceContrast` via 256-entry LUT over the byte raster;
+   oriented PNG encode skipped when `!aiConsent` (also PDF first-page PNG).
+6. **All other OCR passes clamped** to remaining deadline: `performOcrOnFile` direct-file
+   pass, `performNormalizedOcr` 2nd/fallback passes, PDF 180° second pass. CLI: reap after
+   `destroyForcibly` (≤2s), IO futures cancelled, combined stdout/stderr budget ≤1s total;
+   interrupt (deadline cancel) kills + reaps the child.
+7. **Vision clamped** (`VisionExtractionProvider` 4-arg default method,
+   `GeminiVisionProvider` override): timeout = remaining − 2s, starts only with ≥8s
+   remaining, max **3 pages**; Gemini caps total time across keys at the passed timeout.
+   Note: Mockito mocks do **not** delegate interface default methods, so existing test
+   stubs/verifies were updated to the 4-arg overload.
+8. **Dockerfile / config**: `ENV OMP_THREAD_LIMIT=1`; Tomcat threads max default 50 → **20**
+   (`SERVER_TOMCAT_THREADS_MAX`); extraction deadline + indexer delay + warmup env vars above.
+9. **Frontend** (new `src/utils/extractionResult.ts`): uploader gate
+   `shouldRejectExtractionResult` exempts `timedOut`/`needsManualReview`/`extractionWarnings`
+   partial results (they reach review for manual entry); `ReviewCorrection` banner lists
+   `extractionWarnings`; 90s client parse timeout unchanged.
+
+### Tests (round-2 pass)
+
+- Backend targeted set **103 run, 0 failures** (offline Maven, `-Xmx512m`):
+  `CalculationCgpaArrearTest, ParityCalculationTest, DatabaseUrlEnvironmentPostProcessorTest,
+  ExtractionCorrectnessFixTest, PdfBoxCurriculumEvidenceRepositoryTest,
+  ImageNormalizationUtilTest, GeminiVisionProviderTest, SafeTesseractSafeguardTest,
+  ParseHangRound2Test, WorkflowIntegrationTest, MarksheetExtractionServiceTest,
+  ArrearResultExtractionTest, AnnaUniversityExtractionCharacterizationTest,
+  GenericLayoutAgnosticExtractorTest, Task4CurriculumVerificationTest,
+  UniversityAgnosticExtractionTest, ShortSubjectPatternRegressionTest`.
+  New: `ParseHangRound2Test` (4 — blocking-Vision deadline returns partial `timedOut` within
+  margin, queue-full partial, authenticated timed-out → `NEEDS_REVIEW`, normal
+  warnings/`timedOut=false`), CLI probe failure-not-cached, orientation deadline clamp +
+  skip-when-exhausted, Gemini caller-timeout cap. `WorkflowIntegrationTest` now
+  `awaitIndexing(...)` in setUp (it previously raced the background indexer).
+- `HandwrittenMarksheetExtractionTest`: 6 run, 1 failure
+  (`testGeminiUnavailableFallback`) — the same pre-existing environment failure as round 1
+  (no Tesseract on this machine, OCR text empty); not a regression.
+- Frontend: `npm test` all pass (parity 10, features audit 59, multi-document 50, functional
+  defects 26, wake-retry 12, parse-timeout **28** incl. 7 new gate-helper assertions);
+  `npm run build` clean. Full backend suite not run; Docker image not built here.
+
+### Render log lines to watch (exact prefixes)
+
+- Startup: `[OCR-WARMUP] stage=warmup-done available=true cli='/usr/bin/tesseract' datapath='…'`
+  — if `available=false` or `cli='none (native-only)'`, OCR is degraded; check
+  `[OCR-PROBE] stage=cli-probe-ok|cli-probe-failed|cli-probe-timeout|cli-probe-backoff`.
+- `[INDEXER] stage=warmup-delayed delaySeconds=90`, then ~90s later
+  `[INDEXER] stage=warmup-start` / `index-start` / `index-done`.
+- Per parse, in order: `[PARSE][reqId=…] stage=controller-entry` → `service-start` →
+  `stored` → `extraction-start` → `image-decoded dims=…` (or `pdf-open`) →
+  `orientation-start` → `orientation-end … ocrTimeouts=…` → `parse-start` → `parse-end` →
+  (`vision-start` → `vision-page-start/end` → `vision-end`) → `resolver-start/end` →
+  `extraction-complete totalMs=…` → `controller-exit`. The last stage printed before a stall
+  is where it stalls.
+- Deadline/queue: `[PARSE][reqId=…] stage=deadline-expiry` or `stage=queue-full` means the
+  client got a 200 partial result (`timedOut=true`) instead of hanging — check which stage
+  preceded it. `stage=ocr-timeout` / `stage=ocr-cli-timeout` mark OCR passes that hit their
+  clamped timeout.
+
+### Retest steps
+
+1. Push to branch `fix/extraction-arrear-parse` (parent/owner does this; nothing pushed from
+   staging), Render auto-deploys; Vercel preview rebuilds.
+2. Watch startup logs for `[OCR-WARMUP] stage=warmup-done available=true cli='/usr/bin/tesseract'`
+   and `Started SmartCgpaApplication`; `GET /actuator/health/liveness` → UP.
+3. Guest-parse the same synthetic 1000×600 PNG with `aiConsent=false`: expect a response
+   within ~60s worst case (normally far sooner) and a full `[PARSE][reqId=…]` stage trail;
+   if it times out, the UI should show the review screen with the timeout warning (manual
+   entry), not spin or error.
+4. Repeat with a real marksheet image (guest + logged in, AI on and off) and a scanned PDF;
+   confirm subjects extract, warnings banner shows when present, and a second simultaneous
+   parse either queues or returns the "busy" partial instead of hanging.
+5. Merge only after testing; default branch stays untouched until then.

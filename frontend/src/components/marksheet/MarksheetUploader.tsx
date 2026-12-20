@@ -23,6 +23,7 @@ import {
   serverWakeFinalMessage,
   SERVER_WAKING_MESSAGE,
 } from '../../config/api';
+import { shouldRejectExtractionResult } from '../../utils/extractionResult';
 
 export interface UploadedMarksheetResult {
   id: string;
@@ -223,7 +224,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       const data = await res.json();
 
-      if (!data.isAcademicDocument && (!data.subjects || data.subjects.length === 0)) {
+      // Partial results (timedOut / needsManualReview / extractionWarnings,
+      // HTTP 200 with empty subjects) go to review for manual entry instead
+      // of being rejected here -- see shouldRejectExtractionResult.
+      if (shouldRejectExtractionResult(data)) {
         throw new Error('No academic subject records found in this document.');
       }
 

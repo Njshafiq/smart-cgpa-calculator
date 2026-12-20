@@ -31,7 +31,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -64,6 +66,26 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
         return t;
     });
 
+    // Startup warm-up is DELAYED (default 90s): indexing 2 PDFs x 35 pages
+    // at @PostConstruct competed for the 0.15 CPU with the first parse
+    // requests after a cold start. On-demand indexing (findEvidence /
+    // awaitIndexing -> ensureIndexingAsync) still starts immediately.
+    @Value("${app.curriculum.warmup-delay-seconds:90}")
+    private long warmupDelaySeconds = 90L;
+
+    private final AtomicBoolean warmupScheduled = new AtomicBoolean(false);
+    private final ScheduledExecutorService warmupScheduler =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "curriculum-evidence-warmup");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /** Test/config hook for the startup warm-up delay. */
+    public void setWarmupDelaySeconds(long warmupDelaySeconds) {
+        this.warmupDelaySeconds = warmupDelaySeconds;
+    }
+
     // Negative cache: "document|CODE" known absent from the completed index.
     // Without it, every unknown code used to trigger a full-PDF page scan.
     private final Set<String> negativeCache = ConcurrentHashMap.newKeySet();
@@ -82,22 +104,38 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
     @PostConstruct
     public void init() {
         this.resolvedBaseDir = resolveBaseDirectory(this.configuredDir);
-        log.info("PdfBoxCurriculumEvidenceRepository initialized with sources directory: {}", this.resolvedBaseDir);
-        // Warm up known curriculum documents in the background so the first
-        // parse request does not pay the indexing cost.
-        for (String doc : List.of("R2021_CSE_Revised.pdf", "R2021_IT.pdf")) {
-            if (hasDocument(doc)) {
-                ensureIndexingAsync(doc);
-            }
+        log.info("[INDEXER] stage=init sourcesDir={} warmupDelaySeconds={}",
+                this.resolvedBaseDir, warmupDelaySeconds);
+        // Warm up known curriculum documents in the background, but only
+        // after a delay so indexing does not steal the tiny CPU from the
+        // first parse requests after a cold start. Evidence is optional:
+        // findEvidence returns empty while warming, and on-demand
+        // ensureIndexingAsync (findEvidence/awaitIndexing) is unaffected.
+        if (!warmupScheduled.compareAndSet(false, true)) {
+            return;
         }
+        long delay = Math.max(0L, warmupDelaySeconds);
+        log.info("[INDEXER] stage=warmup-delayed delaySeconds={}", delay);
+        warmupScheduler.schedule(() -> {
+            log.info("[INDEXER] stage=warmup-start");
+            for (String doc : List.of("R2021_CSE_Revised.pdf", "R2021_IT.pdf")) {
+                if (hasDocument(doc)) {
+                    ensureIndexingAsync(doc);
+                }
+            }
+        }, delay, TimeUnit.SECONDS);
     }
 
     /** Starts background indexing for a document if not already started/done. */
     private CompletableFuture<Map<String, CurriculumEvidenceDto>> ensureIndexingAsync(String documentFilename) {
         return indexFutures.computeIfAbsent(documentFilename, doc ->
                 CompletableFuture.supplyAsync(() -> {
+                    long t0 = System.currentTimeMillis();
+                    log.info("[INDEXER] stage=index-start doc={}", doc);
                     Map<String, CurriculumEvidenceDto> indexed = indexDocument(doc);
                     evidenceCache.put(doc, indexed);
+                    log.info("[INDEXER] stage=index-done doc={} subjects={} elapsedMs={}",
+                            doc, indexed.size(), System.currentTimeMillis() - t0);
                     return indexed;
                 }, indexExecutor));
     }

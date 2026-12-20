@@ -38,5 +38,22 @@ public interface VisionExtractionProvider {
      * @return unverified observations; {@code success=false} on provider errors
      */
     RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint);
+
+    /**
+     * As {@link #extractFromImage(byte[], String, String)} with a hard cap on
+     * total provider time (across any key failover), so Vision can be clamped
+     * to whatever remains of the caller's parse deadline instead of stacking
+     * its own full timeout on top of slow OCR.
+     *
+     * <p>Default delegates to the 3-arg method so existing providers/mocks
+     * keep working; providers with a configurable timeout override it.</p>
+     *
+     * @param timeoutMs maximum total milliseconds for this call; {@code <= 0}
+     *                  means "provider default"
+     */
+    default RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint,
+                                                     long timeoutMs) {
+        return extractFromImage(imageBytes, mimeType, contextHint);
+    }
 }
 
