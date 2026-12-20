@@ -223,6 +223,46 @@ export function rowsNeedingConfirmation(subjects: ReviewableSubject[]): RowNeedi
 }
 
 /**
+ * Remove one extracted subject row from the review list (round 3: garbage
+ * rows with no code / garbled name / missing credits must be deletable
+ * instead of blocking save). Pure helper so the delete behaviour — and the
+ * evidence-panel selection adjustment — is unit-testable without rendering.
+ *
+ * Selection rules: deleting a row before the selected one shifts the
+ * selection down with it (same subject stays selected); deleting the
+ * selected row moves selection to the next row, or the previous row when
+ * the last row was deleted; deleting the only row clears selection (-1).
+ * An out-of-range index is a no-op. The input array is never mutated.
+ * Everything else in review (extracted count, SGPA preview, confirmation
+ * list, save payload) derives from the returned subjects array.
+ */
+export function removeSubjectAt<T>(
+  subjects: readonly T[],
+  index: number,
+  selectedIndex: number
+): { subjects: T[]; selectedIndex: number } {
+  const clampSelection = (sel: number, length: number) =>
+    length === 0 ? -1 : Math.min(Math.max(sel, 0), length - 1);
+
+  if (!Number.isInteger(index) || index < 0 || index >= subjects.length) {
+    return { subjects: [...subjects], selectedIndex: clampSelection(selectedIndex, subjects.length) };
+  }
+
+  const next = subjects.filter((_, i) => i !== index);
+  if (next.length === 0) {
+    return { subjects: next, selectedIndex: -1 };
+  }
+
+  let nextSelected = selectedIndex;
+  if (index < selectedIndex) {
+    nextSelected = selectedIndex - 1;
+  } else if (index === selectedIndex) {
+    nextSelected = Math.min(index, next.length - 1);
+  }
+  return { subjects: next, selectedIndex: clampSelection(nextSelected, next.length) };
+}
+
+/**
  * Arrear status is always derived from the new grade (F10): a failed
  * re-attempt stays PENDING, never CLEARED.
  */

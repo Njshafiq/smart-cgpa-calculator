@@ -271,3 +271,85 @@ buried in `rawText`, which the frontend ignores; its gate threw on empty subject
    confirm subjects extract, warnings banner shows when present, and a second simultaneous
    parse either queues or returns the "busy" partial instead of hanging.
 5. Merge only after testing; default branch stays untouched until then.
+
+---
+
+## 6. Round 3 — Vision silent failure, OCR garbage rows, delete button, OOM hardening
+
+Live evidence 20 Dec 2026 evening: user (logged in, phone) uploaded a sideways
+handwritten First Semester counselling-record photo (9 subjects). First upload:
+all subjects correct (Vision worked) **plus 2 extra garbage rows** (no code,
+garbled names, UNVERIFIED, credits "Required") with no way to delete them.
+Re-upload: parse failed once, then only the 2 garbage rows returned — Vision
+absent, no explanation shown. Render emailed 21:24 IST that the backend
+exceeded its 512MB memory limit and auto-restarted during these uploads.
+Muse's live guest retest of the same image (aiConsent=true) at ~21:50 IST:
+HTTP 200 in 35.4s, all 9 subjects correct and verified, **plus 1 OCR garbage
+row** (`code='' name='ere,' grade A+`) kept by the merge — proving key/model/
+quota were fine then and the earlier Vision absence was transient and silent.
+
+### Root causes
+1. **Vision failure was silent three ways:** failed/empty Vision result →
+   `continue` with `errorMessage` dropped; provider exception → log only;
+   circuit-breaker open (e.g. after a 429, 30s cooldown) or missing key made
+   `isAvailable()` false so Vision never triggered and nothing warned.
+2. **`mergeVisionSubjects` kept every OCR row** Vision didn't return,
+   including code-less debris from handwriting OCR.
+3. **OCR/orientation could eat the 60s deadline**, leaving Vision <8s →
+   skipped (the one case that did warn).
+4. **Memory:** working image stayed full-size (up to 4096px) through rotation
+   copies, oriented image was a full-size PNG, Gemini re-decoded it and sent
+   JPEG bytes labelled `image/png`; heap at 65% of 512MB left little room for
+   metaspace/native/Tesseract subprocess → OOM restart.
+
+### Changes
+- **Vision skip/failure always surfaced** (`MarksheetExtractionServiceImpl`,
+  `VisionExtractionProvider.availabilityDetail()`, `GeminiVisionProvider`):
+  distinct `extractionWarnings` + `[PARSE] stage=vision-skipped|vision-failed
+  reason=…` for not-configured, circuit-open, no-consent (hint to enable AI
+  Vision for handwriting), deadline, quota-429, auth, model-404, server-5xx,
+  timeout, empty, bad-response. Warnings never echo provider text/secrets.
+  HTTP 404 is now a distinct model error; 429 no longer logs the response body.
+- **Budget reserve:** with AI consent + provider available, OCR/orientation/
+  PDF-OCR are clamped to deadline−20s so Vision keeps ≥20s of the 60s budget
+  (`stage=budget … visionReserveMs=20000`).
+- **Garbage filter:** a row is garbage iff no valid subject-code pattern,
+  UNVERIFIED, and (garbled/short/header name or missing credits). Dropped
+  pre-Vision, in merge (OCR and Vision debris), and after final resolution —
+  only when a valid-code row exists. Valid-code rows are never garbage, so
+  arrear repeats survive; all-garbage results are kept with a warning.
+  Header fragments sanitized (student name "of Subject" → null, bare degree
+  "ME" → null).
+- **Memory hardening:** decode subsampling (`SafeImageIoUtil.readSafelyCapped`),
+  working image ≤1800px early, oriented/PDF Vision bytes are JPEG ≤1600px
+  with correct `image/jpeg` mime (never upscaled), rasters flushed/nulled,
+  image dims/bytes + Vision bytes logged (`[PARSE]`). Dockerfile heap
+  `MaxRAMPercentage 65→55`, `InitialRAMPercentage 40→30`,
+  `MaxMetaspaceSize=160m`, `ReservedCodeCacheSize=64m`,
+  `MALLOC_TRIM_THRESHOLD_=65536`.
+- **Frontend delete:** red trash button as first column of each Review row
+  (40×40px, aria-label, no confirm, `stopPropagation`), works for current +
+  arrear rows; count/SGPA preview/confirmation banner/save payload update,
+  deleting garbage "Required" rows unblocks save; evidence selection shifts
+  safely and in-flight evidence fetches can't resurrect deleted rows
+  (`deletionVersionRef`). `visibleExtractionWarnings()` helper + tests prove
+  Vision-failure warnings show even when subjects exist. Add-subject does not
+  exist in Review (manual calculator only) — not built this round.
+
+### Tests (round-3 pass)
+- Backend: round-2 targeted set + new `ParseRound3VisionGarbageTest` (15) +
+  `GeminiVisionRound3Test` (6) + related = **135 run, 134 passed**; the 1
+  failure is the pre-existing `HandwrittenMarksheetExtractionTest` (no
+  Tesseract locally), not a regression. New tests 21/21.
+- Frontend: `npm test` all pass (incl. new `reviewSubjectDelete` 27
+  assertions); `npm run build` clean.
+
+### Retest steps
+1. Render auto-deploys the branch push; watch `[OCR-WARMUP]`, no OOM restart
+   in Events, liveness UP.
+2. Re-upload the same sideways handwritten photo (logged in, AI consent on):
+   expect 9 subjects, **no garbage rows**, or a clear Vision warning saying
+   why (quota/timeout/etc.) instead of silent garbage-only results.
+3. Delete any wrong row with the trash button; confirm count/SGPA update and
+   save unblocks. Try a large phone photo (>3MB) and confirm no restart.
+4. Merge only after testing; default branch stays untouched until then.

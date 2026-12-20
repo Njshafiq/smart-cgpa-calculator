@@ -258,6 +258,73 @@ public class ImageNormalizationUtil {
     }
 
     /**
+     * Downscales so the longest side is at most {@code maxLongestSide}
+     * (never upscales). Returns {@code src} itself when already within the
+     * cap. Round 3: the extraction working image is capped early (1800px)
+     * so orientation rotation copies, OCR normalization and the Vision
+     * encode never hold several full-size (up to 4096px) rasters at once on
+     * the 512MB instance. OCR caps at 1600px and Vision at 1600px, so the
+     * cap loses nothing either stage would have used.
+     */
+    public static BufferedImage downscaleToCap(BufferedImage src, int maxLongestSide) {
+        if (src == null || maxLongestSide <= 0) return src;
+        int longest = Math.max(src.getWidth(), src.getHeight());
+        if (longest <= maxLongestSide) return src;
+        double scale = (double) maxLongestSide / longest;
+        int targetW = Math.max(1, (int) Math.round(src.getWidth() * scale));
+        int targetH = Math.max(1, (int) Math.round(src.getHeight() * scale));
+        BufferedImage scaled = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2d = scaled.createGraphics();
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2d.drawImage(src, 0, 0, targetW, targetH, Color.WHITE, null);
+        g2d.dispose();
+        return scaled;
+    }
+
+    /**
+     * Encodes as JPEG (given quality, 0..1) after capping the longest side.
+     * JPEG bytes for a photo are a fraction of PNG bytes, which matters for
+     * the Vision base64 payload and heap on the 512MB instance; the caller
+     * must label the result {@code image/jpeg}.
+     */
+    public static byte[] toJpegByteArray(BufferedImage img, int maxLongestSide, float quality) {
+        if (img == null) return new byte[0];
+        BufferedImage capped = downscaleToCap(img, maxLongestSide);
+        BufferedImage rgb = capped;
+        if (capped.getType() != BufferedImage.TYPE_INT_RGB) {
+            rgb = new BufferedImage(capped.getWidth(), capped.getHeight(), BufferedImage.TYPE_INT_RGB);
+            Graphics2D g2d = rgb.createGraphics();
+            g2d.drawImage(capped, 0, 0, Color.WHITE, null);
+            g2d.dispose();
+        }
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            java.util.Iterator<javax.imageio.ImageWriter> writers =
+                    ImageIO.getImageWritersByFormatName("jpeg");
+            if (!writers.hasNext()) {
+                ImageIO.write(rgb, "jpeg", baos);
+                return baos.toByteArray();
+            }
+            javax.imageio.ImageWriter writer = writers.next();
+            try (javax.imageio.stream.ImageOutputStream out =
+                         ImageIO.createImageOutputStream(baos)) {
+                writer.setOutput(out);
+                javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
+                param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+                param.setCompressionQuality(Math.max(0.1f, Math.min(1.0f, quality)));
+                writer.write(null, new javax.imageio.IIOImage(rgb, null, null), param);
+            } finally {
+                writer.dispose();
+                if (rgb != capped && rgb != img) rgb.flush();
+                if (capped != img) capped.flush();
+            }
+            return baos.toByteArray();
+        } catch (IOException e) {
+            log.warn("Failed to serialize BufferedImage to JPEG bytes: {}", e.getMessage());
+            return new byte[0];
+        }
+    }
+
+    /**
      * Preprocesses an image by converting to grayscale, increasing contrast,
      * and scaling to a bounded size for OCR.
      *

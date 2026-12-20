@@ -205,6 +205,143 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return deadlineMs - System.currentTimeMillis();
     }
 
+    // --- Round 3: Vision budget reserve ---
+    /** Time reserved for Vision out of the parse deadline when AI is on. */
+    static final long VISION_RESERVE_MS = 20_000L;
+    /** Working-image longest-side cap (OCR and Vision both cap at 1600). */
+    static final int MAX_WORKING_LONGEST_SIDE = 1800;
+    /** Longest side of JPEG bytes handed to Vision. */
+    static final int MAX_VISION_LONGEST_SIDE = 1600;
+
+    /**
+     * How much of the remaining budget OCR/orientation must leave for
+     * Vision. Round 2 let OCR consume the deadline and then skipped Vision
+     * with &lt;8s left -- exactly the sideways-handwriting case that needs
+     * Vision most. With the default 60s deadline and AI consent, OCR is
+     * clamped to the first ~40s so Vision always gets a &gt;=20s slice.
+     * Smaller budgets scale down (half), and a tiny budget is given to
+     * Vision entirely rather than split into two useless halves. No
+     * reserve when AI is off or the provider is already known unavailable
+     * (OCR may then use the whole budget; the skip is still warned about).
+     */
+    static long visionReserveMs(long remainingMs, boolean aiConsent, boolean providerAvailable) {
+        if (!aiConsent || !providerAvailable || remainingMs <= 0) {
+            return 0L;
+        }
+        if (remainingMs >= 2 * VISION_RESERVE_MS) {
+            return VISION_RESERVE_MS;
+        }
+        if (remainingMs >= 16_000L) {
+            return remainingMs / 2;
+        }
+        return remainingMs;
+    }
+
+    /** Deadline for OCR/orientation stages: parse deadline minus Vision reserve. */
+    static long ocrDeadlineMs(long deadlineMs, long nowMs, boolean aiConsent,
+                              boolean providerAvailable) {
+        return deadlineMs - visionReserveMs(deadlineMs - nowMs, aiConsent, providerAvailable);
+    }
+
+    /**
+     * Provider availability detail, coping with mocks that do not delegate
+     * the interface default method (returns null) and with providers that
+     * throw. Returns "available" / "not-configured" / "circuit-open" /
+     * "unavailable".
+     */
+    private String visionAvailabilityDetail() {
+        if (visionProvider == null) {
+            return "not-configured";
+        }
+        try {
+            String detail = visionProvider.availabilityDetail();
+            if (detail != null && !detail.isBlank()) {
+                return detail;
+            }
+        } catch (Exception ignored) {
+            // fall through to isAvailable()
+        }
+        try {
+            return visionProvider.isAvailable() ? "available" : "unavailable";
+        } catch (Exception e) {
+            return "unavailable";
+        }
+    }
+
+    /** User-friendly warning for a Vision skip reason; never contains secrets. */
+    static String visionSkipWarning(String reason) {
+        return switch (reason) {
+            case "not-configured" -> "AI Vision is not configured on the server, so only OCR was used. "
+                    + "Handwritten or sideways records may be incomplete; please verify manually.";
+            case "circuit-open" -> "AI Vision is temporarily paused after recent failures or quota limits, "
+                    + "so only OCR was used. Please wait a minute and tap Retry, and verify manually.";
+            case "no-consent" -> "OCR could not read this clearly and AI Vision is off. "
+                    + "Enable AI Vision for handwriting, or verify and enter subjects manually.";
+            case "deadline" -> "AI Vision was skipped because OCR used the parse time budget; "
+                    + "please tap Retry and verify manually.";
+            case "no-image" -> "AI Vision could not run because no readable page image was available; "
+                    + "please verify manually.";
+            default -> "AI Vision is currently unavailable, so only OCR was used; please verify manually.";
+        };
+    }
+
+    /**
+     * Classifies a provider error message into a distinct reason code so
+     * logs/warnings distinguish quota, auth, model, server, timeout and
+     * parse failures. Round 2 dropped {@code errorMessage} entirely, so a
+     * 429/circuit-open looked like "Vision found nothing".
+     */
+    static String visionFailureReason(String errorMessage) {
+        if (errorMessage == null || errorMessage.isBlank()) {
+            return "unknown";
+        }
+        String m = errorMessage.toLowerCase(Locale.ROOT);
+        if (m.contains("429") || m.contains("quota")) return "quota-429";
+        if (m.contains("401") || m.contains("403") || m.contains("authentication")
+                || m.contains("api key") || m.contains("api_key")) {
+            return m.contains("not configured") || m.contains("no api key")
+                    ? "not-configured" : "auth";
+        }
+        if (m.contains("not configured")) return "not-configured";
+        if (m.contains("404") || m.contains("model not found")) return "model-404";
+        if (m.contains("circuit")) return "circuit-open";
+        if (m.contains("timed out") || m.contains("timeout")) return "timeout";
+        if (m.contains("parse") && m.contains("response")) return "bad-response";
+        if (m.matches(".*\\b5\\d\\d\\b.*") || m.contains("server error")) return "server-5xx";
+        if (m.contains("no subjects") || m.contains("empty")) return "empty";
+        return "unknown";
+    }
+
+    /** User-friendly warning for a Vision failure reason; no secrets, no raw provider text. */
+    static String visionFailureWarning(String reason) {
+        return switch (reason) {
+            case "quota-429" -> "AI Vision quota is exhausted right now, so only OCR was used. "
+                    + "Please wait a minute and tap Retry, and verify manually.";
+            case "auth" -> "AI Vision authentication failed on the server, so only OCR was used; "
+                    + "please verify manually.";
+            case "model-404" -> "AI Vision model was not found on the server, so only OCR was used; "
+                    + "please verify manually.";
+            case "server-5xx" -> "AI Vision service returned a server error, so only OCR was used. "
+                    + "Please tap Retry and verify manually.";
+            case "timeout" -> "AI Vision timed out, so only OCR was used. "
+                    + "Please tap Retry with a smaller, clearer image and verify manually.";
+            case "empty" -> "AI Vision ran but found no subjects in the image, so only OCR was used; "
+                    + "please verify manually.";
+            case "bad-response" -> "AI Vision returned an unreadable response, so only OCR was used. "
+                    + "Please tap Retry and verify manually.";
+            case "not-configured", "circuit-open", "no-consent", "deadline", "no-image" ->
+                    visionSkipWarning(reason);
+            default -> "AI Vision failed, so only OCR was used. Please tap Retry and verify manually.";
+        };
+    }
+
+    /** Adds a warning once (multi-page Vision can fail the same way per page). */
+    private static void addWarningOnce(List<String> warnings, String warning) {
+        if (warning != null && !warnings.contains(warning)) {
+            warnings.add(warning);
+        }
+    }
+
     // Pattern 1: Classical 4-token with explicit credits, e.g. "CS3351 Digital Principles 4.0 A+"
     private static final Pattern SUBJECT_LINE_PATTERN = Pattern.compile(
             "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(.+?)\\s+([0-9](?:\\.[0-9])?)\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U)(?:$|\\s)",
@@ -409,6 +546,17 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         File sourceFile = new File(storagePath);
         byte[] orientedImageBytes = null;
 
+        // Round 3 budget reserve: when AI consent is on and Vision is
+        // available, OCR/orientation stages get a clamped deadline so
+        // Vision keeps a >=20s slice of the 60s budget (see visionReserveMs).
+        String visionDetailAtStart = aiConsent ? visionAvailabilityDetail() : "no-consent";
+        boolean visionAvailableAtStart = "available".equals(visionDetailAtStart);
+        long ocrDeadline = ocrDeadlineMs(deadlineMs, System.currentTimeMillis(),
+                aiConsent, visionAvailableAtStart);
+        log.info("[PARSE][reqId={}] stage=budget remainingMs={} ocrBudgetMs={} visionReserveMs={} aiConsent={} visionDetail={}",
+                requestId, remainingMs(deadlineMs), Math.max(0L, ocrDeadline - System.currentTimeMillis()),
+                Math.max(0L, deadlineMs - ocrDeadline), aiConsent, visionDetailAtStart);
+
         if ("application/pdf".equals(mimeType)) {
             try (PDDocument document = Loader.loadPDF(sourceFile)) {
                 pdfPages = document.getNumberOfPages();
@@ -428,7 +576,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 if (rawText == null || rawText.trim().length() < 20) {
                     log.info("[PERF][reqId={}] PDF has minimal text stream ({} chars), invoking OCR on rendered pages at {} DPI",
                             requestId, rawText == null ? 0 : rawText.trim().length(), pdfDpi);
-                    PdfOcrResult ocrResult = performOcrOnPdf(document, deadlineMs, requestId, aiConsent);
+                    PdfOcrResult ocrResult = performOcrOnPdf(document, ocrDeadline, requestId, aiConsent);
                     extractionWarnings.addAll(ocrResult.warnings());
                     rawText = ocrResult.text();
                     orientedImageBytes = ocrResult.firstPageBytes();
@@ -448,18 +596,29 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             pdfPages = 1;
             long tImg0 = System.currentTimeMillis();
             try {
-                BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(sourceFile, maxImageWidth, maxImageHeight, maxImagePixels);
-                if (orig != null) {
-                    dimensions = orig.getWidth() + "x" + orig.getHeight();
-                    log.info("[PARSE][reqId={}] stage=image-decoded dims={} remainingMs={}",
-                            requestId, dimensions, remainingMs(deadlineMs));
+                BufferedImage decoded = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafelyCapped(
+                        sourceFile, maxImageWidth, maxImageHeight, maxImagePixels, MAX_WORKING_LONGEST_SIDE);
+                if (decoded != null) {
+                    dimensions = decoded.getWidth() + "x" + decoded.getHeight();
+                    // Cap the working image early: orientation rotation
+                    // copies, OCR normalization and the Vision encode then
+                    // never hold full-size (up to 4096px) rasters together.
+                    BufferedImage orig = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                            .downscaleToCap(decoded, MAX_WORKING_LONGEST_SIDE);
+                    if (orig != decoded) {
+                        decoded.flush();
+                        decoded = null;
+                    }
+                    log.info("[PARSE][reqId={}] stage=image-decoded dims={} workingDims={}x{} fileBytes={} remainingMs={}",
+                            requestId, dimensions, orig.getWidth(), orig.getHeight(),
+                            sourceFile.length(), remainingMs(deadlineMs));
                     int timeoutsBefore = com.smartcgpa.service.ocr.SafeTesseract.getGlobalTimeoutCount();
                     ITesseract tesseract = createTesseractInstance();
                     long tOcr0 = System.currentTimeMillis();
                     log.info("[PARSE][reqId={}] stage=orientation-start dims={} remainingMs={}",
                             requestId, dimensions, remainingMs(deadlineMs));
                     com.smartcgpa.service.ocr.ImageNormalizationUtil.OrientationResult orientResult =
-                            com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(orig, tesseract, deadlineMs);
+                            com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(orig, tesseract, ocrDeadline);
                     tTesseract = System.currentTimeMillis() - tOcr0;
                     timeoutCount = com.smartcgpa.service.ocr.SafeTesseract.getGlobalTimeoutCount() - timeoutsBefore;
                     log.info("[PARSE][reqId={}] stage=orientation-end angle={} score={} ocrTimeouts={} elapsedMs={} remainingMs={}",
@@ -467,15 +626,26 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             timeoutCount, tTesseract, remainingMs(deadlineMs));
                     tPrep = Math.max(0, (System.currentTimeMillis() - tImg0) - tTesseract);
                     rawText = orientResult.ocrText();
-                    // PNG encode only when Vision may actually run: round 1
-                    // paid it on every parse, including aiConsent=false.
+                    // JPEG encode only when Vision may actually run: round 1
+                    // paid a full-size PNG encode on every parse. JPEG at
+                    // <=1600px is a fraction of the bytes (heap + base64).
                     if (aiConsent) {
-                        orientedImageBytes = com.smartcgpa.service.ocr.ImageNormalizationUtil.toByteArray(orientResult.orientedImage(), "png");
+                        orientedImageBytes = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                                .toJpegByteArray(orientResult.orientedImage(), MAX_VISION_LONGEST_SIDE, 0.88f);
+                        log.info("[PARSE][reqId={}] stage=vision-image-prepared visionBytes={} visionMime=image/jpeg remainingMs={}",
+                                requestId, orientedImageBytes != null ? orientedImageBytes.length : 0,
+                                remainingMs(deadlineMs));
                     }
+                    // Release working rasters before parse/Vision stages.
+                    if (orientResult.orientedImage() != null && orientResult.orientedImage() != orig) {
+                        orientResult.orientedImage().flush();
+                    }
+                    orig.flush();
+                    orig = null;
                 } else {
                     log.info("[PARSE][reqId={}] stage=image-decode-null fallback=direct-ocr remainingMs={}",
                             requestId, remainingMs(deadlineMs));
-                    rawText = performOcrOnFile(sourceFile, deadlineMs, requestId);
+                    rawText = performOcrOnFile(sourceFile, ocrDeadline, requestId);
                     tPrep = System.currentTimeMillis() - tImg0;
                 }
             } catch (IllegalArgumentException e) {
@@ -486,8 +656,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 // Do not repeat a full OCR pass (plus its 180-degree retry)
                 // after orientation OCR already consumed the budget or timed
                 // out: that repeat was part of the >120s hang.
-                if (timeoutCount == 0 && remainingMs(deadlineMs) > 10_000) {
-                    rawText = performOcrOnFile(sourceFile, deadlineMs, requestId);
+                if (timeoutCount == 0 && remainingMs(ocrDeadline) > 10_000) {
+                    rawText = performOcrOnFile(sourceFile, ocrDeadline, requestId);
                 } else {
                     rawText = "";
                     extractionWarnings.add("OCR did not complete within the parse time budget; please verify manually");
@@ -884,26 +1054,47 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             if (detectedExamPeriod == null && fallbackResult.examinationPeriod() != null) detectedExamPeriod = fallbackResult.examinationPeriod();
         }
 
+        // Drop OCR garbage rows (no code, garbled name, no credits) when
+        // better coded rows exist, BEFORE the Vision trigger decision so
+        // garbage cannot inflate the subject count/confidence. All-garbage
+        // is kept here and warned about after final resolution.
+        int droppedOcrGarbage = dropGarbageRowsIfBetterExist(extractedSubjects);
+        if (droppedOcrGarbage > 0) {
+            log.info("[PARSE][reqId={}] stage=garbage-filter source=ocr dropped={} kept={}",
+                    requestId, droppedOcrGarbage, extractedSubjects.size());
+        }
+
         // Vision AI Fallback: Triggered when conventional OCR yields 0 rows, low confidence,
-        // incomplete rows, or recognized academic grade sheet with unparseable handwriting
+        // incomplete rows, or recognized academic grade sheet with unparseable handwriting.
+        // Round 3: whether Vision is needed (ocrPoor) is decided separately
+        // from whether it can run, so every skip/failure is surfaced as a
+        // warning + [PARSE] log with a distinct reason -- never silent.
         boolean hasAcademicSignals = com.smartcgpa.service.extractor.AcademicDocumentDetector.hasAcademicSignals(rawText);
         BigDecimal currentConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
-        boolean shouldTriggerVision = aiConsent && visionProvider != null && visionProvider.isAvailable() && (
-                extractedSubjects.isEmpty()
+        boolean ocrPoor = extractedSubjects.isEmpty()
                 || extractedSubjects.size() < 4
                 || currentConfidence.compareTo(BigDecimal.valueOf(0.75)) < 0
                 || extractedSubjects.stream().allMatch(ExtractedSubjectDto::needsConfirmation)
-                || (hasAcademicSignals && extractedSubjects.size() < 6)
-        );
+                || (hasAcademicSignals && extractedSubjects.size() < 6);
+        String visionDetail = aiConsent ? visionAvailabilityDetail() : "no-consent";
+        boolean visionAvailable = "available".equals(visionDetail);
+        boolean shouldTriggerVision = ocrPoor && aiConsent && visionAvailable;
 
-        log.info("[PARSE][reqId={}] stage=parse-end subjects={} elapsedMs={} remainingMs={} visionTriggered={}",
+        log.info("[PARSE][reqId={}] stage=parse-end subjects={} elapsedMs={} remainingMs={} ocrPoor={} visionTriggered={} visionDetail={}",
                 requestId, extractedSubjects.size(), System.currentTimeMillis() - tParse0,
-                remainingMs(deadlineMs), shouldTriggerVision);
+                remainingMs(deadlineMs), ocrPoor, shouldTriggerVision, visionDetail);
+
+        if (ocrPoor && !shouldTriggerVision) {
+            String reason = !aiConsent ? "no-consent" : visionDetail;
+            addWarningOnce(extractionWarnings, visionSkipWarning(reason));
+            log.warn("[PARSE][reqId={}] stage=vision-skipped reason={} subjects={} remainingMs={}",
+                    requestId, reason, extractedSubjects.size(), remainingMs(deadlineMs));
+        }
         if (shouldTriggerVision && remainingMs(deadlineMs) < 8_000) {
             // Vision needs a real slice of budget; starting one with <8s
-            // left (round 1: <=5s, then a full unclamped 30s provider call)
-            // is how slow OCR + Vision exceeded the client timeout.
-            extractionWarnings.add("Vision check skipped because OCR used the parse time budget; please verify manually");
+            // left is how slow OCR + Vision exceeded the client timeout.
+            // (The round-3 OCR reserve should make this rare.)
+            addWarningOnce(extractionWarnings, visionSkipWarning("deadline"));
             log.warn("[PARSE][reqId={}] stage=vision-skipped reason=deadline remainingMs={}",
                     requestId, remainingMs(deadlineMs));
             shouldTriggerVision = false;
@@ -911,39 +1102,61 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
         if (shouldTriggerVision) {
             long tGemini0 = System.currentTimeMillis();
+            boolean visionProducedSubjects = false;
             log.info("[PARSE][reqId={}] stage=vision-start remainingMs={}",
                     requestId, remainingMs(deadlineMs));
             try {
-                // F4: Vision runs per page (up to maxPdfPages), not page 1 only,
-                // and its rows are merged with OCR rows instead of replacing them.
-                List<byte[]> pageImages = extractPageImageBytes(sourceFile, mimeType, orientedImageBytes, deadlineMs);
-                if ("application/pdf".equals(mimeType) && pdfPages > pageImages.size()) {
+                // F4: Vision runs per page (up to 3), not page 1 only, and
+                // its rows are merged with OCR rows instead of replacing them.
+                List<PageImage> pageImages = extractPageImageBytes(sourceFile, mimeType, orientedImageBytes, deadlineMs);
+                orientedImageBytes = null; // pageImages now owns the bytes
+                if (pageImages.isEmpty()) {
+                    addWarningOnce(extractionWarnings, visionSkipWarning("no-image"));
+                    log.warn("[PARSE][reqId={}] stage=vision-skipped reason=no-image remainingMs={}",
+                            requestId, remainingMs(deadlineMs));
+                }
+                if ("application/pdf".equals(mimeType) && pdfPages > pageImages.size()
+                        && !pageImages.isEmpty()) {
                     extractionWarnings.add("Vision processed " + pageImages.size() + " of " + pdfPages
                             + " pages; later pages were not vision-checked, please verify manually");
                 }
                 int pageIndex = 0;
-                for (byte[] imgBytes : pageImages) {
+                for (PageImage pageImage : pageImages) {
+                    byte[] imgBytes = pageImage.bytes();
                     pageIndex++;
                     if (imgBytes == null || imgBytes.length == 0) continue;
                     if (remainingMs(deadlineMs) < 8_000) {
                         extractionWarnings.add("Vision stopped after " + (pageIndex - 1) + " of " + pageImages.size()
                                 + " pages due to the parse time budget; please verify manually");
-                        log.warn("[PARSE][reqId={}] stage=vision-stopped page={} remainingMs={}",
+                        log.warn("[PARSE][reqId={}] stage=vision-stopped reason=deadline page={} remainingMs={}",
                                 requestId, pageIndex, remainingMs(deadlineMs));
                         break;
                     }
                     // Clamp the provider to the remaining budget minus a
                     // 2s reserve for resolver/serialization/return.
                     long visionTimeoutMs = Math.max(1_000L, remainingMs(deadlineMs) - 2_000L);
-                    log.info("[PARSE][reqId={}] stage=vision-page-start page={} visionTimeoutMs={} remainingMs={}",
-                            requestId, pageIndex, visionTimeoutMs, remainingMs(deadlineMs));
-                    RawVisionObservationDto visionObs = visionProvider.extractFromImage(imgBytes, "image/png", "Academic marksheet, semester examination grade sheet, or student record, page " + pageIndex, visionTimeoutMs);
-                    log.info("[PARSE][reqId={}] stage=vision-page-end page={} success={} remainingMs={}",
-                            requestId, pageIndex,
-                            visionObs != null && visionObs.success(), remainingMs(deadlineMs));
-                    if (visionObs == null || !visionObs.success() || visionObs.subjects() == null || visionObs.subjects().isEmpty()) {
+                    log.info("[PARSE][reqId={}] stage=vision-page-start page={} visionBytes={} visionTimeoutMs={} remainingMs={}",
+                            requestId, pageIndex, imgBytes.length, visionTimeoutMs, remainingMs(deadlineMs));
+                    RawVisionObservationDto visionObs = visionProvider.extractFromImage(imgBytes, pageImage.mimeType(), "Academic marksheet, semester examination grade sheet, or student record, page " + pageIndex, visionTimeoutMs);
+                    boolean pageSuccess = visionObs != null && visionObs.success()
+                            && visionObs.subjects() != null && !visionObs.subjects().isEmpty();
+                    log.info("[PARSE][reqId={}] stage=vision-page-end page={} success={} subjects={} remainingMs={}",
+                            requestId, pageIndex, pageSuccess,
+                            visionObs != null && visionObs.subjects() != null ? visionObs.subjects().size() : 0,
+                            remainingMs(deadlineMs));
+                    if (!pageSuccess) {
+                        // Round 3: surface WHY (quota/auth/model/5xx/timeout/
+                        // empty) instead of silently continuing with OCR
+                        // garbage rows as the only result.
+                        String reason = visionObs == null ? "unknown"
+                                : visionObs.success() ? "empty"
+                                : visionFailureReason(visionObs.errorMessage());
+                        addWarningOnce(extractionWarnings, visionFailureWarning(reason));
+                        log.warn("[PARSE][reqId={}] stage=vision-failed reason={} page={} remainingMs={}",
+                                requestId, reason, pageIndex, remainingMs(deadlineMs));
                         continue;
                     }
+                    visionProducedSubjects = true;
                     log.info("[PERF][reqId={}] Vision AI fallback page {} extracted {} unverified subject observations", requestId, pageIndex, visionObs.subjects().size());
                     if (!semesterDetected && visionObs.detectedSemester() != null) {
                         semesterNumber = visionObs.detectedSemester();
@@ -958,7 +1171,9 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                     if (visionObs.detectedInstitution() != null && detectedInst == null) detectedInst = visionObs.detectedInstitution();
                     if (visionObs.detectedDepartment() != null && detectedDept == null) detectedDept = visionObs.detectedDepartment();
-                    if (visionObs.detectedDegree() != null && detectedDegree == null) detectedDegree = visionObs.detectedDegree();
+                    if (visionObs.detectedDegree() != null && detectedDegree == null) {
+                        detectedDegree = sanitizeDegree(visionObs.detectedDegree());
+                    }
                     if (visionObs.detectedAcademicYear() != null && detectedAcadYear == null) detectedAcadYear = visionObs.detectedAcademicYear();
                     if (visionObs.detectedExaminationPeriod() != null && detectedExamPeriod == null) detectedExamPeriod = visionObs.detectedExaminationPeriod();
 
@@ -971,21 +1186,27 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     List<ExtractedSubjectDto> resolvedVision = academicDataResolver.resolveVisionObservations(visionObs, visionCtx);
                     log.info("[PARSE][reqId={}] stage=resolver-end source=vision page={} subjects={} remainingMs={}",
                             requestId, pageIndex, resolvedVision.size(), remainingMs(deadlineMs));
+                    int beforeMerge = extractedSubjects.size();
                     extractedSubjects = mergeVisionSubjects(extractedSubjects, resolvedVision);
+                    log.info("[PARSE][reqId={}] stage=vision-merge page={} subjectsBefore={} subjectsAfter={}",
+                            requestId, pageIndex, beforeMerge, extractedSubjects.size());
 
                     if (visionObs.detectedRegisterNumber() != null && registerNumber == null) {
                         registerNumber = visionObs.detectedRegisterNumber();
                     }
                     if (visionObs.detectedStudentName() != null && studentName == null) {
-                        studentName = visionObs.detectedStudentName();
+                        studentName = sanitizeStudentName(visionObs.detectedStudentName());
                     }
                 }
             } catch (Exception e) {
-                log.warn("[PARSE][reqId={}] stage=vision-error error={}", requestId, e.getMessage());
+                String reason = visionFailureReason(e.getMessage());
+                addWarningOnce(extractionWarnings, visionFailureWarning(reason));
+                log.warn("[PARSE][reqId={}] stage=vision-failed reason={} error={}",
+                        requestId, reason, e.getMessage());
             } finally {
                 tGemini = System.currentTimeMillis() - tGemini0;
-                log.info("[PARSE][reqId={}] stage=vision-end elapsedMs={} remainingMs={}",
-                        requestId, tGemini, remainingMs(deadlineMs));
+                log.info("[PARSE][reqId={}] stage=vision-end elapsedMs={} producedSubjects={} remainingMs={}",
+                        requestId, tGemini, visionProducedSubjects, remainingMs(deadlineMs));
             }
         }
 
@@ -1004,6 +1225,30 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     requestId, extractedSubjects.size(),
                     System.currentTimeMillis() - tResolver0, remainingMs(deadlineMs));
         }
+
+        // Final garbage sweep: the resolver can mint code-less rows
+        // (confidence 0, UNVERIFIED) from OCR fragments. Drop them when
+        // coded rows exist; keep + warn when they are all we have, so the
+        // user can fix/delete them instead of silently losing a subject.
+        List<ExtractedSubjectDto> mutableSubjects = new ArrayList<>(extractedSubjects);
+        int droppedFinalGarbage = dropGarbageRowsIfBetterExist(mutableSubjects);
+        extractedSubjects = mutableSubjects;
+        if (droppedFinalGarbage > 0) {
+            log.info("[PARSE][reqId={}] stage=garbage-filter source=final dropped={} kept={}",
+                    requestId, droppedFinalGarbage, extractedSubjects.size());
+        }
+        if (!extractedSubjects.isEmpty()
+                && extractedSubjects.stream().anyMatch(MarksheetExtractionServiceImpl::isGarbageRow)) {
+            addWarningOnce(extractionWarnings,
+                    "Some rows could not be read clearly (missing subject code or credits). "
+                            + "Please verify, correct, or delete them before saving.");
+            log.warn("[PARSE][reqId={}] stage=garbage-kept subjects={} (no better rows to supersede them)",
+                    requestId, extractedSubjects.size());
+        }
+
+        // Header-fragment sanitization (name 'of Subject', degree 'ME').
+        studentName = sanitizeStudentName(studentName);
+        detectedDegree = sanitizeDegree(detectedDegree);
 
         boolean isAcademicDocument = hasAcademicSignals || !extractedSubjects.isEmpty();
         BigDecimal overallConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
@@ -1061,7 +1306,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private String performOcrOnFile(File file, long deadlineMs, String reqId) {
         try {
-            BufferedImage orig = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(file, maxImageWidth, maxImageHeight, maxImagePixels);
+            BufferedImage decoded = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafelyCapped(
+                    file, maxImageWidth, maxImageHeight, maxImagePixels, MAX_WORKING_LONGEST_SIDE);
+            BufferedImage orig = decoded == null ? null
+                    : com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(decoded, MAX_WORKING_LONGEST_SIDE);
+            if (decoded != null && orig != decoded) {
+                decoded.flush();
+            }
             if (orig == null) {
                 ITesseract tesseract = createTesseractInstance();
                 // Round 1 left this pass at the full default timeout.
@@ -1119,12 +1370,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     dimensions = image.getWidth() + "x" + image.getHeight() + " (" + pdfDpi + " DPI)";
                     log.info("[PARSE][reqId={}] stage=pdf-page-rendered page={} dims={} remainingMs={}",
                             reqId, i + 1, dimensions, remainingMs(deadlineMs));
-                    // First-page PNG only when Vision may run (aiConsent).
+                    // First-page JPEG (<=1600px) only when Vision may run.
                     if (aiConsent) {
-                        try (java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
-                            javax.imageio.ImageIO.write(image, "PNG", baos);
-                            firstPageBytes = baos.toByteArray();
-                        } catch (Exception ignored) {}
+                        firstPageBytes = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                                .toJpegByteArray(image, MAX_VISION_LONGEST_SIDE, 0.88f);
+                        log.info("[PARSE][reqId={}] stage=vision-image-prepared source=pdf visionBytes={} visionMime=image/jpeg",
+                                reqId, firstPageBytes != null ? firstPageBytes.length : 0);
                     }
                 }
                 long tNorm0 = System.currentTimeMillis();
@@ -1162,6 +1413,10 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                 }
                 sb.append(text0 != null ? text0 : "").append("\n");
+                // Release page rasters before rendering the next page.
+                if (norm0 != null) norm0.flush();
+                if (image != null) image.flush();
+                image = null;
                 if (pageOcrTimedOut && i + 1 < pages) {
                     // A timed-out engine will almost certainly time out on
                     // the next page too; do not spend the whole budget
@@ -1296,18 +1551,152 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 s.internalMarks(), s.externalMarks(), s.totalMarks(), s.originalSemester(), s.isArrear());
     }
 
+    // --- Round 3: garbage-row filtering / merge supersede ---
+
+    private static final Pattern VALID_SUBJECT_CODE_PATTERN = Pattern.compile(
+            "^([A-Z]{2,4}\\d{3,4}|\\d{2}[A-Z]{2,4}\\d{2,3}|[A-Z]{2,3}\\d{2})$");
+
+    /** Plausible subject code (HS3152, CCS341, CS101, 18CS51); 'ere,' / '' / 'ME' are not. */
+    static boolean hasValidSubjectCode(ExtractedSubjectDto s) {
+        if (s == null || s.subjectCode() == null) return false;
+        String code = s.subjectCode().trim().toUpperCase(Locale.ROOT).replaceAll("[\\s-]", "");
+        return VALID_SUBJECT_CODE_PATTERN.matcher(code).matches();
+    }
+
     /**
-     * Merge Vision rows into OCR rows (F7): OCR rows Vision did not return are
-     * kept, agreeing Vision rows add nothing, grade conflicts for the same code
-     * flag the OCR row for confirmation, and Vision-only rows are appended
-     * (already flagged needsConfirmation by the resolver).
+     * A name that looks like a real subject name: at least two words of
+     * 3+ letters, or one word of 5+ letters, letters/spaces/&amp;/- only.
+     * Header fragments and OCR debris ('ere,', 'of Subject', 'Unknown
+     * Subject') are not plausible.
+     */
+    static boolean hasPlausibleSubjectName(ExtractedSubjectDto s) {
+        if (s == null || s.subjectName() == null) return false;
+        String name = s.subjectName().trim();
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.contains("of subject") || lower.contains("name of")
+                || lower.contains("subject name") || lower.equals("unknown subject")
+                || lower.contains("counsellor") || lower.contains("counselor")
+                || lower.contains("signature") || lower.contains("comments by")) {
+            return false;
+        }
+        if (!name.matches("[A-Za-z][A-Za-z &\\-\\.']*")) {
+            return false;
+        }
+        String[] words = name.split("\\s+");
+        int solidWords = 0;
+        for (String w : words) {
+            if (w.replaceAll("[^A-Za-z]", "").length() >= 3) solidWords++;
+        }
+        if (solidWords >= 2) return true;
+        return words.length == 1 && name.replaceAll("[^A-Za-z]", "").length() >= 5;
+    }
+
+    /**
+     * OCR/Vision debris row: no valid subject code, unverified, and either
+     * a garbled/short name or missing credits. Live example (20 Dec):
+     * code='' name='ere,' grade A+ credits null UNVERIFIED confidence 0,
+     * kept alongside 9 correct Vision rows. Rows with a valid code are
+     * NEVER garbage, so legitimate arrear repeats (same code, different
+     * grade/section) always survive.
+     */
+    static boolean isGarbageRow(ExtractedSubjectDto s) {
+        if (s == null) return true;
+        if (hasValidSubjectCode(s)) return false;
+        boolean unverified = s.creditSource() == null
+                || s.creditSource() == CreditSource.UNVERIFIED;
+        if (!unverified) return false;
+        return !hasPlausibleSubjectName(s) || s.credits() == null;
+    }
+
+    /** A row good enough to supersede garbage: valid code present. */
+    private static boolean isBetterRow(ExtractedSubjectDto s) {
+        return hasValidSubjectCode(s);
+    }
+
+    /**
+     * Removes garbage rows in place when at least one better (valid-code)
+     * row exists; returns how many were dropped. When garbage is all we
+     * have, nothing is dropped (caller warns) -- a flagged row the user
+     * can fix beats silently losing a subject.
+     */
+    static int dropGarbageRowsIfBetterExist(List<ExtractedSubjectDto> subjects) {
+        if (subjects == null || subjects.isEmpty()) return 0;
+        boolean betterExists = subjects.stream().anyMatch(MarksheetExtractionServiceImpl::isBetterRow);
+        if (!betterExists) return 0;
+        int before = subjects.size();
+        subjects.removeIf(MarksheetExtractionServiceImpl::isGarbageRow);
+        return before - subjects.size();
+    }
+
+    /**
+     * Sanitizes a student name: header fragments OCR/Vision sometimes
+     * return ('of Subject', 'Name of the Student', 'Name of Subject')
+     * become null instead of being shown/saved as a person.
+     */
+    static String sanitizeStudentName(String name) {
+        if (name == null) return null;
+        String trimmed = name.trim().replaceAll("\\s+", " ");
+        if (trimmed.length() < 3) return null;
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (lower.contains("of subject") || lower.contains("name of")
+                || lower.contains("subject name") || lower.contains("student name")
+                || lower.contains("register") || lower.contains("semester")
+                || lower.contains("counsellor") || lower.contains("counselor")
+                || lower.contains("degree") || lower.contains("branch")
+                || trimmed.matches(".*\\d.*")) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    private static final Set<String> KNOWN_DEGREES = Set.of(
+            "BE", "BTECH", "BSC", "BCOM", "BCA", "BA", "BARCH", "MBBS", "BDS",
+            "MTECH", "MBA", "MCA", "MSC", "MA", "MPHIL", "PHD", "DIPLOMA");
+
+    /**
+     * Sanitizes a degree: only known degrees survive. Bare 'ME' (a common
+     * header fragment, e.g. from 'NAME') becomes null, while dotted
+     * 'M.E.'/'M.E' is kept as the real postgraduate degree.
+     */
+    static String sanitizeDegree(String degree) {
+        if (degree == null) return null;
+        String trimmed = degree.trim();
+        if (trimmed.isEmpty()) return null;
+        String normalized = trimmed.toUpperCase(Locale.ROOT).replaceAll("[.\\s]", "");
+        if (normalized.equals("ME")) {
+            return trimmed.contains(".") ? trimmed : null;
+        }
+        return KNOWN_DEGREES.contains(normalized) ? trimmed : null;
+    }
+
+    /**
+     * Merge Vision rows into OCR rows (F7 + round 3 supersede): agreeing
+     * Vision rows add nothing, grade conflicts for the same code flag the
+     * OCR row for confirmation, Vision-only coded rows are appended
+     * (already flagged needsConfirmation by the resolver), and garbage
+     * rows from EITHER source are dropped when valid coded rows exist --
+     * OCR debris Vision did not return must not survive a good Vision
+     * result, and Vision debris must not pollute good OCR. OCR-only coded
+     * rows (including arrear repeats) are still kept.
      */
     public static List<ExtractedSubjectDto> mergeVisionSubjects(List<ExtractedSubjectDto> ocrSubjects,
                                                          List<ExtractedSubjectDto> visionSubjects) {
-        List<ExtractedSubjectDto> result = new ArrayList<>(ocrSubjects);
-        if (visionSubjects == null) return result;
+        List<ExtractedSubjectDto> result = new ArrayList<>(ocrSubjects != null ? ocrSubjects : List.of());
+        if (visionSubjects == null || visionSubjects.isEmpty()) {
+            dropGarbageRowsIfBetterExist(result);
+            return result;
+        }
+        boolean betterExists = result.stream().anyMatch(MarksheetExtractionServiceImpl::isBetterRow)
+                || visionSubjects.stream().anyMatch(MarksheetExtractionServiceImpl::isBetterRow);
         for (ExtractedSubjectDto vs : visionSubjects) {
-            if (vs == null || vs.subjectCode() == null || vs.subjectCode().isBlank()) continue;
+            if (vs == null) continue;
+            if (betterExists && isGarbageRow(vs)) continue;
+            if (vs.subjectCode() == null || vs.subjectCode().isBlank()) {
+                // Code-less Vision row: keep only when nothing better
+                // exists anywhere (flagged row beats silent loss).
+                if (!betterExists) result.add(vs);
+                continue;
+            }
             int conflictIndex = -1;
             boolean agrees = false;
             for (int i = 0; i < result.size(); i++) {
@@ -1332,15 +1721,24 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 result.add(vs);
             }
         }
+        dropGarbageRowsIfBetterExist(result);
         return result;
     }
 
     /** Max pages sent to Vision per parse (round 2 cap; was maxPdfPages). */
     static final int MAX_VISION_PAGES = 3;
 
-    /** One image per page, up to {@link #MAX_VISION_PAGES}, for per-page Vision (F4). */
-    private List<byte[]> extractPageImageBytes(File sourceFile, String mimeType, byte[] orientedImageBytes, long deadlineMs) {
-        List<byte[]> pages = new ArrayList<>();
+    /**
+     * One JPEG image per page, up to {@link #MAX_VISION_PAGES}, for per-page
+     * Vision (F4). Decodable pages are JPEG at &lt;=1600px (small base64
+     * payload); an undecodable upload passes through raw with its real
+     * mimeType. Round 3; previously full-size PNG / raw bytes labelled PNG.
+     */
+    /** One Vision page: bytes plus the mimeType that truthfully describes them. */
+    record PageImage(byte[] bytes, String mimeType) {}
+
+    private List<PageImage> extractPageImageBytes(File sourceFile, String mimeType, byte[] orientedImageBytes, long deadlineMs) {
+        List<PageImage> pages = new ArrayList<>();
         try {
             if ("application/pdf".equals(mimeType)) {
                 try (PDDocument doc = Loader.loadPDF(sourceFile)) {
@@ -1353,16 +1751,46 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             break;
                         }
                         BufferedImage bim = renderer.renderImageWithDPI(i, 150);
-                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-                        javax.imageio.ImageIO.write(bim, "PNG", baos);
-                        pages.add(baos.toByteArray());
+                        byte[] jpeg = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                                .toJpegByteArray(bim, MAX_VISION_LONGEST_SIDE, 0.88f);
+                        if (bim != null) bim.flush();
+                        if (jpeg != null && jpeg.length > 0) {
+                            pages.add(new PageImage(jpeg, "image/jpeg"));
+                        }
                     }
                 }
             } else if (orientedImageBytes != null && orientedImageBytes.length > 0) {
-                pages.add(orientedImageBytes);
+                pages.add(new PageImage(orientedImageBytes, "image/jpeg"));
             } else if (sourceFile.exists() && sourceFile.isFile()) {
-                com.smartcgpa.service.ocr.SafeImageIoUtil.validateAndGetDimensions(sourceFile, maxImageWidth, maxImageHeight, maxImagePixels);
-                pages.add(java.nio.file.Files.readAllBytes(sourceFile.toPath()));
+                // No oriented bytes (decode fallback): decode capped and
+                // re-encode JPEG instead of holding the raw upload bytes.
+                BufferedImage decoded = null;
+                try {
+                    decoded = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafelyCapped(
+                            sourceFile, maxImageWidth, maxImageHeight, maxImagePixels, MAX_VISION_LONGEST_SIDE);
+                } catch (Exception decodeFailure) {
+                    // Truncated/undecodable: raw pass-through below.
+                    log.warn("Vision fallback decode failed, passing raw upload to Vision: {}",
+                            decodeFailure.getMessage());
+                }
+                if (decoded != null) {
+                    byte[] jpeg = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                            .toJpegByteArray(decoded, MAX_VISION_LONGEST_SIDE, 0.88f);
+                    decoded.flush();
+                    if (jpeg != null && jpeg.length > 0) {
+                        pages.add(new PageImage(jpeg, "image/jpeg"));
+                    }
+                }
+                if (pages.isEmpty()) {
+                    // ImageIO could not decode it (truncated header, or a
+                    // format Gemini accepts but ImageIO does not, e.g.
+                    // WebP): pass the raw upload through with its real
+                    // mimeType rather than skipping Vision entirely. The
+                    // provider re-encodes/sniffs and any provider error is
+                    // surfaced as a warning by the caller.
+                    pages.add(new PageImage(java.nio.file.Files.readAllBytes(sourceFile.toPath()),
+                            mimeType != null && !mimeType.isBlank() ? mimeType : "image/jpeg"));
+                }
             }
         } catch (Exception e) {
             log.warn("Could not extract image bytes for vision provider: {}", e.getMessage());

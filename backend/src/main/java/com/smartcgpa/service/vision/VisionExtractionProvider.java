@@ -30,6 +30,20 @@ public interface VisionExtractionProvider {
     boolean isAvailable();
 
     /**
+     * Machine-readable availability detail so callers can surface WHY Vision
+     * was skipped instead of failing silently (round 3: a circuit-breaker
+     * cooldown looked identical to "Vision returned nothing").
+     * One of {@code "available"}, {@code "not-configured"} (no API key), or
+     * {@code "circuit-open"} (quota/failure cooldown). Default derives from
+     * {@link #isAvailable()} without distinguishing the reason; providers
+     * that know the reason override this. May return {@code null} from
+     * mocks that do not delegate default methods -- callers must cope.
+     */
+    default String availabilityDetail() {
+        return isAvailable() ? "available" : "unavailable";
+    }
+
+    /**
      * Extract structured academic observations from a document image.
      *
      * @param imageBytes  raw image bytes (PNG/JPEG) of a single page

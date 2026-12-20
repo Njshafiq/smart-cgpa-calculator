@@ -4,8 +4,10 @@ import {
   calculateSgpa,
   groupArrearsByOriginalSemester,
   mergeArrearSubjects,
+  removeSubjectAt,
   rowsNeedingConfirmation,
 } from '../../utils/calculator';
+import { visibleExtractionWarnings } from '../../utils/extractionResult';
 import { guestStorage } from '../../services/storage/guestStorage';
 import { authService } from '../../services/authService';
 import { apiUrl } from '../../config/api';
@@ -23,6 +25,7 @@ import {
   ChevronDown,
   ChevronUp,
   Target,
+  Trash2,
 } from 'lucide-react';
 
 interface BoundingBox {
@@ -141,6 +144,10 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   );
 
   const [selectedIndex, setSelectedIndex] = useState<number>(extractionData.selectedIndex || 0);
+  // Bumped on every row deletion so an evidence fetch started before the
+  // deletion cannot resurrect the deleted row (or write evidence onto the
+  // row that shifted into its index) when it resolves afterwards.
+  const deletionVersionRef = useRef(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -298,6 +305,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     if (!isAnnaUniv) return;
 
     let isMounted = true;
+    const deletionVersionAtStart = deletionVersionRef.current;
     const fetchAllEvidenceAndFillCredits = async () => {
       setEvidenceLoading(true);
       try {
@@ -347,7 +355,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           })
         );
 
-        if (isMounted) {
+        // Skip if a row was deleted while fetching: `updated` was built
+        // from the pre-deletion list and would bring the deleted row back.
+        if (isMounted && deletionVersionRef.current === deletionVersionAtStart) {
           setSubjects(updated);
         }
       } catch {
@@ -418,6 +428,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const fetchSubjectEvidence = async (idx: number, code: string) => {
     if (!isAnnaUniv || !code || code.trim().length < 4) return;
     const cleanCode = code.trim().toUpperCase();
+    const deletionVersionAtStart = deletionVersionRef.current;
     setEvidenceLoading(true);
     try {
       const res = await fetch(
@@ -425,7 +436,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           regulation || '2021'
         )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`)
       );
-      if (res.ok) {
+      // A deletion since this fetch started shifted row indexes; applying
+      // by the old index would overwrite the wrong subject.
+      if (res.ok && deletionVersionRef.current === deletionVersionAtStart) {
         const evidence: CurriculumEvidence = await res.json();
         setSubjects((prev) => {
           const copy = [...prev];
@@ -513,6 +526,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         });
       }
     }
+  };
+
+  // Remove a wrongly extracted subject row (current-semester or arrear).
+  // No confirm dialog: removal is immediate, and everything derived from
+  // `subjects` — extracted count, SGPA preview, confirmation list/banner,
+  // missing-credits save block, save payload, parent batch sync — updates
+  // with it. Selection moves per removeSubjectAt's rules.
+  const deleteSubject = (idx: number) => {
+    deletionVersionRef.current += 1;
+    const next = removeSubjectAt(subjects, idx, selectedIndex);
+    setSubjects(next.subjects);
+    setSelectedIndex(next.selectedIndex);
+    setShowAutocomplete(false);
+    setAutocompleteIndex(null);
   };
 
   const hasMissingCredits = subjects.some(
@@ -777,9 +804,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     }
   };
 
-  const extractionWarnings: string[] = Array.isArray(extractionData.extractionWarnings)
-    ? extractionData.extractionWarnings
-    : [];
+  // Shown in the banner below whenever the backend sent warnings, even
+  // when subjects were extracted (e.g. Vision failed but OCR rows exist).
+  const extractionWarnings: string[] = visibleExtractionWarnings(extractionData);
   const hasUncertainty =
     extractionData.needsManualReview ||
     extractionData.timedOut ||
@@ -1003,8 +1030,8 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             )}
             {confirmationRows.length > 0 && (
               <ul className="list-disc list-inside text-amber-800">
-                {confirmationRows.map((r) => (
-                  <li key={r.subjectCode}>
+                {confirmationRows.map((r, i) => (
+                  <li key={`${r.subjectCode}-${i}`}>
                     {r.subjectCode} \u2014 {r.subjectName}: {r.reasons.join('; ')}
                   </li>
                 ))}
@@ -1089,6 +1116,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <tr>
+                  {/* Delete first so it is visible on mobile without
+                      horizontally scrolling the wide table. */}
+                  <th className="py-2.5 px-1 w-12">
+                    <span className="sr-only">Remove subject</span>
+                  </th>
                   <th className="py-2.5 px-3">Subject [Code — Name]</th>
                   <th className="py-2.5 px-2.5 w-28">Credits</th>
                   <th className="py-2.5 px-2 w-16">Grade</th>
@@ -1117,6 +1149,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           : 'hover:bg-slate-50/80'
                       }`}
                     >
+                      <td className="py-1 px-1 align-middle">
+                        <button
+                          type="button"
+                          aria-label={`Remove subject ${sub.subjectCode || sub.subjectName || idx + 1}${sub.subjectCode && sub.subjectName ? ` — ${sub.subjectName}` : ''}`}
+                          title="Remove this subject"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteSubject(idx);
+                          }}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 active:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 transition"
+                        >
+                          <Trash2 className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                      </td>
                       <td className="py-2.5 px-3 space-y-1">
                         <div
                           className="relative flex items-center gap-1.5"
@@ -1294,6 +1340,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </tr>
                   );
                 })}
+                {subjects.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-6 px-3 text-center text-xs text-slate-500">
+                      No subjects left to review. Cancel and re-upload the marksheet to extract again.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -21,6 +21,21 @@ export interface ExtractionResultLike {
  * thrown away as "No academic subject records found" -- and it must never
  * be mistaken for a wake failure worth auto-retrying.
  */
+/**
+ * Warnings the review screen must show in its banner. Shown whenever the
+ * backend sent them — including when subjects were extracted (e.g. a
+ * Vision-failure warning alongside OCR rows) — never hidden just because
+ * the subject list is non-empty. Blank/non-string entries are dropped.
+ */
+export function visibleExtractionWarnings(
+  data: ExtractionResultLike | null | undefined,
+): string[] {
+  if (!data || !Array.isArray(data.extractionWarnings)) return [];
+  return data.extractionWarnings
+    .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+    .map((w) => w.trim());
+}
+
 export function shouldRejectExtractionResult(
   data: ExtractionResultLike | null | undefined,
 ): boolean {
