@@ -100,6 +100,10 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     @PostConstruct
     void init() {
+        if (timeoutSeconds <= 0) {
+            log.warn("Invalid GEMINI_TIMEOUT={}s; falling back to 30s", timeoutSeconds);
+            timeoutSeconds = 30;
+        }
         initKeys();
         if (configured) {
             if (httpPostSender == null) {
@@ -122,14 +126,14 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     };
                     log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
                 } catch (Exception e) {
-                    log.warn("Could not initialize HttpClient for GeminiVisionProvider (e.g. sandbox socket restriction): {}", e.getMessage());
+                    log.warn("Could not initialize HttpClient for GeminiVisionProvider; Gemini extraction disabled, OCR/manual review will be used: {}", e.getMessage());
                     this.configured = false;
                 }
             } else {
                 log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
             }
         } else {
-            log.info("GeminiVisionProvider disabled: no API key configured (set GEMINI_API_KEY or app.vision.gemini.api-key)");
+            log.warn("GeminiVisionProvider disabled: GEMINI_API_KEY is not configured; extraction will fall back to OCR/manual review. The rest of the application is unaffected.");
         }
     }
 
@@ -144,7 +148,26 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     }
 
     @Override
+    public String availabilityDetail() {
+        if (!configured || apiKeys.isEmpty()) {
+            return "not-configured";
+        }
+        // getState() re-evaluates an elapsed cooldown (OPEN -> HALF_OPEN),
+        // so an expired cooldown reports available, matching allowRequest().
+        if (circuitBreaker.getState() == VisionCircuitBreaker.State.OPEN) {
+            return "circuit-open";
+        }
+        return "available";
+    }
+
+    @Override
     public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint) {
+        return extractFromImage(imageBytes, mimeType, contextHint, 0L);
+    }
+
+    @Override
+    public RawVisionObservationDto extractFromImage(byte[] imageBytes, String mimeType, String contextHint,
+                                                    long timeoutMs) {
         if (!configured || apiKeys.isEmpty()) {
             return errorResult("Gemini Vision not configured (no API key)");
         }
@@ -153,35 +176,83 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         }
 
         try {
-            byte[] optimizedBytes = optimizeImageForVision(imageBytes);
-            String base64Image = Base64.getEncoder().encodeToString(optimizedBytes);
-            String requestBody = buildRequestJson(base64Image, mimeType, contextHint);
+            // Round 3: the optimized bytes are JPEG, so the mimeType sent
+            // must be the OPTIMIZED image's type, not the caller's original
+            // (previously JPEG bytes went out labelled image/png).
+            OptimizedVisionImage optimized = optimizeImageForVision(imageBytes, mimeType);
+            log.info("[PARSE] stage=vision-image inputBytes={} inputMime={} visionBytes={} visionMime={}",
+                    imageBytes != null ? imageBytes.length : 0, mimeType,
+                    optimized.bytes() != null ? optimized.bytes().length : 0, optimized.mimeType());
+            String base64Image = Base64.getEncoder().encodeToString(optimized.bytes());
+            String requestBody = buildRequestJson(base64Image, optimized.mimeType(), contextHint);
+            // Release the byte copies before the (slow) HTTP call: on a
+            // 512MB instance base64 + JSON + bytes held together matter.
+            base64Image = null;
+            optimized = null;
 
             String url = String.format(
                     "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
                     modelName);
 
+            // Failover is bounded in two ways so Vision cannot stack another
+            // 30s-per-key on top of slow OCR:
+            //  - only auth/rate-limit responses (401/403/429) fail over to
+            //    the next key; timeouts and other errors return immediately
+            //    (a timed-out request would likely time out again);
+            //  - the total time across all keys is capped at timeoutSeconds,
+            //    with each attempt getting only the remaining budget.
+            int configuredBudgetSeconds = timeoutSeconds > 0 ? timeoutSeconds : 30;
+            // Caller cap (remaining parse deadline) wins over the configured
+            // timeout; floor to whole seconds so we never exceed the cap.
+            int totalBudgetSeconds = timeoutMs > 0
+                    ? (int) Math.max(1L, Math.min(configuredBudgetSeconds, timeoutMs / 1000L))
+                    : configuredBudgetSeconds;
+            long deadlineNanos = System.nanoTime() + Duration.ofSeconds(totalBudgetSeconds).toNanos();
             HttpResponseWrapper lastResponse = null;
             for (int attempt = 0; attempt < apiKeys.size(); attempt++) {
+                long remainingNanos = deadlineNanos - System.nanoTime();
+                long remainingSeconds = (remainingNanos + 999_999_999L) / 1_000_000_000L;
+                if (attempt > 0 && remainingSeconds <= 0) {
+                    log.warn("Gemini Vision total budget of {}s exhausted; not failing over to another key", totalBudgetSeconds);
+                    break;
+                }
+                int attemptTimeoutSeconds = (int) Math.max(1, Math.min(totalBudgetSeconds, remainingSeconds));
                 int idx = (currentKeyIndex.get() + attempt) % apiKeys.size();
                 String activeKey = apiKeys.get(idx);
                 currentActiveKey.set(activeKey);
 
-                lastResponse = httpPostSender.sendPost(url, requestBody, timeoutSeconds);
+                try {
+                    lastResponse = httpPostSender.sendPost(url, requestBody, attemptTimeoutSeconds);
+                } catch (java.net.http.HttpTimeoutException e) {
+                    log.warn("Gemini Vision request timed out after {}s; not failing over to another key", attemptTimeoutSeconds);
+                    circuitBreaker.recordFailure();
+                    return errorResult("Gemini Vision request timed out");
+                } catch (Exception e) {
+                    if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("timed out")) {
+                        log.warn("Gemini Vision request timed out; not failing over to another key");
+                        circuitBreaker.recordFailure();
+                        return errorResult("Gemini Vision request timed out");
+                    }
+                    log.error("Gemini Vision request failed: {}", e.getMessage());
+                    circuitBreaker.recordFailure();
+                    return errorResult("Gemini Vision request failed: " + e.getMessage());
+                }
 
                 if (lastResponse.statusCode() == 200) {
                     currentKeyIndex.set(idx);
                     return handleResponse(lastResponse);
                 }
 
-                if (lastResponse.statusCode() == 429 && apiKeys.size() > 1) {
-                    log.warn("Gemini API key #{} of {} hit quota limit (429). Failing over to next key...", idx + 1, apiKeys.size());
+                boolean failoverEligible = lastResponse.statusCode() == 429
+                        || lastResponse.statusCode() == 401
+                        || lastResponse.statusCode() == 403;
+                if (failoverEligible && attempt + 1 < apiKeys.size()) {
+                    log.warn("Gemini API key #{} of {} returned HTTP {}. Failing over to next key...",
+                            idx + 1, apiKeys.size(), lastResponse.statusCode());
                     continue;
                 }
 
-                if (apiKeys.size() == 1) {
-                    return handleResponse(lastResponse);
-                }
+                return handleResponse(lastResponse);
             }
 
             if (lastResponse != null) {
@@ -191,59 +262,72 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
             circuitBreaker.recordQuotaExhaustion();
             return errorResult("All configured Gemini API keys exhausted quota. Falling back to OCR/manual review.");
 
-        } catch (java.net.http.HttpTimeoutException e) {
-            log.warn("Gemini Vision request timed out after {}s", timeoutSeconds);
-            circuitBreaker.recordFailure();
-            return errorResult("Gemini Vision request timed out");
         } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().toLowerCase(Locale.ROOT).contains("timed out")) {
-                circuitBreaker.recordFailure();
-                return errorResult("Gemini Vision request timed out");
-            }
             log.error("Gemini Vision request failed: {}", e.getMessage());
             circuitBreaker.recordFailure();
             return errorResult("Gemini Vision request failed: " + e.getMessage());
         }
     }
 
-    private byte[] optimizeImageForVision(byte[] imageBytes) {
-        if (imageBytes == null || imageBytes.length < 500_000) {
-            return imageBytes;
+    /** Vision image bytes plus the mimeType that actually describes them. */
+    record OptimizedVisionImage(byte[] bytes, String mimeType) {}
+
+    /** Longest side sent to Vision; handwriting stays legible at 1600px. */
+    static final int MAX_VISION_LONGEST_SIDE = 1600;
+
+    /**
+     * Prepares the Vision image: longest side capped at
+     * {@link #MAX_VISION_LONGEST_SIDE} and always re-encoded as JPEG
+     * (quality 0.88) when decodable, with the returned mimeType matching
+     * the bytes. Round 2 only compressed &gt;500KB inputs, could UPSCALE a
+     * small-but-heavy image (scale &gt; 1), and the caller still labelled
+     * the JPEG bytes with the original mimeType (image/png). Undecodable
+     * input passes through with a sniffed mimeType so the provider error
+     * (if any) is surfaced by the caller instead of hidden here.
+     */
+    OptimizedVisionImage optimizeImageForVision(byte[] imageBytes, String mimeType) {
+        if (imageBytes == null || imageBytes.length == 0) {
+            return new OptimizedVisionImage(imageBytes, mimeType);
         }
+        java.awt.image.BufferedImage original = null;
         try {
-            java.awt.image.BufferedImage original = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafely(
+            original = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafelyCapped(
                     imageBytes,
                     com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_WIDTH,
                     com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_HEIGHT,
-                    com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_PIXELS
-            );
+                    com.smartcgpa.service.ocr.SafeImageIoUtil.DEFAULT_MAX_PIXELS,
+                    MAX_VISION_LONGEST_SIDE);
             if (original == null) {
-                return imageBytes;
+                return new OptimizedVisionImage(imageBytes, sniffMimeType(imageBytes, mimeType));
             }
-            int maxDim = 1600;
-            int width = original.getWidth();
-            int height = original.getHeight();
-            if (width <= maxDim && height <= maxDim && imageBytes.length <= 1_000_000) {
-                return imageBytes;
+            byte[] jpeg = com.smartcgpa.service.ocr.ImageNormalizationUtil
+                    .toJpegByteArray(original, MAX_VISION_LONGEST_SIDE, 0.88f);
+            if (jpeg == null || jpeg.length == 0) {
+                return new OptimizedVisionImage(imageBytes, sniffMimeType(imageBytes, mimeType));
             }
-            double scale = Math.min((double) maxDim / width, (double) maxDim / height);
-            int newWidth = (int) (width * scale);
-            int newHeight = (int) (height * scale);
-            java.awt.image.BufferedImage resized = new java.awt.image.BufferedImage(newWidth, newHeight, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D g2d = resized.createGraphics();
-            g2d.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2d.drawImage(original, 0, 0, newWidth, newHeight, java.awt.Color.WHITE, null);
-            g2d.dispose();
-
-            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-            javax.imageio.ImageIO.write(resized, "jpeg", baos);
-            byte[] compressed = baos.toByteArray();
-            log.info("Compressed marksheet for vision AI: {} KB -> {} KB (token reduction)",
-                    imageBytes.length / 1024, compressed.length / 1024);
-            return compressed;
+            log.info("Prepared marksheet for vision AI: {} KB ({}) -> {} KB (image/jpeg, {}x{})",
+                    imageBytes.length / 1024, mimeType, jpeg.length / 1024,
+                    original.getWidth(), original.getHeight());
+            return new OptimizedVisionImage(jpeg, "image/jpeg");
         } catch (Exception e) {
-            return imageBytes;
+            log.warn("Vision image optimization failed, sending original bytes: {}", e.getMessage());
+            return new OptimizedVisionImage(imageBytes, sniffMimeType(imageBytes, mimeType));
+        } finally {
+            if (original != null) original.flush();
         }
+    }
+
+    /** Magic-byte mime sniff so pass-through bytes are never mislabelled. */
+    static String sniffMimeType(byte[] bytes, String fallback) {
+        if (bytes != null && bytes.length >= 3
+                && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (bytes != null && bytes.length >= 4
+                && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+            return "image/png";
+        }
+        return fallback != null && !fallback.isBlank() ? fallback : "image/jpeg";
     }
 
     // --- Internal helpers ---
@@ -252,13 +336,18 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         int statusCode = response.statusCode();
 
         if (statusCode == 429) {
-            log.warn("Gemini 429 response body: {}", response.body());
+            log.warn("Gemini API quota exhausted (HTTP 429); circuit breaker opening for cooldown");
             circuitBreaker.recordQuotaExhaustion();
             return errorResult("Gemini API quota exhausted (HTTP 429). Falling back to OCR/manual review.");
         }
         if (statusCode == 401 || statusCode == 403) {
             circuitBreaker.recordFailure();
             return errorResult("Gemini API authentication failed (HTTP " + statusCode + "). Check GEMINI_API_KEY.");
+        }
+        if (statusCode == 404) {
+            // Distinct from auth/quota: almost always a wrong GEMINI_MODEL.
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini API model not found (HTTP 404). Check GEMINI_MODEL.");
         }
         if (statusCode >= 500) {
             circuitBreaker.recordFailure();

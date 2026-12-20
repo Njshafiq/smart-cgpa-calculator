@@ -55,7 +55,12 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
 
     public ExtractionResultDto parseRawText(String rawText, String sourceFileName) {
         List<ExtractedSubjectDto> subjects = new ArrayList<>();
+        // F3: dedupe only exact duplicates (code+grade+arrear flag+semester);
+        // repeat codes in another section/with another grade are kept.
+        Set<String> seenExactRows = new HashSet<>();
         Set<String> seenCodes = new HashSet<>();
+        boolean inArrearSection = false;
+        Integer detectedSemester = AcademicDocumentDetector.detectSemesterNumber(rawText);
 
         String detectedUniv = AcademicDocumentDetector.detectUniversityName(rawText);
         String detectedInst = AcademicDocumentDetector.detectInstitutionName(rawText);
@@ -69,6 +74,18 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
 
         String[] lines = rawText.split("\\r?\\n");
         for (String line : lines) {
+            String lowerLine = line.toLowerCase(Locale.ROOT);
+            if (lowerLine.contains("arrear") || lowerLine.contains("backlog")
+                    || lowerLine.contains("supplementary")) {
+                inArrearSection = true;
+                continue;
+            }
+            if (lowerLine.contains("current semester") || lowerLine.contains("regular semester")) {
+                inArrearSection = false;
+                // A heading may also be a data line in rare layouts; fall through only
+                // if it contains a grade-like row, otherwise skip it as a header.
+                if (LayoutAgnosticRowParser.parseLine(line) == null) continue;
+            }
             LayoutAgnosticRowParser.ParsedRow row = LayoutAgnosticRowParser.parseLine(line);
             if (row != null) {
                 String originalCode = row.subjectCode();
@@ -86,7 +103,15 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                         reason = snap.wasSnapped() ? "Code corrected from OCR text ('" + originalCode + "'); please confirm" : "";
                     }
 
-                    if (seenCodes.contains(finalCode)) continue;
+                    String exactKey = exactRowKey(finalCode, row.grade(), inArrearSection,
+                            inArrearSection ? null : detectedSemester);
+                    if (seenExactRows.contains(exactKey)) continue;
+                    seenExactRows.add(exactKey);
+                    if (seenCodes.contains(finalCode)) {
+                        needsConfirmation = true;
+                        reason = appendReason(reason, "Repeat subject code " + finalCode
+                                + " in another section or with a different grade; kept as a separate observation, please confirm");
+                    }
                     seenCodes.add(finalCode);
                 } else {
                     // Handwritten row where code was empty but subjectName is present
@@ -94,7 +119,10 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                         Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName("2021", subjectName);
                         if (nameMatch.isPresent()) {
                             finalCode = nameMatch.get().subjectCode();
-                            if (seenCodes.contains(finalCode)) continue;
+                            String exactKey = exactRowKey(finalCode, row.grade(), inArrearSection,
+                                    inArrearSection ? null : detectedSemester);
+                            if (seenExactRows.contains(exactKey)) continue;
+                            seenExactRows.add(exactKey);
                             seenCodes.add(finalCode);
 
                             subjectName = nameMatch.get().subjectName();
@@ -117,6 +145,13 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                 if (checkAnnaCurriculum && !finalCode.isEmpty()) {
                     Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", finalCode);
                     if (lookup.isPresent()) {
+                        if (com.smartcgpa.service.resolver.impl.AcademicDataResolverImpl
+                                .namesClearlyMismatch(subjectName, lookup.get().subjectName())) {
+                            needsConfirmation = true;
+                            reason = appendReason(reason, "Extracted name '" + subjectName
+                                    + "' does not match curriculum name '" + lookup.get().subjectName()
+                                    + "' for code " + finalCode + "; please confirm");
+                        }
                         subjectName = lookup.get().subjectName();
                         BigDecimal verifiedCredits = lookup.get().defaultCredits();
                         if (credits == null) {
@@ -168,15 +203,16 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                         row.status(),
                         row.internalMarks(),
                         row.externalMarks(),
-                        row.totalMarks()
+                        row.totalMarks(),
+                        inArrearSection ? null : detectedSemester,
+                        inArrearSection
                 ));
             }
         }
 
         BigDecimal overall = confidenceEvaluator.computeOverallConfidence(subjects);
         boolean reviewRequired = subjects.isEmpty() || subjects.stream().anyMatch(ExtractedSubjectDto::needsConfirmation);
-        Integer detectedSem = AcademicDocumentDetector.detectSemesterNumber(rawText);
-        int finalSem = detectedSem != null ? detectedSem : 1;
+        int finalSem = detectedSemester != null ? detectedSemester : 1;
         boolean isAcademic = AcademicDocumentDetector.hasAcademicSignals(rawText) || !subjects.isEmpty();
 
         return new ExtractionResultDto(
@@ -198,5 +234,15 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                 detectedAcadYear,
                 detectedExamPeriod
         );
+    }
+
+    private static String exactRowKey(String code, String grade, boolean isArrear, Integer originalSemester) {
+        return code.toUpperCase(Locale.ROOT) + "|" + (grade != null ? grade.toUpperCase(Locale.ROOT) : "")
+                + "|" + isArrear + "|" + originalSemester;
+    }
+
+    private static String appendReason(String existing, String addition) {
+        if (existing == null || existing.isBlank()) return addition;
+        return existing.contains(addition) ? existing : existing + "; " + addition;
     }
 }

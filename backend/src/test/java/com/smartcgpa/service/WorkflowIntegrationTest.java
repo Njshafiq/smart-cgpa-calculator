@@ -61,7 +61,14 @@ class WorkflowIntegrationTest {
         confidenceEvaluator = new ConfidenceEvaluatorImpl(calculationService);
 
         evidenceRepository = new PdfBoxCurriculumEvidenceRepository("curriculum-sources", curriculumLookupService);
-        ((PdfBoxCurriculumEvidenceRepository) evidenceRepository).init();
+        PdfBoxCurriculumEvidenceRepository pdfEvidence =
+                (PdfBoxCurriculumEvidenceRepository) evidenceRepository;
+        pdfEvidence.init();
+        // Startup warm-up is delayed ~90s in production (round 2) and
+        // findEvidence is non-blocking, so wait for the on-demand index
+        // explicitly instead of racing the background indexer.
+        assertTrue(pdfEvidence.awaitIndexing("R2021_CSE_Revised.pdf", 60, java.util.concurrent.TimeUnit.SECONDS),
+                "Background curriculum index must complete");
 
         academicDataResolver = new AcademicDataResolverImpl(
                 curriculumLookupService, confidenceEvaluator, evidenceRepository
@@ -186,7 +193,7 @@ class WorkflowIntegrationTest {
                 observed, "gemini-3.5-flash-lite", true, null
         );
 
-        when(mockVisionProvider.extractFromImage(any(), any(), any())).thenReturn(visionResult);
+        when(mockVisionProvider.extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong())).thenReturn(visionResult);
 
         // Upload unrecognized image file so conventional parser yields 0 rows
         MockMultipartFile emptyFile = new MockMultipartFile(
@@ -220,7 +227,7 @@ class WorkflowIntegrationTest {
         ExtractionResultDto result = extractionService.processEphemeralMarksheet(emptyFile);
         assertNotNull(result);
         assertTrue(result.needsManualReview());
-        verify(mockVisionProvider, never()).extractFromImage(any(), any(), any());
+        verify(mockVisionProvider, never()).extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test

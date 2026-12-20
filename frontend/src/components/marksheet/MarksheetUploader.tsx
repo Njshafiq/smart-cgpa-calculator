@@ -14,13 +14,24 @@ import {
   Trash2,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
-import { apiUrl } from '../../config/api';
+import {
+  apiUrl,
+  fetchWithTimeout,
+  fetchWithWakeRetry,
+  isParseTimeoutError,
+  isServerWakeFailure,
+  serverWakeFinalMessage,
+  SERVER_WAKING_MESSAGE,
+} from '../../config/api';
+import { shouldRejectExtractionResult } from '../../utils/extractionResult';
 
 export interface UploadedMarksheetResult {
   id: string;
   file: File;
   status: 'pending' | 'uploading' | 'completed' | 'error';
   errorMessage?: string;
+  /** Transient progress note, e.g. while waiting for a sleeping server to wake. */
+  statusMessage?: string;
   data?: any;
 }
 
@@ -127,32 +138,76 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       if (useAiExtraction && !aiConsentGranted) {
         throw new Error('AI extraction blocked: student consent was not granted for Google Gemini processing.');
       }
-      const formData = new FormData();
-      formData.append('file', pendingItem.file);
-      formData.append('aiConsent', String(useAiExtraction && aiConsentGranted));
+      // Fresh FormData per attempt: a consumed request body must never be reused.
+      const buildFormData = () => {
+        const formData = new FormData();
+        formData.append('file', pendingItem.file);
+        formData.append('aiConsent', String(useAiExtraction && aiConsentGranted));
+        return formData;
+      };
 
       const token = !isGuest ? authService.getToken() : null;
       const isActuallyGuest = isGuest || !token;
-      let endpoint = isActuallyGuest ? apiUrl('/api/marksheet/parse-guest') : apiUrl('/api/marksheet/upload');
-      const headers: Record<string, string> = {};
-      if (token && !isActuallyGuest) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
+      const showWaking = () =>
+        setFileQueue((prev) =>
+          prev.map((item) =>
+            item.id === pendingItem.id ? { ...item, statusMessage: SERVER_WAKING_MESSAGE } : item
+          )
+        );
 
-      let res = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
+      // Guest parse is ephemeral/read-only, so auto-retry while the free-tier
+      // server wakes (502/503/504 or network drop). Authenticated upload is
+      // NOT auto-retried: a gateway error can arrive after the server stored
+      // the upload, and re-POSTing could duplicate records — the user gets a
+      // clear message and the manual Retry button instead.
+      //
+      // Both paths get a per-attempt parse timeout (~90s, fetchWithTimeout)
+      // so a hanging backend cannot spin forever. A timeout is NOT
+      // wake-retried: it surfaces its clear message on this queue item
+      // (with the manual Retry button) instead of starting more retries.
+      const postGuest = () =>
+        fetchWithWakeRetry(
+          () =>
+            fetchWithTimeout(apiUrl('/api/marksheet/parse-guest'), {
+              method: 'POST',
+              body: buildFormData(),
+            }),
+          { onRetry: showWaking }
+        );
+
+      // Preserve the clear timeout message as-is; only translate exhausted
+      // wake/network failures into the server-waking message.
+      const mapFetchError = (err: unknown): unknown => {
+        if (isParseTimeoutError(err)) return err;
+        if (isServerWakeFailure(null, err)) return new Error(serverWakeFinalMessage(null));
+        return err;
+      };
+
+      let res: Response;
+      try {
+        res = isActuallyGuest
+          ? await postGuest()
+          : await fetchWithTimeout(apiUrl('/api/marksheet/upload'), {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+              body: buildFormData(),
+            });
+      } catch (err) {
+        throw mapFetchError(err);
+      }
 
       if (!res.ok && (res.status === 401 || res.status === 403) && !isActuallyGuest) {
         authService.clearSession();
-        const fallbackRes = await fetch(apiUrl('/api/marksheet/parse-guest'), {
-          method: 'POST',
-          body: formData,
-        });
+        let fallbackRes: Response;
+        try {
+          fallbackRes = await postGuest();
+        } catch (err) {
+          throw mapFetchError(err);
+        }
         if (fallbackRes.ok) {
           res = fallbackRes;
+        } else if (isServerWakeFailure(fallbackRes.status)) {
+          throw new Error(serverWakeFinalMessage(fallbackRes.status));
         } else {
           const err = await fallbackRes.json().catch(() => ({}));
           throw new Error(err.detail || err.message || `Server returned ${fallbackRes.status}`);
@@ -160,13 +215,19 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       }
 
       if (!res.ok) {
+        if (isServerWakeFailure(res.status)) {
+          throw new Error(serverWakeFinalMessage(res.status));
+        }
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || err.message || `Server returned ${res.status}`);
       }
 
       const data = await res.json();
 
-      if (!data.isAcademicDocument && (!data.subjects || data.subjects.length === 0)) {
+      // Partial results (timedOut / needsManualReview / extractionWarnings,
+      // HTTP 200 with empty subjects) go to review for manual entry instead
+      // of being rejected here -- see shouldRejectExtractionResult.
+      if (shouldRejectExtractionResult(data)) {
         throw new Error('No academic subject records found in this document.');
       }
 
@@ -194,7 +255,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       setFileQueue((prev) => {
         const updated = prev.map((item) =>
           item.id === pendingItem.id
-            ? { ...item, status: 'completed' as const, data: extractedPayload }
+            ? { ...item, status: 'completed' as const, statusMessage: undefined, data: extractedPayload }
             : item
         );
         setTimeout(() => processNextInQueue(updated), 100);
@@ -204,7 +265,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       setFileQueue((prev) => {
         const updated = prev.map((item) =>
           item.id === pendingItem.id
-            ? { ...item, status: 'error' as const, errorMessage: err.message || 'Extraction failed' }
+            ? { ...item, status: 'error' as const, statusMessage: undefined, errorMessage: err.message || 'Extraction failed' }
             : item
         );
         setTimeout(() => processNextInQueue(updated), 100);
@@ -216,7 +277,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   const handleRetryItem = (id: string) => {
     setFileQueue((prev) => {
       const updated = prev.map((item) =>
-        item.id === id ? { ...item, status: 'pending' as const, errorMessage: undefined } : item
+        item.id === id ? { ...item, status: 'pending' as const, errorMessage: undefined, statusMessage: undefined } : item
       );
       setTimeout(() => processNextInQueue(updated), 50);
       return updated;
@@ -438,7 +499,14 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           {item.status === 'error' && (
                             <>
                               <span>•</span>
-                              <span className="text-rose-600 truncate max-w-xs">{item.errorMessage}</span>
+                              {/* Not truncated: timeout/wake messages carry actionable advice (Retry, smaller/clearer image). */}
+                              <span className="text-rose-600 break-words">{item.errorMessage}</span>
+                            </>
+                          )}
+                          {item.status === 'uploading' && item.statusMessage && (
+                            <>
+                              <span>•</span>
+                              <span className="text-indigo-600 truncate max-w-xs" role="status">{item.statusMessage}</span>
                             </>
                           )}
                         </div>
@@ -463,9 +531,9 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           type="button"
                           onClick={() => handleRetryItem(item.id)}
                           aria-label={`Retry extraction for ${item.file.name}`}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-white transition"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-white transition"
                         >
-                          <RefreshCw className="w-3.5 h-3.5" />
+                          <RefreshCw className="w-3.5 h-3.5" /> Retry
                         </button>
                       )}
 

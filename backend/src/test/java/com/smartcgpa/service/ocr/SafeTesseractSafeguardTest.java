@@ -233,7 +233,7 @@ class SafeTesseractSafeguardTest {
                 null
         );
 
-        when(mockVision.extractFromImage(any(), any(), any())).thenReturn(visionResult);
+        when(mockVision.extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong())).thenReturn(visionResult);
 
         MarksheetExtractionServiceImpl service = new MarksheetExtractionServiceImpl(
                 fileStorageService,
@@ -253,7 +253,7 @@ class SafeTesseractSafeguardTest {
         ExtractionResultDto result = service.processEphemeralMarksheet(file, true);
 
         assertNotNull(result);
-        verify(mockVision, atLeastOnce()).extractFromImage(any(), any(), any());
+        verify(mockVision, atLeastOnce()).extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong());
         assertEquals("311521104001", result.registerNumber());
         assertEquals(3, result.subjects().size());
         assertEquals("MA3151", result.subjects().get(0).subjectCode());
@@ -291,6 +291,37 @@ class SafeTesseractSafeguardTest {
 
             assertNotNull(result);
             assertTrue(result.needsManualReview());
+        }
+    }
+
+    @Test
+    @DisplayName("8. CLI probe failure is not cached forever: next probe retries and can succeed")
+    void testCliProbeFailureIsNotCachedForever() throws IOException {
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                System.getProperty("os.name", "").toLowerCase().contains("linux"),
+                "fake CLI script test is POSIX-only");
+        SafeTesseract.resetCliProbeCacheForTests();
+        try {
+            // Missing binary: probe fails (fast existence check, no spawn).
+            SafeTesseract.setCliCandidatesOverrideForTests(
+                    List.of(tempDir.resolve("no-such-tesseract").toString()));
+            assertNull(SafeTesseract.findTesseractCli());
+
+            // A working binary appearing later must be found on the very
+            // next probe -- round 1 cached the failure forever and pinned
+            // every parse to the native JNA path.
+            Path fakeCli = tempDir.resolve("fake-tesseract");
+            Files.writeString(fakeCli, "#!/bin/sh\nexit 0\n");
+            assertTrue(fakeCli.toFile().setExecutable(true));
+            SafeTesseract.setCliCandidatesOverrideForTests(List.of(fakeCli.toString()));
+            assertEquals(fakeCli.toString(), SafeTesseract.findTesseractCli());
+
+            // Success IS cached.
+            SafeTesseract.setCliCandidatesOverrideForTests(
+                    List.of(tempDir.resolve("no-such-tesseract").toString()));
+            assertEquals(fakeCli.toString(), SafeTesseract.findTesseractCli());
+        } finally {
+            SafeTesseract.resetCliProbeCacheForTests();
         }
     }
 }

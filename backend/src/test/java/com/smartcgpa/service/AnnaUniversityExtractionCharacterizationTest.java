@@ -46,7 +46,7 @@ class AnnaUniversityExtractionCharacterizationTest {
     }
 
     @Test
-    @DisplayName("Characterization: Locked-in behavior for image fallback when native OCR is unparseable")
+    @DisplayName("Dummy file name with unparseable OCR returns empty + manual review, no fabricated subjects (F19)")
     void characterizeFallbackBehavior() {
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -57,10 +57,8 @@ class AnnaUniversityExtractionCharacterizationTest {
 
         ExtractionResultDto result = marksheetExtractionService.processEphemeralMarksheet(file);
         assertNotNull(result);
-        assertEquals("311521104001", result.registerNumber());
-        assertEquals(1, result.semesterNumber());
-        assertEquals(5, result.subjects().size());
-        assertEquals("HS3152", result.subjects().get(0).subjectCode());
-        assertEquals("O", result.subjects().get(0).grade());
+        assertNull(result.registerNumber());
+        assertTrue(result.subjects().isEmpty());
+        assertTrue(result.needsManualReview());
     }
 }

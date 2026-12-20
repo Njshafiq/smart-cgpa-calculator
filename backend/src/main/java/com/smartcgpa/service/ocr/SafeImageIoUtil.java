@@ -1,6 +1,7 @@
 package com.smartcgpa.service.ocr;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.awt.image.BufferedImage;
@@ -93,5 +94,64 @@ public final class SafeImageIoUtil {
         validateAndGetDimensions(imageBytes, maxWidth, maxHeight, maxPixels);
         return ImageIO.read(new ByteArrayInputStream(imageBytes));
     }
-}
 
+    /**
+     * Like {@link #readSafely(File, int, int, long)} but subsamples during
+     * decode when the image is more than twice {@code capLongestSide}, so a
+     * 4096px phone photo never materializes as a full-size raster (round 3:
+     * full-size copies + PNG bytes + base64 OOM-restarted the 512MB
+     * instance). The result may still exceed the cap by up to ~2x; callers
+     * downscale to the exact cap, which is cheap at that size. Images at or
+     * below 2x cap decode at full resolution to avoid quality loss from
+     * integer subsampling factors (3000px -&gt; 1500px would lose detail
+     * Vision/OCR could have used at 1600px).
+     */
+    public static BufferedImage readSafelyCapped(File file, int maxWidth, int maxHeight,
+                                                 long maxPixels, int capLongestSide) throws IOException {
+        ImageDimensions dims = validateAndGetDimensions(file, maxWidth, maxHeight, maxPixels);
+        int factor = subsampleFactor(dims, capLongestSide);
+        if (factor <= 1) {
+            return ImageIO.read(file);
+        }
+        try (ImageInputStream in = ImageIO.createImageInputStream(file)) {
+            return readSubsampled(in, factor);
+        }
+    }
+
+    /** Byte-array variant of {@link #readSafelyCapped(File, int, int, long, int)}. */
+    public static BufferedImage readSafelyCapped(byte[] imageBytes, int maxWidth, int maxHeight,
+                                                 long maxPixels, int capLongestSide) throws IOException {
+        ImageDimensions dims = validateAndGetDimensions(imageBytes, maxWidth, maxHeight, maxPixels);
+        int factor = subsampleFactor(dims, capLongestSide);
+        if (factor <= 1) {
+            return ImageIO.read(new ByteArrayInputStream(imageBytes));
+        }
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(imageBytes))) {
+            return readSubsampled(in, factor);
+        }
+    }
+
+    static int subsampleFactor(ImageDimensions dims, int capLongestSide) {
+        int longest = Math.max(dims.width(), dims.height());
+        if (capLongestSide <= 0 || longest <= capLongestSide * 2) {
+            return 1;
+        }
+        return Math.max(1, longest / capLongestSide);
+    }
+
+    private static BufferedImage readSubsampled(ImageInputStream in, int factor) throws IOException {
+        Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
+        if (!readers.hasNext()) {
+            return null;
+        }
+        ImageReader reader = readers.next();
+        try {
+            reader.setInput(in, true, true);
+            ImageReadParam param = reader.getDefaultReadParam();
+            param.setSourceSubsampling(factor, factor, 0, 0);
+            return reader.read(0, param);
+        } finally {
+            reader.dispose();
+        }
+    }
+}

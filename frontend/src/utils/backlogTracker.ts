@@ -119,9 +119,10 @@ export function auditBacklogsAndRetakes(
     if (hasFailedAttempt) {
       // Find the first failing attempt
       const firstFail = attempts.find((a) => !a.isPass)!;
-      // Find the first passing attempt after the failure, if any
+      // Cleared status follows the LATEST attempt (F10/F17): a pass followed
+      // by a later failed attempt is pending again, not cleared.
       const firstClear = attempts.find((a) => a.isPass && a.attemptNumber > firstFail.attemptNumber);
-      const isCleared = !!firstClear;
+      const isCleared = latestAttempt.isPass;
 
       const backlogItem: BacklogItem = {
         subjectCode: code,
@@ -129,7 +130,7 @@ export function auditBacklogsAndRetakes(
         credits: latestAttempt.credits || firstAttempt.credits,
         originalSemester: firstFail.semesterNumber,
         originalGrade: firstFail.grade,
-        clearedSemester: firstClear ? firstClear.semesterNumber : null,
+        clearedSemester: isCleared && firstClear ? firstClear.semesterNumber : null,
         latestGrade: latestAttempt.grade,
         latestSemester: latestAttempt.semesterNumber,
         totalAttempts: attempts.length,
@@ -164,15 +165,19 @@ export function auditBacklogsAndRetakes(
     }
   }
 
-  // Calculate true Anna University weighted CGPA across the coursework
-  // Formula: CGPA = Sum(Credits * GradePoints) / Sum(Credits)
-  // For cleared backlogs, the passing attempt supplies the earned credits and grade points.
+  // CGPA rule (F2, mirrored by backend CalculationServiceImpl.calculateCgpa
+  // and AcademicRecordServiceImpl.recalculateCgpaForUser): one entry per
+  // subject code — the latest attempt (semester order, then stored order
+  // within a semester). Pending arrears stay in the denominator at 0 points;
+  // retaken credits are never counted twice.
   let runningTotalCredits = 0;
   let runningWeightedGradePoints = 0;
   let totalCreditsEarned = 0;
 
   for (const [, attempts] of subjectHistory.entries()) {
-    const latestAttempt = attempts[attempts.length - 1];
+    // A zero-credit latest attempt must not erase an earlier credited attempt.
+    const latestAttempt =
+      [...attempts].reverse().find((a) => a.credits > 0) || attempts[attempts.length - 1];
     const courseCredits = latestAttempt.credits || 0;
 
     if (courseCredits <= 0) continue;

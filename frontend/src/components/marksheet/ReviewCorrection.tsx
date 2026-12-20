@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SubjectBadge } from '../common/SubjectBadge';
-import { calculateSgpa } from '../../utils/calculator';
+import {
+  calculateSgpa,
+  groupArrearsByOriginalSemester,
+  mergeArrearSubjects,
+  removeSubjectAt,
+  rowsNeedingConfirmation,
+} from '../../utils/calculator';
+import { visibleExtractionWarnings } from '../../utils/extractionResult';
 import { guestStorage } from '../../services/storage/guestStorage';
 import { authService } from '../../services/authService';
 import { apiUrl } from '../../config/api';
@@ -18,6 +25,7 @@ import {
   ChevronDown,
   ChevronUp,
   Target,
+  Trash2,
 } from 'lucide-react';
 
 interface BoundingBox {
@@ -136,6 +144,10 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   );
 
   const [selectedIndex, setSelectedIndex] = useState<number>(extractionData.selectedIndex || 0);
+  // Bumped on every row deletion so an evidence fetch started before the
+  // deletion cannot resurrect the deleted row (or write evidence onto the
+  // row that shifted into its index) when it resolves afterwards.
+  const deletionVersionRef = useRef(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -293,6 +305,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     if (!isAnnaUniv) return;
 
     let isMounted = true;
+    const deletionVersionAtStart = deletionVersionRef.current;
     const fetchAllEvidenceAndFillCredits = async () => {
       setEvidenceLoading(true);
       try {
@@ -342,7 +355,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           })
         );
 
-        if (isMounted) {
+        // Skip if a row was deleted while fetching: `updated` was built
+        // from the pre-deletion list and would bring the deleted row back.
+        if (isMounted && deletionVersionRef.current === deletionVersionAtStart) {
           setSubjects(updated);
         }
       } catch {
@@ -413,6 +428,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const fetchSubjectEvidence = async (idx: number, code: string) => {
     if (!isAnnaUniv || !code || code.trim().length < 4) return;
     const cleanCode = code.trim().toUpperCase();
+    const deletionVersionAtStart = deletionVersionRef.current;
     setEvidenceLoading(true);
     try {
       const res = await fetch(
@@ -420,7 +436,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           regulation || '2021'
         )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`)
       );
-      if (res.ok) {
+      // A deletion since this fetch started shifted row indexes; applying
+      // by the old index would overwrite the wrong subject.
+      if (res.ok && deletionVersionRef.current === deletionVersionAtStart) {
         const evidence: CurriculumEvidence = await res.json();
         setSubjects((prev) => {
           const copy = [...prev];
@@ -510,6 +528,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     }
   };
 
+  // Remove a wrongly extracted subject row (current-semester or arrear).
+  // No confirm dialog: removal is immediate, and everything derived from
+  // `subjects` — extracted count, SGPA preview, confirmation list/banner,
+  // missing-credits save block, save payload, parent batch sync — updates
+  // with it. Selection moves per removeSubjectAt's rules.
+  const deleteSubject = (idx: number) => {
+    deletionVersionRef.current += 1;
+    const next = removeSubjectAt(subjects, idx, selectedIndex);
+    setSubjects(next.subjects);
+    setSelectedIndex(next.selectedIndex);
+    setShowAutocomplete(false);
+    setAutocompleteIndex(null);
+  };
+
   const hasMissingCredits = subjects.some(
     (s) => s.credits === null || s.credits === undefined || isNaN(Number(s.credits))
   );
@@ -530,9 +562,49 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     effectiveUniversity
   );
 
+  // Rows that need explicit user confirmation before saving (F13):
+  // needsConfirmation flag, confidence below 0.85, or arrear rows whose
+  // original semester is unknown (saving would otherwise guess it).
+  const confirmationRows = rowsNeedingConfirmation(subjects);
+
   const handleSave = async () => {
+    // F13 gating: never save flagged/low-confidence rows silently.
+    if (confirmationRows.length > 0) {
+      const listing = confirmationRows
+        .map((r) => `- ${r.subjectCode} \u2014 ${r.subjectName}: ${r.reasons.join('; ')}`)
+        .join('\n');
+      const confirmed = window.confirm(
+        `The following ${confirmationRows.length} subject(s) need your attention before saving:\n\n${listing}\n\nI have checked these rows against my marksheet and want to save them as shown.`
+      );
+      if (!confirmed) return;
+    }
+
     setSaving(true);
     setError(null);
+
+    const toSaveSubject = (s: SubjectItem) => ({
+      subjectCode: s.subjectCode,
+      subjectName: s.subjectName,
+      credits: Number(s.credits) || 0,
+      grade: s.grade,
+      status: s.status,
+      internalMarks: s.internalMarks,
+      externalMarks: s.externalMarks,
+      totalMarks: s.totalMarks,
+      creditSource: s.creditSource,
+      evidence: s.evidence,
+    });
+
+    // Arrears whose original semester is the current semester merge into the
+    // current payload; the rest are grouped by original semester (F1).
+    const arrearGroups = groupArrearsByOriginalSemester(arrearSubjects, semesterNumber);
+    const sameSemesterArrears = arrearGroups.get(semesterNumber) || [];
+    arrearGroups.delete(semesterNumber);
+    const currentSubjects = mergeArrearSubjects(
+      currentSemesterSubjects.map(toSaveSubject) as any[],
+      sameSemesterArrears.map(toSaveSubject) as any[],
+      { regulation, university: effectiveUniversity, attemptedInSemester: semesterNumber, originalSemester: semesterNumber }
+    );
 
     const payload = {
       semesterNumber,
@@ -541,193 +613,205 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       totalCreditsRegistered: calculated.totalCreditsRegistered,
       totalCreditsEarned: calculated.totalCreditsEarned,
       forceOverwrite: true,
-      subjects: currentSemesterSubjects.map((s) => ({
-        subjectCode: s.subjectCode,
-        subjectName: s.subjectName,
-        credits: Number(s.credits) || 0,
-        grade: s.grade,
-        status: s.status,
-        internalMarks: s.internalMarks,
-        externalMarks: s.externalMarks,
-        totalMarks: s.totalMarks,
-        creditSource: s.creditSource,
-        evidence: s.evidence,
-      })),
+      subjects: currentSubjects,
+    };
+
+    // Guest save (also the auth-expired fallback): current semester plus
+    // arrear rows merged into their original semester records (F1/F10).
+    // Status is derived from the new grade, so a failed re-attempt stays
+    // PENDING, and prior attempts are preserved in `attempts`.
+    const saveAsGuest = () => {
+      guestStorage.saveSemester({
+        semesterNumber,
+        regulation,
+        sgpa: calculated.gpa,
+        totalCreditsRegistered: calculated.totalCreditsRegistered,
+        totalCreditsEarned: calculated.totalCreditsEarned,
+        universityName: effectiveUniversity,
+        institutionName,
+        departmentName: department,
+        degree,
+        academicYear,
+        examinationPeriod,
+        subjects: currentSubjects as any,
+        createdAt: new Date().toISOString(),
+      });
+
+      for (const [origSem, arrList] of arrearGroups.entries()) {
+        const targetSem = guestStorage.getSemesters().find((s) => s.semesterNumber === origSem);
+        const mergedSubjects = mergeArrearSubjects(
+          (targetSem?.subjects || []) as any[],
+          arrList.map(toSaveSubject) as any[],
+          { regulation, university: effectiveUniversity, attemptedInSemester: semesterNumber, originalSemester: origSem }
+        );
+        const mergedCalc = calculateSgpa(
+          targetSem?.regulation || regulation,
+          mergedSubjects.map((s) => ({
+            subjectCode: s.subjectCode,
+            subjectName: s.subjectName,
+            credits: s.credits,
+            grade: s.grade,
+            isAuditCourse: false,
+          })),
+          effectiveUniversity
+        );
+        guestStorage.saveSemester({
+          ...(targetSem || {
+            semesterNumber: origSem,
+            regulation,
+            universityName: effectiveUniversity,
+            createdAt: new Date().toISOString(),
+          }),
+          subjects: mergedSubjects as any,
+          sgpa: mergedCalc.gpa,
+          totalCreditsRegistered: mergedCalc.totalCreditsRegistered,
+          totalCreditsEarned: mergedCalc.totalCreditsEarned,
+        });
+      }
     };
 
     try {
       if (isGuest) {
-        guestStorage.saveSemester({
-          semesterNumber,
-          regulation,
-          sgpa: calculated.gpa,
-          totalCreditsRegistered: calculated.totalCreditsRegistered,
-          totalCreditsEarned: calculated.totalCreditsEarned,
-          universityName: effectiveUniversity,
-          institutionName,
-          departmentName: department,
-          degree,
-          academicYear,
-          examinationPeriod,
-          subjects: payload.subjects,
-          createdAt: new Date().toISOString(),
-        });
-
-        // If arrear subjects are present, update or create their respective original semester records
-        if (arrearSubjects.length > 0) {
-          const byOrigSem = new Map<number, typeof arrearSubjects>();
-          for (const arrSub of arrearSubjects) {
-            const semKey = arrSub.originalSemester || (semesterNumber > 1 ? semesterNumber - 1 : 1);
-            const list = byOrigSem.get(semKey) || [];
-            list.push(arrSub);
-            byOrigSem.set(semKey, list);
-          }
-
-          const existingSemesters = guestStorage.getSemesters();
-          for (const [origSem, arrList] of byOrigSem.entries()) {
-            const targetSem = existingSemesters.find((s) => s.semesterNumber === origSem);
-            if (targetSem) {
-              const updatedSubjects = [...targetSem.subjects];
-              for (const arr of arrList) {
-                const subIdx = updatedSubjects.findIndex(
-                  (s) => s.subjectCode.toUpperCase() === arr.subjectCode.toUpperCase()
-                );
-                if (subIdx >= 0) {
-                  updatedSubjects[subIdx] = {
-                    ...updatedSubjects[subIdx],
-                    grade: arr.grade,
-                    status: arr.status || 'CLEARED',
-                  };
-                } else {
-                  updatedSubjects.push({
-                    subjectCode: arr.subjectCode,
-                    subjectName: arr.subjectName,
-                    credits: Number(arr.credits) || 0,
-                    grade: arr.grade,
-                    status: arr.status || 'CLEARED',
-                  });
-                }
-              }
-
-              const newSgpa = calculateSgpa(
-                targetSem.regulation || regulation,
-                updatedSubjects.map((s) => ({
-                  subjectCode: s.subjectCode,
-                  subjectName: s.subjectName,
-                  credits: s.credits,
-                  grade: s.grade,
-                  isAuditCourse: false,
-                })),
-                effectiveUniversity
-              );
-
-              guestStorage.saveSemester({
-                ...targetSem,
-                subjects: updatedSubjects,
-                sgpa: newSgpa.gpa,
-                totalCreditsRegistered: newSgpa.totalCreditsRegistered,
-                totalCreditsEarned: newSgpa.totalCreditsEarned,
-              });
-            } else {
-              const arrCalc = calculateSgpa(
-                regulation,
-                arrList.map((s) => ({
-                  subjectCode: s.subjectCode,
-                  subjectName: s.subjectName,
-                  credits: Number(s.credits) || 0,
-                  grade: s.grade,
-                  isAuditCourse: false,
-                })),
-                effectiveUniversity
-              );
-              guestStorage.saveSemester({
-                semesterNumber: origSem,
-                regulation,
-                sgpa: arrCalc.gpa,
-                totalCreditsRegistered: arrCalc.totalCreditsRegistered,
-                totalCreditsEarned: arrCalc.totalCreditsEarned,
-                universityName: effectiveUniversity,
-                subjects: arrList.map((s) => ({
-                  subjectCode: s.subjectCode,
-                  subjectName: s.subjectName,
-                  credits: Number(s.credits) || 0,
-                  grade: s.grade,
-                  status: s.status || 'CLEARED',
-                })),
-                createdAt: new Date().toISOString(),
-              });
-            }
-          }
-        }
-
+        saveAsGuest();
         onSaved();
-      } else {
-        const token = authService.getToken();
-        if (!token) {
-          guestStorage.saveSemester({
-            semesterNumber,
-            regulation,
-            sgpa: calculated.gpa,
-            totalCreditsRegistered: calculated.totalCreditsRegistered,
-            totalCreditsEarned: calculated.totalCreditsEarned,
-            universityName: effectiveUniversity,
-            institutionName,
-            departmentName: department,
-            degree,
-            academicYear,
-            examinationPeriod,
-            subjects: payload.subjects,
-            createdAt: new Date().toISOString(),
-          });
+        return;
+      }
+
+      const token = authService.getToken();
+      if (!token) {
+        saveAsGuest();
+        onSaved();
+        return;
+      }
+
+      const authHeaders = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
+      const postSemester = async (body: any) => {
+        const res = await fetch(apiUrl('/api/records/semesters'), {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const failure: any = new Error(err.message || `Failed to persist semester ${body.semesterNumber}`);
+          failure.status = res.status;
+          throw failure;
+        }
+      };
+
+      // F1: authenticated save must send arrear subjects too, grouped by
+      // original semester and merged into that semester's existing record
+      // (fetched first so its other subjects are preserved). The existing
+      // POST /api/records/semesters endpoint already supports this; the API
+      // contract is unchanged. If existing records cannot be fetched, abort
+      // rather than silently dropping the arrears.
+      let existingSemesters: any[] = [];
+      if (arrearGroups.size > 0) {
+        const listRes = await fetch(apiUrl('/api/records/semesters'), { headers: authHeaders });
+        if (listRes.status === 401 || listRes.status === 403) {
+          authService.clearSession();
+          saveAsGuest();
           onSaved();
           return;
         }
-
-        const res = await fetch(apiUrl('/api/records/semesters'), {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!res.ok) {
-          if (res.status === 401 || res.status === 403) {
-            authService.clearSession();
-            guestStorage.saveSemester({
-              semesterNumber,
-              regulation,
-              sgpa: calculated.gpa,
-              totalCreditsRegistered: calculated.totalCreditsRegistered,
-              totalCreditsEarned: calculated.totalCreditsEarned,
-              universityName: effectiveUniversity,
-              institutionName,
-              departmentName: department,
-              degree,
-              academicYear,
-              examinationPeriod,
-              subjects: payload.subjects,
-              createdAt: new Date().toISOString(),
-            });
-            onSaved();
-            return;
-          }
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.message || 'Failed to persist semester record');
+        if (!listRes.ok) {
+          throw new Error(
+            'Could not load your existing semester records, so arrear subjects were not saved. Nothing was changed; please retry.'
+          );
         }
-        onSaved();
+        existingSemesters = await listRes.json();
       }
+
+      const failures: string[] = [];
+      const succeeded: number[] = [];
+
+      for (const [origSem, arrList] of arrearGroups.entries()) {
+        const existing = existingSemesters.find((s: any) => s.semesterNumber === origSem);
+        const mergedSubjects = mergeArrearSubjects(
+          existing?.subjects || [],
+          arrList.map(toSaveSubject) as any[],
+          { regulation, university: effectiveUniversity, attemptedInSemester: semesterNumber, originalSemester: origSem }
+        );
+        const mergedCalc = calculateSgpa(
+          existing?.regulationYear || regulation,
+          mergedSubjects.map((s) => ({
+            subjectCode: s.subjectCode,
+            subjectName: s.subjectName,
+            credits: s.credits,
+            grade: s.grade,
+            isAuditCourse: false,
+          })),
+          effectiveUniversity
+        );
+        try {
+          await postSemester({
+            semesterNumber: origSem,
+            regulationYear: existing?.regulationYear || regulation,
+            sgpa: mergedCalc.gpa,
+            // Backend DTO totals are integers; fractional-credit totals are
+            // rounded here (pre-existing F11 limitation).
+            totalCreditsRegistered: Math.round(mergedCalc.totalCreditsRegistered),
+            totalCreditsEarned: Math.round(mergedCalc.totalCreditsEarned),
+            forceOverwrite: true,
+            subjects: mergedSubjects.map((s) => ({
+              subjectCode: s.subjectCode,
+              subjectName: s.subjectName,
+              credits: Number(s.credits) || 0,
+              grade: s.grade,
+              attemptNumber: s.attemptNumber ?? 1,
+              isBacklog: s.isBacklog ?? false,
+              isCleared: s.isCleared ?? false,
+            })),
+          });
+          succeeded.push(origSem);
+        } catch (err: any) {
+          if (err.status === 401 || err.status === 403) throw err;
+          failures.push(`Semester ${origSem} arrears (${arrList.map((a) => a.subjectCode).join(', ')}): ${err.message}`);
+        }
+      }
+
+      try {
+        await postSemester(payload);
+        succeeded.push(semesterNumber);
+      } catch (err: any) {
+        if (err.status === 401 || err.status === 403) throw err;
+        failures.push(`Semester ${semesterNumber}: ${err.message}`);
+      }
+
+      if (failures.length > 0) {
+        // Surface partial failure instead of reporting success (F1). Saved
+        // groups stay saved; retrying re-merges the same attempts safely.
+        setError(
+          `Some records could not be saved. Saved: ${succeeded.length ? succeeded.map((s) => `Semester ${s}`).join(', ') : 'none'}. ` +
+            `Failed: ${failures.join(' | ')}. Please retry saving to complete the rest.`
+        );
+        return;
+      }
+      onSaved();
     } catch (err: any) {
+      if (err.status === 401 || err.status === 403) {
+        authService.clearSession();
+        saveAsGuest();
+        onSaved();
+        return;
+      }
       setError(err.message || 'Could not save record');
     } finally {
       setSaving(false);
     }
   };
 
+  // Shown in the banner below whenever the backend sent warnings, even
+  // when subjects were extracted (e.g. Vision failed but OCR rows exist).
+  const extractionWarnings: string[] = visibleExtractionWarnings(extractionData);
   const hasUncertainty =
     extractionData.needsManualReview ||
-    subjects.some((s) => s.needsConfirmation || Number(s.confidence) < 0.85);
+    extractionData.timedOut ||
+    extractionWarnings.length > 0 ||
+    confirmationRows.length > 0;
 
   const fileUrl = extractionData.fileUrl || null;
   const isPdf = extractionData.fileType === 'application/pdf';
@@ -935,7 +1019,24 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <span className="font-bold block">Extraction Requires Student Confirmation</span>
             <p className="text-amber-800">
               Some fields have missing credits or require verification. Confirm or edit courses below before saving.
+              Saving will ask you to explicitly confirm the rows listed here.
             </p>
+            {extractionWarnings.length > 0 && (
+              <ul className="list-disc list-inside text-amber-800">
+                {extractionWarnings.map((warning, i) => (
+                  <li key={i}>{warning}</li>
+                ))}
+              </ul>
+            )}
+            {confirmationRows.length > 0 && (
+              <ul className="list-disc list-inside text-amber-800">
+                {confirmationRows.map((r, i) => (
+                  <li key={`${r.subjectCode}-${i}`}>
+                    {r.subjectCode} \u2014 {r.subjectName}: {r.reasons.join('; ')}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
@@ -1015,6 +1116,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <tr>
+                  {/* Delete first so it is visible on mobile without
+                      horizontally scrolling the wide table. */}
+                  <th className="py-2.5 px-1 w-12">
+                    <span className="sr-only">Remove subject</span>
+                  </th>
                   <th className="py-2.5 px-3">Subject [Code — Name]</th>
                   <th className="py-2.5 px-2.5 w-28">Credits</th>
                   <th className="py-2.5 px-2 w-16">Grade</th>
@@ -1043,6 +1149,20 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           : 'hover:bg-slate-50/80'
                       }`}
                     >
+                      <td className="py-1 px-1 align-middle">
+                        <button
+                          type="button"
+                          aria-label={`Remove subject ${sub.subjectCode || sub.subjectName || idx + 1}${sub.subjectCode && sub.subjectName ? ` — ${sub.subjectName}` : ''}`}
+                          title="Remove this subject"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteSubject(idx);
+                          }}
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 active:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 transition"
+                        >
+                          <Trash2 className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                      </td>
                       <td className="py-2.5 px-3 space-y-1">
                         <div
                           className="relative flex items-center gap-1.5"
@@ -1220,6 +1340,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </tr>
                   );
                 })}
+                {subjects.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-6 px-3 text-center text-xs text-slate-500">
+                      No subjects left to review. Cancel and re-upload the marksheet to extract again.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

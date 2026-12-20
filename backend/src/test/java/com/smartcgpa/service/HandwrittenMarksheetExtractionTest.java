@@ -171,7 +171,7 @@ class HandwrittenMarksheetExtractionTest {
                 null
         );
 
-        when(mockVision.extractFromImage(any(), any(), any())).thenReturn(visionResult);
+        when(mockVision.extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong())).thenReturn(visionResult);
 
         MarksheetExtractionServiceImpl service = new MarksheetExtractionServiceImpl(
                 fileStorageService,
@@ -208,7 +208,7 @@ class HandwrittenMarksheetExtractionTest {
         assertTrue(result.isAcademicDocument());
         assertEquals(1, result.semesterNumber());
         // Verify Gemini was invoked and recovered all subjects
-        verify(mockVision, atLeastOnce()).extractFromImage(any(), any(), any());
+        verify(mockVision, atLeastOnce()).extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong());
         assertEquals(6, result.subjects().size());
         assertTrue(result.needsManualReview());
     }
@@ -254,7 +254,7 @@ class HandwrittenMarksheetExtractionTest {
         assertEquals(1, result.semesterNumber());
         assertTrue(result.needsManualReview());
         // Gemini was not invoked because it was unavailable
-        verify(mockVision, never()).extractFromImage(any(), any(), any());
+        verify(mockVision, never()).extractFromImage(any(), any(), any(), org.mockito.ArgumentMatchers.anyLong());
     }
 }
 

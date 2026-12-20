@@ -45,10 +45,16 @@ public class ConfidenceEvaluatorImpl implements ConfidenceEvaluator {
             reason.append("Grade '").append(grade).append("' is unrecognized. ");
         }
 
-        // 3. Check Credits
-        if (credits == null || credits.compareTo(BigDecimal.ZERO) <= 0) {
+        // 3. Check Credits. Verified zero-credit subjects are legitimate (F13);
+        // missing, negative, or implausibly large credits are not.
+        boolean creditsInvalid = credits == null
+                || credits.compareTo(BigDecimal.ZERO) < 0
+                || credits.compareTo(BigDecimal.TEN) > 0;
+        if (creditsInvalid) {
             score = score.subtract(BigDecimal.valueOf(0.40));
-            reason.append("Missing or unverified credit value. ");
+            reason.append(credits == null
+                    ? "Missing or unverified credit value. "
+                    : "Credit value out of plausible range. ");
         }
 
         if (score.compareTo(BigDecimal.ZERO) < 0) {
@@ -56,7 +62,7 @@ public class ConfidenceEvaluatorImpl implements ConfidenceEvaluator {
         }
 
         score = score.setScale(2, RoundingMode.HALF_UP);
-        boolean needsConfirmation = score.compareTo(BigDecimal.valueOf(0.85)) < 0 || credits == null || credits.compareTo(BigDecimal.ZERO) <= 0;
+        boolean needsConfirmation = score.compareTo(BigDecimal.valueOf(0.85)) < 0 || creditsInvalid;
 
         return new EvaluationResult(score, needsConfirmation, reason.toString().trim());
     }

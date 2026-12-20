@@ -22,7 +22,7 @@ public class JwtUtils {
             @Value("${app.jwt.secret:}") String secret,
             @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
         if (secret == null || secret.trim().isEmpty()) {
-            throw new IllegalStateException("JWT secret configuration error: APP_JWT_SECRET is missing or empty. A cryptographically secure secret of at least 256 bits (32 bytes) must be configured.");
+            throw new IllegalStateException("JWT secret configuration error: APP_JWT_SECRET is missing or empty. A cryptographically secure secret of at least 256 bits (32 bytes) must be configured in the deployment environment (e.g. Render -> service -> Environment -> APP_JWT_SECRET).");
         }
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < 32) {

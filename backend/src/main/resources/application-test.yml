@@ -26,6 +26,8 @@ app:
     password-reset:
       hmac-secret: test-hmac-secret-min-32-chars-for-unit-testing-purposes
       dev-mode: true
+  ocr:
+    warmup-enabled: false
   storage:
     upload-dir: target/test-uploads
 
