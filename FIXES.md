@@ -432,3 +432,18 @@ design; only handwriting/ambiguous/poor-OCR images consume quota.
 Detector fixtures: printed probe text routes `ocr-accept`,
 handwritten-garbage probe text routes `vision` (unit-tested); live
 accuracy to confirm from `route-probe` logs on real uploads.
+
+## 8. Dark theme (2026-12-21)
+
+- Tailwind `darkMode: 'class'`; header sun/moon toggle (40px, aria-label/
+  pressed), default follows `prefers-color-scheme`, explicit choice
+  persisted in localStorage (`smart-cgpa-theme`), system changes followed
+  only until user chooses. Inline script in `index.html` applies theme
+  before first paint (no flash); `color-scheme` set for native controls.
+- `dark:` variants across header, calculator, upload, review/verify,
+  history/analytics, grading guide, auth/report modals, banners, tables,
+  inputs and evidence panel (slate-950 page, slate-900 cards, slate-100/
+  300 text, indigo accent retained, rose/amber/emerald states kept clear).
+- Tests: `theme.test.ts` 9 assertions (stored > system, toggle, key);
+  frontend `npm test` all pass, `npm run build` clean, built CSS contains
+  dark variants; className audit found no unstyled white panels.

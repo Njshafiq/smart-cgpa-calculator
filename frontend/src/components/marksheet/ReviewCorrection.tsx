@@ -817,17 +817,17 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const isPdf = extractionData.fileType === 'application/pdf';
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-6 p-6">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden space-y-6 p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 gap-3">
         <div>
           <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-slate-900">Review & Verify Academic Marksheet</h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Review & Verify Academic Marksheet</h2>
+            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
               University-Agnostic
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Extract academic information first, verify university and curriculum second, and calculate GPA deterministically.
           </p>
         </div>
@@ -836,19 +836,19 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             onClick={() => setShowEvidencePanel(!showEvidencePanel)}
             className={`text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition ${
               showEvidencePanel
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
             }`}
           >
             <Columns className="w-3.5 h-3.5" />
             <span>{showEvidencePanel ? 'Hide Evidence Panel' : 'Show Evidence Panel'}</span>
           </button>
           <div className="flex items-center space-x-2">
-            <span className="text-xs text-slate-500 font-semibold">Semester:</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Semester:</span>
             <select
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(parseInt(e.target.value))}
-              className="text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              className="text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                 <option key={s} value={s}>
@@ -861,17 +861,17 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       </div>
 
       {/* University Identification & Academic Context Section */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+      <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Building2 className="w-4 h-4 text-indigo-600" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+            <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
               University & Institution Identification
             </span>
           </div>
           <button
             onClick={() => setShowMetadata(!showMetadata)}
-            className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1"
+            className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-semibold flex items-center gap-1"
           >
             <span>{showMetadata ? 'Collapse Details' : 'Edit Document Details'}</span>
             {showMetadata ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -880,7 +880,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
               University
             </label>
             <select
@@ -891,7 +891,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                   setRegulation('2021');
                 }
               }}
-              className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
             >
               {STANDARD_UNIVERSITIES.map((u) => (
                 <option key={u} value={u}>
@@ -905,13 +905,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 placeholder="Enter university or institution name"
                 value={customUniversity}
                 onChange={(e) => setCustomUniversity(e.target.value)}
-                className="w-full mt-2 text-xs border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+                className="w-full mt-2 text-xs border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               />
             )}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
               College / Institution
             </label>
             <input
@@ -919,19 +919,19 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               placeholder="e.g. College of Engineering"
               value={institutionName}
               onChange={(e) => setInstitutionName(e.target.value)}
-              className="w-full text-xs border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+              className="w-full text-xs border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
               Regulation / Grading Scale
             </label>
             {isAnnaUniv ? (
               <select
                 value={regulation}
                 onChange={(e) => setRegulation(e.target.value)}
-                className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+                className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               >
                 <option value="2021">Anna Univ Regulation 2021 (O, A+, A...)</option>
                 <option value="2017">Anna Univ Regulation 2017 (S, A, B...)</option>
@@ -942,69 +942,69 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 placeholder="e.g. Standard 10-Point Scale"
                 value={regulation}
                 onChange={(e) => setRegulation(e.target.value)}
-                className="w-full text-xs font-semibold border rounded-lg px-2.5 py-1.5 bg-white text-slate-800"
+                className="w-full text-xs font-semibold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               />
             )}
           </div>
         </div>
 
         {showMetadata && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/70">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
             <div>
-              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Student Name</label>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Student Name</label>
               <input
                 type="text"
                 value={studentName}
                 placeholder="Optional"
                 onChange={(e) => setStudentName(e.target.value)}
-                className="w-full mt-0.5 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                className="w-full mt-0.5 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Register / Roll No</label>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Register / Roll No</label>
               <input
                 type="text"
                 value={registerNumber}
                 placeholder="Optional"
                 onChange={(e) => setRegisterNumber(e.target.value)}
-                className="w-full mt-0.5 text-xs font-mono border rounded px-2 py-1 bg-white text-slate-800"
+                className="w-full mt-0.5 text-xs font-mono border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Degree & Branch</label>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Degree & Branch</label>
               <div className="flex gap-1 mt-0.5">
                 <input
                   type="text"
                   value={degree}
                   placeholder="Degree"
                   onChange={(e) => setDegree(e.target.value)}
-                  className="w-16 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                  className="w-16 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
                 <input
                   type="text"
                   value={department}
                   placeholder="Department / Branch"
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="flex-1 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                  className="flex-1 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[10px] uppercase font-semibold text-slate-500 block">Exam Period / Year</label>
+              <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Exam Period / Year</label>
               <div className="flex gap-1 mt-0.5">
                 <input
                   type="text"
                   value={examinationPeriod}
                   placeholder="Period"
                   onChange={(e) => setExaminationPeriod(e.target.value)}
-                  className="flex-1 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                  className="flex-1 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
                 <input
                   type="text"
                   value={academicYear}
                   placeholder="Year"
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-20 text-xs border rounded px-2 py-1 bg-white text-slate-800"
+                  className="w-20 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
               </div>
             </div>
@@ -1013,23 +1013,23 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       </div>
 
       {hasUncertainty && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-amber-900">
-          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start gap-3 text-amber-900 dark:text-amber-200">
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
             <span className="font-bold block">Extraction Requires Student Confirmation</span>
-            <p className="text-amber-800">
+            <p className="text-amber-800 dark:text-amber-300">
               Some fields have missing credits or require verification. Confirm or edit courses below before saving.
               Saving will ask you to explicitly confirm the rows listed here.
             </p>
             {extractionWarnings.length > 0 && (
-              <ul className="list-disc list-inside text-amber-800">
+              <ul className="list-disc list-inside text-amber-800 dark:text-amber-300">
                 {extractionWarnings.map((warning, i) => (
                   <li key={i}>{warning}</li>
                 ))}
               </ul>
             )}
             {confirmationRows.length > 0 && (
-              <ul className="list-disc list-inside text-amber-800">
+              <ul className="list-disc list-inside text-amber-800 dark:text-amber-300">
                 {confirmationRows.map((r, i) => (
                   <li key={`${r.subjectCode}-${i}`}>
                     {r.subjectCode} \u2014 {r.subjectName}: {r.reasons.join('; ')}
@@ -1042,7 +1042,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       )}
 
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 border border-red-200 rounded-lg text-sm">
+        <div className="p-3 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg text-sm">
           {error}
         </div>
       )}
@@ -1052,34 +1052,34 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
         {/* PANEL 1 (LEFT): Original Uploaded Document Preview */}
         {fileUrl && (
-          <div className="lg:col-span-4 space-y-2 flex flex-col bg-slate-50 border border-slate-200 rounded-2xl p-3 shadow-xs">
-            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200 text-xs text-slate-700">
+          <div className="lg:col-span-4 space-y-2 flex flex-col bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 shadow-xs">
+            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center space-x-1.5 font-bold">
-                <FileText className="w-3.5 h-3.5 text-indigo-600" />
+                <FileText className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>Original Marksheet</span>
               </div>
               <div className="flex items-center space-x-1">
                 <button
                   type="button"
                   onClick={() => setDocumentZoom((z) => Math.max(0.6, z - 0.2))}
-                  className="p-1 hover:bg-slate-200 rounded transition"
+                  className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition"
                   title="Zoom out"
                 >
-                  <ZoomOut className="w-3.5 h-3.5 text-slate-600" />
+                  <ZoomOut className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                 </button>
-                <span className="font-mono text-[10px] text-slate-600 font-semibold">{Math.round(documentZoom * 100)}%</span>
+                <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400 font-semibold">{Math.round(documentZoom * 100)}%</span>
                 <button
                   type="button"
                   onClick={() => setDocumentZoom((z) => Math.min(2.5, z + 0.2))}
-                  className="p-1 hover:bg-slate-200 rounded transition"
+                  className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition"
                   title="Zoom in"
                 >
-                  <ZoomIn className="w-3.5 h-3.5 text-slate-600" />
+                  <ZoomIn className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 min-h-[480px] max-h-[640px] overflow-auto border border-slate-200 rounded-xl bg-white flex items-start justify-center p-2">
+            <div className="flex-1 min-h-[480px] max-h-[640px] overflow-auto border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 flex items-start justify-center p-2">
               {isPdf ? (
                 <iframe
                   src={fileUrl}
@@ -1100,21 +1100,21 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
         {/* PANEL 2 (CENTER): Extracted Subjects Table */}
         <div className={`space-y-3 flex flex-col ${fileUrl && showEvidencePanel ? 'lg:col-span-5' : fileUrl ? 'lg:col-span-8' : showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
-          <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+          <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                 Extracted Subjects ({subjects.length})
               </span>
-              <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold border border-indigo-200">
+              <span className="text-[10px] bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold border border-indigo-200 dark:border-indigo-800">
                 Rule D-21 Verified
               </span>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">Click row to inspect evidence</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Click row to inspect evidence</span>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 rounded-xl shadow-xs bg-white">
+          <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs bg-white dark:bg-slate-900">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
+              <thead className="bg-slate-50/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <tr>
                   {/* Delete first so it is visible on mobile without
                       horizontally scrolling the wide table. */}
@@ -1127,7 +1127,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                   <th className="py-2.5 px-2.5 w-24">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {subjects.map((sub, idx) => {
                   const isSelected = selectedIndex === idx;
                   const hasConflict =
@@ -1143,10 +1143,10 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       onClick={() => setSelectedIndex(idx)}
                       className={`cursor-pointer transition ${
                         isSelected
-                          ? 'bg-indigo-50/90 ring-2 ring-indigo-500 ring-inset'
+                          ? 'bg-indigo-50/90 dark:bg-indigo-950/50 ring-2 ring-indigo-500 ring-inset'
                           : hasConflict
-                          ? 'bg-amber-50/50 hover:bg-amber-50'
-                          : 'hover:bg-slate-50/80'
+                          ? 'bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/50'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
                       }`}
                     >
                       <td className="py-1 px-1 align-middle">
@@ -1158,7 +1158,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                             e.stopPropagation();
                             deleteSubject(idx);
                           }}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 active:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 transition"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 active:bg-red-100 dark:active:bg-red-900/50 focus:outline-none focus:ring-2 focus:ring-red-400 transition"
                         >
                           <Trash2 className="w-5 h-5" aria-hidden="true" />
                         </button>
@@ -1172,7 +1172,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                             type="text"
                             value={sub.subjectCode}
                             onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
-                            className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white text-slate-800"
+                            className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedIndex(idx);
@@ -1197,14 +1197,14 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                                   setShowAutocomplete(true);
                                 }
                               }}
-                              className="w-full px-1.5 py-1 text-xs border rounded bg-white text-slate-800"
+                              className="w-full px-1.5 py-1 text-xs border rounded bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                               onClick={(e) => e.stopPropagation()}
                             />
                             {/* Autocomplete Suggestions Dropdown */}
                             {showAutocomplete && autocompleteIndex === idx && (
-                              <div className="absolute left-0 top-full mt-1 w-80 max-h-56 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100">
+                              <div className="absolute left-0 top-full mt-1 w-80 max-h-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                                 {autocompleteLoading ? (
-                                  <div className="p-3 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                                  <div className="p-3 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
                                     <div className="animate-spin w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full" />
                                     <span>Searching curriculum...</span>
                                   </div>
@@ -1217,30 +1217,30 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                                         e.stopPropagation();
                                         selectAutocompleteSuggestion(idx, sug);
                                       }}
-                                      className="w-full text-left px-3 py-2 hover:bg-indigo-50/70 transition flex items-start justify-between gap-2 text-xs"
+                                      className="w-full text-left px-3 py-2 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/50 transition flex items-start justify-between gap-2 text-xs"
                                     >
                                       <div>
                                         <div className="flex items-center gap-1.5">
-                                          <span className="font-mono font-bold text-indigo-700 text-[11px] bg-indigo-50 px-1.5 py-0.5 rounded">
+                                          <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300 text-[11px] bg-indigo-50 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded">
                                             {sug.subjectCode}
                                           </span>
                                           {sug.category && (
-                                            <span className="text-[9px] font-semibold text-slate-500 bg-slate-100 px-1 rounded">
+                                            <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 rounded">
                                               {sug.category}
                                             </span>
                                           )}
                                         </div>
-                                        <p className="font-medium text-slate-800 text-xs mt-0.5 line-clamp-1">
+                                        <p className="font-medium text-slate-800 dark:text-slate-200 text-xs mt-0.5 line-clamp-1">
                                           {sug.subjectName}
                                         </p>
                                       </div>
-                                      <span className="shrink-0 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                                      <span className="shrink-0 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded">
                                         {sug.credits} cr
                                       </span>
                                     </button>
                                   ))
                                 ) : (
-                                  <div className="p-3 text-center text-[11px] text-slate-500">
+                                  <div className="p-3 text-center text-[11px] text-slate-500 dark:text-slate-400">
                                     No official subjects found matching "{autocompleteQuery}". Manual entry preserved.
                                   </div>
                                 )}
@@ -1251,7 +1251,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <SubjectBadge subjectCode={sub.subjectCode} subjectName={sub.subjectName} />
                           {sub.isArrear && (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">
+                            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
                               Arrear (Sem {sub.originalSemester || '?'})
                             </span>
                           )}
@@ -1271,34 +1271,34 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                             }}
                             className={`w-14 px-1.5 py-1 text-xs border rounded font-bold text-center ${
                               sub.credits === null || sub.credits === undefined
-                                ? 'border-red-400 bg-red-50 text-red-900 focus:ring-red-400 ring-2'
-                                : 'bg-white border-slate-200 text-slate-800'
+                                ? 'border-red-400 bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-200 focus:ring-red-400 ring-2'
+                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
                             }`}
                             onClick={(e) => e.stopPropagation()}
                           />
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider ${
                               source === 'VERIFIED'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300'
                                 : source === 'AI_SUGGESTED'
-                                ? 'bg-purple-100 text-purple-800'
+                                ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300'
                                 : source === 'EXTRACTED'
-                                ? 'bg-blue-100 text-blue-800'
+                                ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300'
                                 : source === 'MANUAL'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-red-100 text-red-800'
+                                ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
+                                : 'bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300'
                             }`}
                           >
                             {source}
                           </span>
                         </div>
                         {hasConflict && (
-                          <p className="text-[9px] text-amber-700 font-semibold leading-tight">
+                          <p className="text-[9px] text-amber-700 dark:text-amber-300 font-semibold leading-tight">
                             Official: {sub.evidence?.credits}
                           </p>
                         )}
                         {(sub.credits === null || sub.credits === undefined) && (
-                          <p className="text-[9px] text-red-600 font-bold leading-tight">
+                          <p className="text-[9px] text-red-600 dark:text-red-400 font-bold leading-tight">
                             Required
                           </p>
                         )}
@@ -1308,31 +1308,31 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           type="text"
                           value={sub.grade}
                           onChange={(e) => updateSubject(idx, 'grade', e.target.value.toUpperCase())}
-                          className="w-11 px-1 py-1 text-xs border rounded bg-white font-black text-center text-slate-800"
+                          className="w-11 px-1 py-1 text-xs border rounded bg-white dark:bg-slate-900 font-black text-center text-slate-800 dark:text-slate-200"
                           onClick={(e) => e.stopPropagation()}
                         />
                       </td>
                       <td className="py-2.5 px-2.5 space-y-1">
                         {sub.totalMarks !== null && sub.totalMarks !== undefined ? (
-                          <span className="text-xs font-mono font-bold text-slate-700 block">
+                          <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 block">
                             {sub.totalMarks}
                           </span>
                         ) : sub.status ? (
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                             sub.status.toUpperCase() === 'PASS' || sub.status.toUpperCase() === 'CLEARED'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-rose-50 text-rose-700'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
                           }`}>
                             {sub.status}
                           </span>
                         ) : sub.evidence ? (
-                          <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
+                          <span className="inline-flex items-center text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                            <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600 dark:text-emerald-400" />
                             Official
                           </span>
                         ) : (
-                          <span className="inline-flex items-center text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                            <HelpCircle className="w-3 h-3 mr-1 text-slate-400" />
+                          <span className="inline-flex items-center text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <HelpCircle className="w-3 h-3 mr-1 text-slate-400 dark:text-slate-500" />
                             Pending
                           </span>
                         )}
@@ -1342,7 +1342,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 })}
                 {subjects.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 px-3 text-center text-xs text-slate-500">
+                    <td colSpan={5} className="py-6 px-3 text-center text-xs text-slate-500 dark:text-slate-400">
                       No subjects left to review. Cancel and re-upload the marksheet to extract again.
                     </td>
                   </tr>
@@ -1354,61 +1354,61 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
         {/* PANEL 3 (RIGHT): Official Curriculum Evidence */}
         {showEvidencePanel && (
-          <div className={`space-y-3 flex flex-col ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} border-l border-slate-200 pl-0 lg:pl-4`}>
-            <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+          <div className={`space-y-3 flex flex-col ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} border-l border-slate-200 dark:border-slate-700 pl-0 lg:pl-4`}>
+            <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center space-x-1.5">
-                <BookOpen className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                   Curriculum Evidence
                 </h3>
               </div>
               {selectedSubject && (
-                <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                <span className="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                   {selectedSubject.subjectCode}
                 </span>
               )}
             </div>
 
             {!isAnnaUniv ? (
-              <div className="border border-slate-200 rounded-xl p-4 text-center text-xs text-slate-600 space-y-2 bg-slate-50">
-                <Building2 className="w-7 h-7 text-indigo-500 mx-auto" />
-                <p className="font-bold text-slate-800 text-sm">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2 bg-slate-50 dark:bg-slate-800/70">
+                <Building2 className="w-7 h-7 text-indigo-500 dark:text-indigo-400 mx-auto" />
+                <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
                   {effectiveUniversity}
                 </p>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   Automated curriculum verification is active for Anna University. For other institutions, verify credits against your official syllabus.
                 </p>
               </div>
             ) : selectedSubject ? (
               <div className="space-y-3">
                 {/* Subject Details & Discrepancy Action */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+                <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2 text-xs">
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase">Official Name</span>
-                      <p className="font-bold text-slate-800 text-xs">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase">Official Name</span>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 text-xs">
                         {selectedSubject.evidence?.subjectName || selectedSubject.subjectName}
                       </p>
                     </div>
                     {selectedSubject.evidence && (
-                      <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800">
+                      <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
                         {selectedSubject.evidence.category || 'Course'}
                       </span>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60">
+                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700">
                     <div>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Extracted</span>
-                      <span className="font-bold text-slate-700 text-xs">
+                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block">Extracted</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
                         {selectedSubject.credits !== null && selectedSubject.credits !== undefined
                           ? selectedSubject.credits
                           : 'None'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[9px] text-slate-400 font-semibold block">Official</span>
-                      <span className="font-black text-indigo-700 text-xs">
+                      <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block">Official</span>
+                      <span className="font-black text-indigo-700 dark:text-indigo-300 text-xs">
                         {selectedSubject.evidence && Number(selectedSubject.evidence.credits) > 0
                           ? `${selectedSubject.evidence.credits} cr`
                           : 'Not Verified'}
@@ -1422,12 +1422,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     selectedSubject.credits !== undefined &&
                     Number(selectedSubject.evidence.credits) > 0 &&
                     Number(selectedSubject.credits) !== Number(selectedSubject.evidence.credits) && (
-                      <div className="bg-amber-100/70 border border-amber-300 rounded-lg p-2 mt-1 space-y-1">
-                        <span className="font-bold text-amber-900 block flex items-center gap-1 text-[11px]">
-                          <AlertTriangle className="w-3 h-3 text-amber-700 inline" />
+                      <div className="bg-amber-100/70 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-700 rounded-lg p-2 mt-1 space-y-1">
+                        <span className="font-bold text-amber-900 dark:text-amber-200 block flex items-center gap-1 text-[11px]">
+                          <AlertTriangle className="w-3 h-3 text-amber-700 dark:text-amber-300 inline" />
                           Credit Discrepancy
                         </span>
-                        <p className="text-[10px] text-amber-800">
+                        <p className="text-[10px] text-amber-800 dark:text-amber-300">
                           Extracted {selectedSubject.credits} cr, official assigns {selectedSubject.evidence.credits} cr.
                         </p>
                         <button
@@ -1443,23 +1443,23 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
                 {/* Evidence Document Reference & Excerpt */}
                 {selectedSubject.evidence ? (
-                  <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs space-y-2.5 p-2.5">
+                  <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs space-y-2.5 p-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <div>
-                        <span className="text-[9px] text-slate-400 uppercase font-semibold block">Source PDF</span>
-                        <span className="font-mono font-bold text-slate-700 truncate max-w-[150px] block text-[11px]">
+                        <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase font-semibold block">Source PDF</span>
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300 truncate max-w-[150px] block text-[11px]">
                           {selectedSubject.evidence.sourceDocument}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                         Page {selectedSubject.evidence.sourcePage}
                       </span>
                     </div>
 
                     {/* Text Excerpt */}
                     {selectedSubject.evidence.textExcerpt && (
-                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono text-[10px] text-slate-700 leading-snug overflow-x-auto">
-                        <span className="text-[8px] uppercase font-bold text-slate-400 block mb-0.5">
+                      <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg p-2 font-mono text-[10px] text-slate-700 dark:text-slate-300 leading-snug overflow-x-auto">
+                        <span className="text-[8px] uppercase font-bold text-slate-400 dark:text-slate-500 block mb-0.5">
                           Extracted Curriculum Row:
                         </span>
                         {selectedSubject.evidence.textExcerpt}
@@ -1468,13 +1468,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
                     {/* Rendered PDF Page with Highlighted Bounding Box */}
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-slate-500">
+                      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-semibold text-[10px] flex items-center gap-1">
                           <span>Page Excerpt</span>
                           <button
                             type="button"
                             onClick={scrollToEvidenceHighlight}
-                            className="text-[9px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded border border-indigo-200 transition inline-flex items-center gap-0.5"
+                            className="text-[9px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 transition inline-flex items-center gap-0.5"
                             title="Scroll and center on highlighted syllabus row"
                           >
                             <Target className="w-2.5 h-2.5" />
@@ -1485,7 +1485,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           <button
                             type="button"
                             onClick={() => setCurriculumZoom((z) => Math.max(0.8, z - 0.2))}
-                            className="p-1 hover:bg-slate-100 rounded"
+                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                             title="Zoom out"
                           >
                             <ZoomOut className="w-3 h-3" />
@@ -1494,7 +1494,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           <button
                             type="button"
                             onClick={() => setCurriculumZoom((z) => Math.min(2.5, z + 0.2))}
-                            className="p-1 hover:bg-slate-100 rounded"
+                            className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                             title="Zoom in"
                           >
                             <ZoomIn className="w-3 h-3" />
@@ -1504,7 +1504,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
                       <div
                         ref={evidenceContainerRef}
-                        className="relative border border-slate-300 rounded-lg overflow-auto max-h-72 bg-slate-100 p-1 text-center"
+                        className="relative border border-slate-300 dark:border-slate-600 rounded-lg overflow-auto max-h-72 bg-slate-100 dark:bg-slate-800 p-1 text-center"
                       >
                         <div
                           className="relative inline-block transition-transform duration-150 mx-auto"
@@ -1540,15 +1540,15 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </div>
                   </div>
                 ) : evidenceLoading ? (
-                  <div className="border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500 space-y-2">
+                  <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
                     <div className="animate-spin w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full mx-auto" />
                     <span>Searching official curriculum sources...</span>
                   </div>
                 ) : (
-                  <div className="border border-dashed border-slate-300 rounded-xl p-5 text-center text-xs text-slate-500 space-y-1.5">
-                    <BookOpen className="w-7 h-7 text-slate-400 mx-auto" />
-                    <p className="font-semibold text-slate-700 text-xs">No Official Evidence Found</p>
-                    <p className="text-[10px] text-slate-500 max-w-xs mx-auto leading-relaxed">
+                  <div className="border border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-5 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1.5">
+                    <BookOpen className="w-7 h-7 text-slate-400 dark:text-slate-500 mx-auto" />
+                    <p className="font-semibold text-slate-700 dark:text-slate-300 text-xs">No Official Evidence Found</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
                       Subject code <b>{selectedSubject.subjectCode}</b> was not found in accredited R2021 curriculum PDFs.
                       Please confirm credits manually before saving.
                     </p>
@@ -1556,7 +1556,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 )}
               </div>
             ) : (
-              <div className="border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center text-xs text-slate-400 dark:text-slate-500">
                 Select a subject row from the center table to inspect curriculum evidence.
               </div>
             )}
@@ -1566,30 +1566,30 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
       {/* Verified Calculation Preview & Save Actions */}
       {calculated.message && (
-        <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-xl p-3 text-xs flex items-center gap-2">
+        <div className="bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 rounded-xl p-3 text-xs flex items-center gap-2">
           <span className="font-semibold block">{calculated.message}</span>
         </div>
       )}
 
-      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-6 text-sm">
           <div>
-            <span className="text-xs text-slate-500 block">Calculated SGPA</span>
-            <span className="text-2xl font-black text-indigo-700">{calculated.gpa.toFixed(2)}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 block">Calculated SGPA</span>
+            <span className="text-2xl font-black text-indigo-700 dark:text-indigo-300">{calculated.gpa.toFixed(2)}</span>
           </div>
           <div>
-            <span className="text-xs text-slate-500 block">Percentage</span>
-            <span className="text-lg font-bold text-slate-800">{calculated.percentageEquivalent.toFixed(2)}%</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 block">Percentage</span>
+            <span className="text-lg font-bold text-slate-800 dark:text-slate-200">{calculated.percentageEquivalent.toFixed(2)}%</span>
           </div>
           <div>
-            <span className="text-xs text-slate-500 block">Credits</span>
-            <span className="text-lg font-bold text-slate-800">
+            <span className="text-xs text-slate-500 dark:text-slate-400 block">Credits</span>
+            <span className="text-lg font-bold text-slate-800 dark:text-slate-200">
               {calculated.totalCreditsEarned} / {calculated.totalCreditsRegistered}
             </span>
           </div>
           <div>
-            <span className="text-xs text-slate-500 block">Grading Scale</span>
-            <span className="text-xs font-bold text-slate-700 bg-white px-2 py-1 rounded border border-slate-200">
+            <span className="text-xs text-slate-500 dark:text-slate-400 block">Grading Scale</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2 py-1 rounded border border-slate-200 dark:border-slate-700">
               {isAnnaUniv ? `Anna Univ R${regulation}` : '10-Point Scale'}
             </span>
           </div>
@@ -1598,7 +1598,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         <div className="flex items-center space-x-3">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 border rounded-lg hover:bg-slate-100 transition"
+            className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
             Cancel
           </button>

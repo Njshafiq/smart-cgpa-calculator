@@ -7,6 +7,7 @@ import { ReviewCorrection } from './components/marksheet/ReviewCorrection';
 import { AcademicDashboard } from './components/dashboard/AcademicDashboard';
 import { SplashScreen } from './components/common/SplashScreen';
 import { RegulationGuideModal } from './components/common/RegulationGuideModal';
+import { ThemeToggle } from './components/common/ThemeToggle';
 import {
   GraduationCap,
   LogOut,
@@ -111,9 +112,9 @@ export function App() {
         <SplashScreen onComplete={() => setShowSplash(false)} />
       )}
 
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs transition-all">
+        <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-700 shadow-2xs transition-all">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
             {/* Logo & Brand Title */}
             <div
@@ -128,14 +129,14 @@ export function App() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-                    Smart <span className="text-indigo-600">CGPA</span>
+                  <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+                    Smart <span className="text-indigo-600 dark:text-indigo-400">CGPA</span>
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    <ShieldCheck className="w-3 h-3 text-indigo-600" /> R-2021 & R-2017
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400" /> R-2021 & R-2017
                   </span>
                 </div>
-                <p className="hidden md:block text-[11px] font-medium text-slate-400">
+                <p className="hidden md:block text-[11px] font-medium text-slate-400 dark:text-slate-500">
                   Anna University Academic Intelligence & CGPA Engine
                 </p>
               </div>
@@ -145,7 +146,7 @@ export function App() {
             <nav
               role="navigation"
               aria-label="Main Navigation"
-              className="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 shadow-inner"
+              className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
             >
               <button
                 type="button"
@@ -155,11 +156,11 @@ export function App() {
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'calculator'
-                    ? 'bg-white text-indigo-700 shadow-2xs font-extrabold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                <Calculator className="w-4 h-4 text-indigo-600" />
+                <Calculator className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>Calculator</span>
               </button>
 
@@ -171,22 +172,23 @@ export function App() {
                 }}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'dashboard'
-                    ? 'bg-white text-indigo-700 shadow-2xs font-extrabold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                <LayoutDashboard className="w-4 h-4 text-indigo-600" />
+                <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>History & Analytics</span>
               </button>
             </nav>
 
             {/* Right User Actions & Guide */}
             <div className="flex items-center space-x-2 sm:space-x-3">
+              <ThemeToggle />
               {/* Quick Curriculum Regulations Reference Trigger */}
               <button
                 type="button"
                 onClick={() => setShowGuideModal(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-slate-200/70 rounded-xl transition border border-slate-200/80"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
                 title="View Anna University Grading System and Regulations"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -196,14 +198,14 @@ export function App() {
               {currentUser ? (
                 <div className="flex items-center space-x-2.5">
                   <div className="text-right hidden sm:block">
-                    <p className="text-xs font-bold text-slate-800">{currentUser.fullName}</p>
-                    <p className="text-[11px] text-slate-400 truncate max-w-xs">{currentUser.email}</p>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{currentUser.fullName}</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-xs">{currentUser.email}</p>
                   </div>
                   <button
                     type="button"
                     onClick={handleLogout}
                     aria-label="Sign out of account"
-                    className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition border border-transparent hover:border-rose-100"
+                    className="p-2 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 transition border border-transparent hover:border-rose-100 dark:hover:border-rose-900"
                     title="Sign Out"
                   >
                     <LogOut className="w-4 h-4" />
@@ -211,7 +213,7 @@ export function App() {
                 </div>
               ) : (
                 <div className="flex items-center space-x-2">
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     Guest Mode
                   </span>
@@ -228,7 +230,7 @@ export function App() {
           </div>
 
           {/* Mobile Sub-Navigation Bar */}
-          <div className="md:hidden flex items-center justify-around border-t border-slate-200/80 bg-white px-2 py-1.5 text-xs font-semibold">
+          <div className="md:hidden flex items-center justify-around border-t border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -237,8 +239,8 @@ export function App() {
               }}
               className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
                 activeTab === 'calculator'
-                  ? 'text-indigo-700 font-bold bg-indigo-50 border border-indigo-100'
-                  : 'text-slate-600'
+                  ? 'text-indigo-700 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900'
+                  : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               <Calculator className="w-3.5 h-3.5" />
@@ -252,8 +254,8 @@ export function App() {
               }}
               className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
                 activeTab === 'dashboard'
-                  ? 'text-indigo-700 font-bold bg-indigo-50 border border-indigo-100'
-                  : 'text-slate-600'
+                  ? 'text-indigo-700 dark:text-indigo-300 font-bold bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900'
+                  : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
@@ -263,7 +265,7 @@ export function App() {
               type="button"
               onClick={() => setShowGuideModal(true)}
               aria-label="View Grading Guide"
-              className="py-1.5 px-3 text-slate-500 hover:text-indigo-600"
+              className="py-1.5 px-3 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
             >
               <BookOpen className="w-4 h-4" />
             </button>
@@ -276,25 +278,25 @@ export function App() {
           {extractedData ? (
             <div className="space-y-5 animate-fadeIn">
               {batchQueue.length > 1 && (
-                <div className="bg-slate-50 border border-slate-200/90 rounded-3xl p-5 space-y-3.5 shadow-2xs">
+                <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
                       <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-600/20 font-mono">
                         {currentBatchIndex + 1}/{batchQueue.length}
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                           Reviewing Marksheet {currentBatchIndex + 1} of {batchQueue.length}
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
                             Semester {batchQueue[currentBatchIndex]?.semesterNumber || '?'}
                           </span>
                           {batchQueue[currentBatchIndex]?.isSaved && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Saved
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Saved
                             </span>
                           )}
                         </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           {batchQueue[currentBatchIndex]?.fileName || `Document ${currentBatchIndex + 1}`} •{' '}
                           {batchQueue[currentBatchIndex]?.subjects?.length || 0} subjects extracted •{' '}
                           {batchQueue[currentBatchIndex]?.universityName || 'Anna University'}
@@ -307,7 +309,7 @@ export function App() {
                         type="button"
                         disabled={currentBatchIndex === 0}
                         onClick={() => handleNavigateDocument(currentBatchIndex - 1)}
-                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         ← Previous
                       </button>
@@ -315,7 +317,7 @@ export function App() {
                         type="button"
                         disabled={currentBatchIndex === batchQueue.length - 1}
                         onClick={() => handleNavigateDocument(currentBatchIndex + 1)}
-                        className="px-4 py-2 text-xs font-bold text-indigo-700 bg-indigo-100 hover:bg-indigo-200/70 rounded-xl transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-4 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-900/50 hover:bg-indigo-200/70 dark:hover:bg-indigo-800/60 rounded-xl transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Next <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -323,8 +325,8 @@ export function App() {
                   </div>
 
                   {/* Document Switcher Tabs / Pills */}
-                  <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70 overflow-x-auto pb-1">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+                  <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700 overflow-x-auto pb-1">
+                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider shrink-0 mr-1">
                       Documents:
                     </span>
                     {batchQueue.map((doc, idx) => {
@@ -336,11 +338,11 @@ export function App() {
                           onClick={() => handleNavigateDocument(idx)}
                           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 border ${
                             isActive
-                              ? 'bg-white text-indigo-700 border-indigo-300 shadow-xs font-bold ring-2 ring-indigo-500/10'
-                              : 'bg-slate-100/80 text-slate-600 border-transparent hover:bg-slate-200/70'
+                              ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700 shadow-xs font-bold ring-2 ring-indigo-500/10'
+                              : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
                           }`}
                         >
-                          <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
                           <span className="truncate max-w-[140px]">
                             {doc.fileName || `Doc ${idx + 1}`} (Sem {doc.semesterNumber || '?'})
                           </span>
@@ -400,12 +402,12 @@ export function App() {
         </main>
 
         {/* Modern Minimal Academic Footer */}
-        <footer className="bg-white border-t border-slate-200/90 py-6 text-center text-xs text-slate-500 mt-auto z-10">
+        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200/90 dark:border-slate-700 py-6 text-center text-xs text-slate-500 dark:text-slate-400 mt-auto z-10">
           <div className="max-w-7xl mx-auto px-4 space-y-1.5">
-            <p className="font-semibold text-slate-700">
+            <p className="font-semibold text-slate-700 dark:text-slate-300">
               Smart CGPA Academic Platform • Anna University Regulations 2021 & 2017
             </p>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
               Deterministic Half-Up GPA Calculation Engine • Multimodal Document OCR • Rule D-21 Verified
             </p>
           </div>
