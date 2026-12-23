@@ -198,3 +198,88 @@ body {
 .dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/70, .dark .dark\:bg-slate-800\/80, .dark .dark\:bg-slate-800\/50 {
   background-color: rgba(15,35,60,.45) !important;
 }
+
+/* ===== Readability pass 2: NO faint text anywhere (Shafiq screenshots) =====
+   Glass stays (border/glow/grid/backdrop blur), but text sits on a steadier
+   fill and every muted colour is raised. Small text minimum 13px, weight 500+. */
+body { font-weight: 500; }
+.text-xs { font-size: 13px !important; line-height: 1.45 !important; }
+.text-\[10px\], .text-\[11px\] { font-size: 13px !important; line-height: 1.4 !important; }
+p, li, label, td, th { font-weight: 500; }
+
+/* --- Card fills: steadier base behind text --- */
+html:not(.dark) .glass-bar, html:not(.dark) .glass-card, html:not(.dark) .glass-hero {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.18) 38%, rgba(255,255,255,.28)),
+    rgba(255,255,255,.80);
+}
+html:not(.dark) .bg-white { background-color: rgba(255,255,255,.86) !important; }
+html:not(.dark) .bg-slate-50, html:not(.dark) .bg-slate-50\/50, html:not(.dark) .bg-slate-50\/60,
+html:not(.dark) .bg-slate-100, html:not(.dark) .bg-slate-100\/80 {
+  background-color: rgba(241,245,249,.92) !important;
+}
+html:not(.dark) .bg-amber-50, html:not(.dark) .bg-amber-50\/40, html:not(.dark) .bg-amber-50\/60,
+html:not(.dark) .bg-amber-50\/70, html:not(.dark) .bg-amber-50\/80, html:not(.dark) .bg-amber-50\/90 {
+  background-color: rgba(255,251,235,.94) !important;
+}
+html:not(.dark) .bg-emerald-50, html:not(.dark) .bg-emerald-50\/60 {
+  background-color: rgba(236,253,245,.94) !important;
+}
+.dark .glass-bar, .dark .glass-card, .dark .glass-hero {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.04) 38%, rgba(255,255,255,.08)),
+    rgba(8,22,42,.68) !important;
+}
+.dark .dark\:bg-slate-900 {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.03) 38%, rgba(255,255,255,.07)),
+    rgba(8,22,42,.66) !important;
+}
+.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/50, .dark .dark\:bg-slate-800\/70,
+.dark .dark\:bg-slate-800\/80 {
+  background-color: rgba(13,32,56,.62) !important;
+}
+.dark .dark\:bg-amber-950\/50, .dark .dark\:bg-amber-950\/20, .dark .dark\:bg-amber-900\/50 {
+  background-color: rgba(69,39,4,.66) !important;
+}
+.dark .dark\:bg-emerald-950\/50 { background-color: rgba(4,47,36,.66) !important; }
+.dark .dark\:bg-rose-950\/50 { background-color: rgba(76,10,28,.66) !important; }
+
+/* --- Dark theme text: white / slate-100 body, slate-300 absolute minimum --- */
+.dark body { color: #f8fafc; }
+.dark .text-slate-300, .dark .dark\:text-slate-300,
+.dark .text-slate-400, .dark .dark\:text-slate-400,
+.dark .text-slate-500, .dark .dark\:text-slate-500,
+.dark .text-slate-600, .dark .dark\:text-slate-600 { color: #e2e8f0 !important; }
+.dark .text-slate-200, .dark .dark\:text-slate-200,
+.dark .text-slate-100, .dark .dark\:text-slate-100 { color: #ffffff !important; }
+.dark .text-amber-300, .dark .dark\:text-amber-300,
+.dark .text-amber-400, .dark .dark\:text-amber-400 { color: #fcd34d !important; }
+.dark .text-emerald-300, .dark .dark\:text-emerald-300,
+.dark .text-emerald-400, .dark .dark\:text-emerald-400 { color: #6ee7b7 !important; }
+.dark .text-white\/80 { color: #ffffff !important; }
+.dark ::placeholder { color: #cbd5e1 !important; opacity: 1; }
+
+/* --- Light theme text: navy / slate-800 body, slate-600 absolute minimum --- */
+html:not(.dark) body { color: #0f2a43; }
+html:not(.dark) .text-slate-400 { color: #475569 !important; }
+html:not(.dark) .text-slate-500 { color: #334155 !important; }
+html:not(.dark) .text-slate-600 { color: #1e293b !important; }
+html:not(.dark) .text-amber-600 { color: #92400e !important; }
+html:not(.dark) .text-amber-700 { color: #78350f !important; }
+html:not(.dark) .text-emerald-600 { color: #047857 !important; }
+html:not(.dark) .text-emerald-700 { color: #065f46 !important; }
+html:not(.dark) ::placeholder { color: #475569 !important; opacity: 1; }
+
+/* Hero must never be white-on-light */
+html:not(.dark) .glass-hero { color: #0f2a43 !important; }
+html:not(.dark) .glass-hero .text-white { color: #0f2a43 !important; }
+.dark .glass-hero { color: #ffffff !important; }
+
+/* Disabled buttons (e.g. Save Semester) still readable */
+button:disabled { opacity: .82 !important; }
+.dark .dark\:text-rose-300, .dark .dark\:text-rose-400,
+.dark .dark\:text-red-300, .dark .dark\:text-red-400 { color: #fda4af !important; }
+.dark .dark\:text-blue-300, .dark .dark\:text-blue-400 { color: #93c5fd !important; }
+.dark .dark\:text-amber-200, .dark .dark\:text-emerald-200,
+.dark .dark\:text-rose-200, .dark .dark\:text-red-200 { color: #ffffff !important; }
