@@ -41,15 +41,15 @@ class EndpointRateLimitIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /api/auth/login should be rate-limited after 10 requests per minute")
+    @DisplayName("POST /api/auth/login should be rate-limited after 30 requests per minute (college WiFi)")
     void shouldRateLimitLoginEndpoint() throws Exception {
         LoginRequest request = new LoginRequest("teststudent@annauniv.edu", "Password123!");
         String requestJson = objectMapper.writeValueAsString(request);
 
         String testIp = "198.51.100.1";
 
-        // Make 10 requests (all processed without 429, even if 401 BadCredentials)
-        for (int i = 0; i < 10; i++) {
+        // Make 30 requests (all processed without 429, even if 401 BadCredentials)
+        for (int i = 0; i < 30; i++) {
             mockMvc.perform(post("/api/auth/login")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
@@ -60,7 +60,7 @@ class EndpointRateLimitIntegrationTest {
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
 
-        // 11th request must receive HTTP 429 Too Many Requests
+        // 31st request must receive HTTP 429 Too Many Requests
         mockMvc.perform(post("/api/auth/login")
                         .with(req -> {
                             req.setRemoteAddr(testIp);
@@ -75,7 +75,7 @@ class EndpointRateLimitIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /api/auth/register should be rate-limited after 5 requests per minute")
+    @DisplayName("POST /api/auth/register should be rate-limited after 20 requests per minute (college WiFi)")
     void shouldRateLimitRegisterEndpoint() throws Exception {
         RegisterRequest request = new RegisterRequest(
                 "newstudent@annauniv.edu",
@@ -91,8 +91,8 @@ class EndpointRateLimitIntegrationTest {
         String requestJson = objectMapper.writeValueAsString(request);
         String testIp = "198.51.100.2";
 
-        // 5 requests allowed
-        for (int i = 0; i < 5; i++) {
+        // 20 requests allowed
+        for (int i = 0; i < 20; i++) {
             mockMvc.perform(post("/api/auth/register")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
@@ -103,7 +103,7 @@ class EndpointRateLimitIntegrationTest {
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
 
-        // 6th request must receive HTTP 429
+        // 21st request must receive HTTP 429
         mockMvc.perform(post("/api/auth/register")
                         .with(req -> {
                             req.setRemoteAddr(testIp);
@@ -118,13 +118,13 @@ class EndpointRateLimitIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /api/auth/google should be rate-limited after 10 requests per minute")
+    @DisplayName("POST /api/auth/google should be rate-limited after 30 requests per minute (college WiFi)")
     void shouldRateLimitGoogleLoginEndpoint() throws Exception {
         GoogleAuthRequest request = new GoogleAuthRequest("invalid-token-for-test");
         String requestJson = objectMapper.writeValueAsString(request);
         String testIp = "198.51.100.3";
 
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 30; i++) {
             mockMvc.perform(post("/api/auth/google")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
@@ -135,6 +135,7 @@ class EndpointRateLimitIntegrationTest {
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
 
+        // 31st request must receive HTTP 429
         mockMvc.perform(post("/api/auth/google")
                         .with(req -> {
                             req.setRemoteAddr(testIp);
@@ -149,15 +150,16 @@ class EndpointRateLimitIntegrationTest {
     }
 
     @Test
-    @DisplayName("POST /api/marksheet/parse-guest should be rate-limited after 5 requests per minute")
+    @DisplayName("POST /api/marksheet/parse-guest: per-client 10/min, other clients on same IP unaffected")
     void shouldRateLimitGuestMarksheetParseEndpoint() throws Exception {
         byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
         MockMultipartFile file = new MockMultipartFile("file", "marksheet.png", "image/png", validPng);
         String testIp = "198.51.100.4";
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 10; i++) {
             mockMvc.perform(multipart("/api/marksheet/parse-guest")
                             .file(file)
+                            .header("X-Client-Id", "guest-client-0001")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
                                 return req;
@@ -165,8 +167,10 @@ class EndpointRateLimitIntegrationTest {
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
 
+        // 11th request from the same client is rate-limited...
         mockMvc.perform(multipart("/api/marksheet/parse-guest")
                         .file(file)
+                        .header("X-Client-Id", "guest-client-0001")
                         .with(req -> {
                             req.setRemoteAddr(testIp);
                             return req;
@@ -175,17 +179,27 @@ class EndpointRateLimitIntegrationTest {
                 .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"))
                 .andExpect(jsonPath("$.detail").value("Too many guest marksheet extraction attempts. Please try again later."));
+
+        // ...but a different client behind the same college-WiFi IP is not.
+        mockMvc.perform(multipart("/api/marksheet/parse-guest")
+                        .file(file)
+                        .header("X-Client-Id", "guest-client-0002")
+                        .with(req -> {
+                            req.setRemoteAddr(testIp);
+                            return req;
+                        }))
+                .andExpect(status().is(org.hamcrest.Matchers.not(429)));
     }
 
     @Test
-    @DisplayName("POST /api/auth/reset-password should be rate-limited after 10 requests per minute")
+    @DisplayName("POST /api/auth/reset-password should be rate-limited after 20 requests per minute (college WiFi)")
     void shouldRateLimitResetPasswordEndpoint() throws Exception {
         ResetPasswordRequest request = new ResetPasswordRequest("123456", "NewValidPassword123!");
         String requestJson = objectMapper.writeValueAsString(request);
         String testIp = "198.51.100.5";
 
-        // 10 requests processed (returns 400 Bad Request because token is invalid, but not 429)
-        for (int i = 0; i < 10; i++) {
+        // 20 requests processed (returns 400 Bad Request because token is invalid, but not 429)
+        for (int i = 0; i < 20; i++) {
             mockMvc.perform(post("/api/auth/reset-password")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
@@ -196,7 +210,7 @@ class EndpointRateLimitIntegrationTest {
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
 
-        // 11th request must receive HTTP 429 Too Many Requests
+        // 21st request must receive HTTP 429 Too Many Requests
         mockMvc.perform(post("/api/auth/reset-password")
                         .with(req -> {
                             req.setRemoteAddr(testIp);

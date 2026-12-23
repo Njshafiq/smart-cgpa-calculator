@@ -1,7 +1,6 @@
 package com.smartcgpa.controller;
 
 import com.smartcgpa.dto.*;
-import com.smartcgpa.exception.EmailDeliveryException;
 import com.smartcgpa.exception.RateLimitException;
 import com.smartcgpa.security.ClientIpRateLimiter;
 import com.smartcgpa.service.AuthService;
@@ -57,13 +56,13 @@ public class AuthController {
         try {
             String clientIp = clientIpResolver.resolveClientIp(httpRequest);
             clientIpRateLimiter.checkIpRateLimit(clientIp);
+            // Always the generic 200 below (unless IP-rate-limited), even if
+            // OTP delivery fails internally: a distinct error for registered
+            // emails would leak account existence.
             passwordResetService.requestPasswordReset(request);
         } catch (RateLimitException e) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body(java.util.Map.of("message", e.getMessage()));
-        } catch (EmailDeliveryException e) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(java.util.Map.of("message", "Unable to dispatch verification code at this time. Please try again later."));
         } catch (IllegalArgumentException ignored) {
             // Mitigate account enumeration: do not disclose if email is registered
         }

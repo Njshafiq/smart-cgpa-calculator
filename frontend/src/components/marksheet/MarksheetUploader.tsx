@@ -16,11 +16,16 @@ import {
 import { authService } from '../../services/authService';
 import {
   apiUrl,
+  clientIdHeaders,
+  fetchWithBusyRetry,
   fetchWithTimeout,
-  fetchWithWakeRetry,
+  fetchWithWakeAndBusyRetry,
+  isBusyPartialResult,
   isParseTimeoutError,
   isServerWakeFailure,
+  serverBusyFinalMessage,
   serverWakeFinalMessage,
+  SERVER_BUSY_MESSAGE,
   SERVER_WAKING_MESSAGE,
 } from '../../config/api';
 import { shouldRejectExtractionResult } from '../../utils/extractionResult';
@@ -163,31 +168,51 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       const token = !isGuest ? authService.getToken() : null;
       const isActuallyGuest = isGuest || !token;
-      const showWaking = () =>
+      // Stable per-browser id for backend admission/fair-use limits; the
+      // same value is sent on every retry of this file.
+      const clientHeaders = clientIdHeaders();
+      const showStatus = (statusMessage: string) => () =>
         setFileQueue((prev) =>
           prev.map((item) =>
-            item.id === pendingItem.id ? { ...item, statusMessage: SERVER_WAKING_MESSAGE } : item
+            item.id === pendingItem.id ? { ...item, statusMessage } : item
           )
         );
+      const showWaking = showStatus(SERVER_WAKING_MESSAGE);
+      const showBusy = showStatus(SERVER_BUSY_MESSAGE);
 
       // Guest parse is ephemeral/read-only, so auto-retry while the free-tier
-      // server wakes (502/503/504 or network drop). Authenticated upload is
-      // NOT auto-retried: a gateway error can arrive after the server stored
+      // server wakes (502/503/504 or network drop) and while it is busy
+      // (429 or the 200 "Server is busy" partial). Authenticated upload is
+      // NOT wake-retried: a gateway error can arrive after the server stored
       // the upload, and re-POSTing could duplicate records — the user gets a
-      // clear message and the manual Retry button instead.
+      // clear message and the manual Retry button instead. Busy/429 IS
+      // auto-retried for upload too: admission happens before any upload is
+      // stored, so a busy rejection leaves nothing to duplicate.
       //
-      // Both paths get a per-attempt parse timeout (~90s, fetchWithTimeout)
-      // so a hanging backend cannot spin forever. A timeout is NOT
-      // wake-retried: it surfaces its clear message on this queue item
-      // (with the manual Retry button) instead of starting more retries.
+      // Both paths get a per-attempt parse timeout (~120s, fetchWithTimeout)
+      // so a hanging backend cannot spin forever. A timeout is NOT retried:
+      // it surfaces its clear message on this queue item (with the manual
+      // Retry button) instead of starting more retries.
       const postGuest = () =>
-        fetchWithWakeRetry(
+        fetchWithWakeAndBusyRetry(
           () =>
             fetchWithTimeout(apiUrl('/api/marksheet/parse-guest'), {
               method: 'POST',
+              headers: clientHeaders,
               body: buildFormData(),
             }),
-          { onRetry: showWaking }
+          { onWakeRetry: showWaking, onBusyRetry: showBusy }
+        );
+
+      const postUpload = () =>
+        fetchWithBusyRetry(
+          () =>
+            fetchWithTimeout(apiUrl('/api/marksheet/upload'), {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}`, ...clientHeaders },
+              body: buildFormData(),
+            }),
+          { onRetry: showBusy }
         );
 
       // Preserve the clear timeout message as-is; only translate exhausted
@@ -200,13 +225,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       let res: Response;
       try {
-        res = isActuallyGuest
-          ? await postGuest()
-          : await fetchWithTimeout(apiUrl('/api/marksheet/upload'), {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}` },
-              body: buildFormData(),
-            });
+        res = isActuallyGuest ? await postGuest() : await postUpload();
       } catch (err) {
         throw mapFetchError(err);
       }
@@ -221,6 +240,9 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         }
         if (fallbackRes.ok) {
           res = fallbackRes;
+        } else if (fallbackRes.status === 429) {
+          // Busy retries already exhausted inside postGuest.
+          throw new Error(serverBusyFinalMessage(fallbackRes.status));
         } else if (isServerWakeFailure(fallbackRes.status)) {
           throw new Error(serverWakeFinalMessage(fallbackRes.status));
         } else {
@@ -230,6 +252,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
       }
 
       if (!res.ok) {
+        if (res.status === 429) {
+          // Busy retries already exhausted; offer the manual Retry button.
+          throw new Error(serverBusyFinalMessage(res.status));
+        }
         if (isServerWakeFailure(res.status)) {
           throw new Error(serverWakeFinalMessage(res.status));
         }
@@ -239,7 +265,14 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
       const data = await res.json();
 
-      // Partial results (timedOut / needsManualReview / extractionWarnings,
+      // A busy partial reaching here has exhausted its auto-retries: the
+      // file was never processed (admission precedes storage), so surface a
+      // clear busy error with manual Retry instead of an empty review.
+      if (isBusyPartialResult(data)) {
+        throw new Error(serverBusyFinalMessage(res.status));
+      }
+
+      // Other partial results (timedOut / needsManualReview / extractionWarnings,
       // HTTP 200 with empty subjects) go to review for manual entry instead
       // of being rejected here -- see shouldRejectExtractionResult.
       if (shouldRejectExtractionResult(data)) {

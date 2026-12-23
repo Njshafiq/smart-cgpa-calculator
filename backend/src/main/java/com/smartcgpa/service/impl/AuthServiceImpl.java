@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -38,12 +39,15 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("Email already in use: " + request.email());
+        String email = normalizeEmail(request.email());
+        // IgnoreCase so a legacy mixed-case row also blocks a duplicate:
+        // 'Foo@x.edu' and 'foo@x.edu' must be one account, not two.
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalArgumentException("Email already in use: " + email);
         }
 
         UserEntity user = new UserEntity();
-        user.setEmail(request.email());
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFullName(request.fullName());
         user.setUniversityName(request.university());
@@ -62,7 +66,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = userRepository.findByEmail(request.email())
+        UserEntity user = findByNormalizedEmail(normalizeEmail(request.email()))
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
         if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
@@ -78,18 +82,22 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse authenticateGoogle(GoogleAuthRequest request) {
         // Cryptographically verify Google ID Token signature, issuer, audience and expiration
         GoogleUserClaims claims = googleTokenVerifier.verify(request.idToken());
+        String email = normalizeEmail(claims.email());
 
         // 1. Check if an account already exists with this verified Google 'sub'
         Optional<UserEntity> userBySub = userRepository.findByGoogleSub(claims.sub());
         if (userBySub.isPresent()) {
             UserEntity user = userBySub.get();
-            // Sync email if primary Google email updated
-            if (!user.getEmail().equalsIgnoreCase(claims.email())) {
-                Optional<UserEntity> conflictingUser = userRepository.findByEmail(claims.email());
+            // Sync email if primary Google email updated. Also normalizes a
+            // legacy mixed-case stored email when it is the same address.
+            if (!user.getEmail().equals(email)) {
+                // Conflict check also covers normalizing a legacy mixed-case
+                // row when another row already holds the normalized address.
+                Optional<UserEntity> conflictingUser = findByNormalizedEmail(email);
                 if (conflictingUser.isPresent() && !conflictingUser.get().getId().equals(user.getId())) {
-                    throw new IllegalStateException("Email " + claims.email() + " is already in use by another account");
+                    throw new IllegalStateException("Email " + email + " is already in use by another account");
                 }
-                user.setEmail(claims.email());
+                user.setEmail(email);
             }
             if (claims.name() != null && !claims.name().isBlank() && (user.getFullName() == null || user.getFullName().isBlank())) {
                 user.setFullName(claims.name());
@@ -100,17 +108,20 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // 2. Check if an account already exists with this verified email
-        Optional<UserEntity> userByEmail = userRepository.findByEmail(claims.email());
+        Optional<UserEntity> userByEmail = findByNormalizedEmail(email);
         if (userByEmail.isPresent()) {
             UserEntity existingUser = userByEmail.get();
 
             // Prevent unsafe account takeover/linking:
             // If the account is already bound to a different Google 'sub', reject immediately!
             if (existingUser.getGoogleSub() != null && !existingUser.getGoogleSub().equals(claims.sub())) {
-                throw new IllegalStateException("An account with email " + claims.email() + " is already linked to another Google account");
+                throw new IllegalStateException("An account with email " + email + " is already linked to another Google account");
             }
 
-            // Safely link Google sub identity to existing email/password account
+            // Safely link Google sub identity to existing email/password account.
+            // Normalizing here is safe: the exact-match lookup above found no
+            // other row already holding the normalized address.
+            existingUser.setEmail(email);
             existingUser.setGoogleSub(claims.sub());
             if (claims.name() != null && !claims.name().isBlank() && (existingUser.getFullName() == null || existingUser.getFullName().isBlank())) {
                 existingUser.setFullName(claims.name());
@@ -122,13 +133,28 @@ public class AuthServiceImpl implements AuthService {
 
         // 3. New Google user registration
         UserEntity newUser = new UserEntity();
-        newUser.setEmail(claims.email());
-        newUser.setFullName(claims.name() != null && !claims.name().isBlank() ? claims.name() : claims.email().split("@")[0]);
+        newUser.setEmail(email);
+        newUser.setFullName(claims.name() != null && !claims.name().isBlank() ? claims.name() : email.split("@")[0]);
         newUser.setGoogleSub(claims.sub());
         newUser.setPasswordHash(null);
 
         UserEntity saved = userRepository.save(newUser);
         String token = jwtUtils.generateToken(saved.getId(), saved.getEmail());
         return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getFullName());
+    }
+
+    /** Emails are stored and looked up lowercase+trimmed, everywhere. */
+    static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Exact lookup on the normalized address first; the ignore-case fallback
+     * keeps legacy rows stored with mixed case (before normalization) able
+     * to log in / link instead of looking like a brand-new account.
+     */
+    private Optional<UserEntity> findByNormalizedEmail(String normalizedEmail) {
+        return userRepository.findByEmail(normalizedEmail)
+                .or(() -> userRepository.findByEmailIgnoreCase(normalizedEmail));
     }
 }

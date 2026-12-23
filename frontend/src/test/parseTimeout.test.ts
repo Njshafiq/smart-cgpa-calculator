@@ -36,10 +36,10 @@ const hangingFetch = (onSignal?: (signal: AbortSignal) => void) =>
 
 async function main() {
   // Default budget and clear, actionable message
-  assert(PARSE_TIMEOUT_MS === 90_000, 'default parse timeout is ~90s');
+  assert(PARSE_TIMEOUT_MS === 120_000, 'default parse timeout is ~120s');
   assert(
     PARSE_TIMEOUT_MESSAGE.includes('taking too long') &&
-      PARSE_TIMEOUT_MESSAGE.includes('90 seconds') &&
+      PARSE_TIMEOUT_MESSAGE.includes('120 seconds') &&
       PARSE_TIMEOUT_MESSAGE.includes('Retry') &&
       PARSE_TIMEOUT_MESSAGE.includes('smaller, clearer image'),
     'timeout message is clear and suggests Retry with a smaller/clearer image',

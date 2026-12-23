@@ -4,6 +4,7 @@ import com.smartcgpa.dto.ForgotPasswordRequest;
 import com.smartcgpa.dto.ResetPasswordRequest;
 import com.smartcgpa.entity.PasswordResetTokenEntity;
 import com.smartcgpa.entity.UserEntity;
+import com.smartcgpa.exception.EmailDeliveryException;
 import com.smartcgpa.repository.PasswordResetTokenRepository;
 import com.smartcgpa.repository.UserRepository;
 import com.smartcgpa.service.EmailService;
@@ -29,6 +30,7 @@ import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -36,7 +38,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     private static final Logger log = LoggerFactory.getLogger(PasswordResetServiceImpl.class);
 
-    private static final int OTP_EXPIRY_MINUTES = 2;
+    private static final int OTP_EXPIRY_MINUTES = 10;
     private static final int COOLDOWN_SECONDS = 30;
     private static final int MAX_REQUESTS_IN_WINDOW = 3;
     private static final int RATE_WINDOW_MINUTES = 10;
@@ -86,7 +88,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return;
         }
 
-        Optional<UserEntity> userOpt = userRepository.findByEmail(request.email().trim());
+        Optional<UserEntity> userOpt = findByNormalizedEmail(normalizeEmail(request.email()));
         if (userOpt.isEmpty()) {
             // Anti-enumeration: silently return so response behavior is identical to registered emails
             return;
@@ -124,7 +126,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         String rawOtp = String.format("%06d", secureRandom.nextInt(1_000_000));
         String hashedOtp = computeHmac(rawOtp);
 
-        // 5. Persist token with exact 2 minutes expiry
+        // 5. Persist token with exact 10 minutes expiry
         PasswordResetTokenEntity resetToken = new PasswordResetTokenEntity();
         resetToken.setUser(user);
         resetToken.setToken(hashedOtp);
@@ -135,9 +137,21 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         tokenRepository.save(resetToken);
 
-        // 6. Deliver OTP via email. If delivery fails with EmailDeliveryException,
-        // the transaction rolls back, leaving no active OTP in the database.
-        emailService.sendPasswordResetOtp(user.getEmail(), rawOtp);
+        // 6. Deliver OTP via email. A delivery failure must NOT propagate:
+        // surfacing it (e.g. as a 503) only for registered emails would leak
+        // account existence and break anti-enumeration. Log it, invalidate
+        // the just-created token so no undelivered OTP stays usable, and
+        // return normally so the caller answers with the generic response.
+        // Catching here also keeps the transaction committable, so the
+        // invalidation (and the earlier invalidation of previous OTPs)
+        // actually persists instead of rolling back.
+        try {
+            emailService.sendPasswordResetOtp(user.getEmail(), rawOtp);
+        } catch (EmailDeliveryException e) {
+            log.error("Password reset OTP delivery failed for user {}: {}", user.getEmail(), e.getMessage());
+            resetToken.setUsed(true);
+            tokenRepository.save(resetToken);
+        }
     }
 
     @Override
@@ -152,7 +166,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         // Atomic row-level locking (PESSIMISTIC_WRITE) prevents concurrent consumption or race conditions
         if (request.email() != null && !request.email().isBlank()) {
-            UserEntity user = userRepository.findByEmail(request.email().trim())
+            UserEntity user = findByNormalizedEmail(normalizeEmail(request.email()))
                     .orElseThrow(() -> new IllegalArgumentException("Invalid email or verification code"));
 
             List<PasswordResetTokenEntity> lockedTokens = tokenRepository.findLatestByUserForUpdate(user, PageRequest.of(0, 1));
@@ -233,5 +247,20 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 expectedHash.getBytes(StandardCharsets.UTF_8),
                 actualHash.getBytes(StandardCharsets.UTF_8)
         );
+    }
+
+    /** Emails are stored and looked up lowercase+trimmed, everywhere. */
+    private static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Exact lookup on the normalized address first; the ignore-case fallback
+     * keeps legacy rows stored with mixed case (before normalization) able
+     * to reset their password.
+     */
+    private Optional<UserEntity> findByNormalizedEmail(String normalizedEmail) {
+        return userRepository.findByEmail(normalizedEmail)
+                .or(() -> userRepository.findByEmailIgnoreCase(normalizedEmail));
     }
 }

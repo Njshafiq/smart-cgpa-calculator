@@ -13,6 +13,78 @@ export function apiUrl(endpoint: string): string {
 }
 
 /**
+ * Stable per-browser client id, sent as X-Client-Id on marksheet parse/upload
+ * requests so the backend can apply fair-use / admission limits per client
+ * (guests have no account to key on). It is a random UUID persisted in
+ * localStorage — not derived from any personal data — and stays the same
+ * across visits and retries until site data is cleared.
+ */
+export const CLIENT_ID_STORAGE_KEY = 'smart_cgpa_client_id';
+export const CLIENT_ID_HEADER = 'X-Client-Id';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Minimal storage shape, injectable for tests. */
+export interface ClientIdStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function generateClientId(): string {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+    return cryptoObj.randomUUID();
+  }
+  // Fallback for older browsers / non-secure contexts without randomUUID.
+  const bytes = new Uint8Array(16);
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    cryptoObj.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10xx
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/**
+ * In-memory fallback used only when localStorage is unavailable or throws
+ * (private mode, storage disabled, non-browser test runs), so retries within
+ * a session still present one stable id.
+ */
+let fallbackClientId: string | null = null;
+
+export function getClientId(storage?: ClientIdStorage | null): string {
+  const store =
+    storage !== undefined
+      ? storage
+      : typeof localStorage !== 'undefined'
+        ? localStorage
+        : null;
+  if (store) {
+    try {
+      const existing = store.getItem(CLIENT_ID_STORAGE_KEY);
+      if (existing && UUID_PATTERN.test(existing.trim())) {
+        return existing.trim();
+      }
+      const created = generateClientId();
+      store.setItem(CLIENT_ID_STORAGE_KEY, created);
+      return created;
+    } catch {
+      // Storage blocked/full — fall through to the in-memory id.
+    }
+  }
+  fallbackClientId ??= generateClientId();
+  return fallbackClientId;
+}
+
+/** Headers carrying the stable client id, ready to spread into a fetch init. */
+export function clientIdHeaders(storage?: ClientIdStorage | null): Record<string, string> {
+  return { [CLIENT_ID_HEADER]: getClientId(storage) };
+}
+
+/**
  * Render free-tier wake-up handling.
  *
  * A sleeping/crashed backend answers with 502/503/504 from Render's edge
@@ -23,9 +95,12 @@ export function apiUrl(endpoint: string): string {
  * ephemeral and creates no persisted record, so a duplicate parse is harmless.
  *
  * The authenticated /api/marksheet/upload endpoint is deliberately NOT
- * auto-retried by callers: a 502/504/network drop can happen after the server
+ * wake-retried by callers: a 502/504/network drop can happen after the server
  * stored the upload, and blindly re-POSTing could create duplicate upload
  * records. Callers show a clear wake message plus a manual Retry button.
+ * The one safe exception for upload is a busy/429 rejection (see
+ * fetchWithBusyRetry below): admission happens before any upload is stored,
+ * so re-POSTing after an explicit busy signal cannot duplicate a record.
  */
 export const WAKE_RETRYABLE_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
 
@@ -56,21 +131,21 @@ export function isServerWakeFailure(status: number | null, error?: unknown): boo
  * Without a client-side timeout, a hanging parse request (backend stuck in
  * OCR/Vision, or Render holding the connection) spins forever until the
  * browser or Render kills it, then surfaces as a generic failure. Each
- * individual parse attempt is therefore aborted after ~90s and reported
+ * individual parse attempt is therefore aborted after ~120s and reported
  * with a clear, actionable message.
  *
  * Interaction with wake retry: wake retries exist for *fast* 502/503/504
  * responses (or network drops) while a free-tier instance boots. A single
- * attempt that hangs for the full 90s is a different failure — the server
+ * attempt that hangs for the full 120s is a different failure — the server
  * accepted the request but parsing is not finishing — so a timeout is never
  * wake-retried (fetchWithWakeRetry rethrows it immediately, and
  * isServerWakeFailure excludes it). Fast wake failures still retry as
- * before, and each retry attempt gets its own fresh 90s budget.
+ * before, and each retry attempt gets its own fresh 120s budget.
  */
-export const PARSE_TIMEOUT_MS = 90_000;
+export const PARSE_TIMEOUT_MS = 120_000;
 
 export const PARSE_TIMEOUT_MESSAGE =
-  'Parsing is taking too long (over 90 seconds) — the server may be busy or still waking, ' +
+  'Parsing is taking too long (over 120 seconds) — the server may be busy or still waking, ' +
   'or the image is hard to read. Please tap Retry, ideally with a smaller, clearer image (or a PDF).';
 
 export class ParseTimeoutError extends Error {
@@ -97,7 +172,7 @@ export function isParseTimeoutError(error: unknown): error is ParseTimeoutError 
 }
 
 export interface FetchWithTimeoutOptions {
-  /** Per-attempt timeout in ms. Defaults to PARSE_TIMEOUT_MS (~90s). */
+  /** Per-attempt timeout in ms. Defaults to PARSE_TIMEOUT_MS (~120s). */
   timeoutMs?: number;
   /** Injectable for tests. */
   fetchImpl?: typeof fetch;
@@ -159,15 +234,243 @@ export async function fetchWithTimeout(
   }
 }
 
+export interface WakeRetryInfo {
+  attempt: number;
+  maxAttempts: number;
+  delayMs: number;
+  lastStatus: number | null;
+}
+
 export interface WakeRetryOptions {
   delaysMs?: readonly number[];
   /** Injectable for tests. */
   sleep?: (ms: number) => Promise<void>;
   /** Called before each retry wait, e.g. to show "Server is waking up — retrying…". */
-  onRetry?: (info: { attempt: number; maxAttempts: number; delayMs: number; lastStatus: number | null }) => void;
+  onRetry?: (info: WakeRetryInfo) => void;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Busy / rate-limit auto-retry.
+ *
+ * When extraction capacity is full the backend rejects at admission — before
+ * storing any upload — either as HTTP 429 (optionally with Retry-After) or
+ * as an HTTP 200 partial result with timedOut=true and an extractionWarnings
+ * entry containing "Server is busy". Because nothing was stored or parsed,
+ * re-POSTing is safe for BOTH the guest parse and the authenticated upload
+ * (unlike a 502/503/network drop on upload, which may follow a stored
+ * record and must never be auto-retried). After ~5 jittered retries the
+ * final busy/429 response is returned unconsumed so the caller can show a
+ * clear busy message with a manual Retry button.
+ */
+export const SERVER_BUSY_MESSAGE = 'Server busy — retrying…';
+
+/** Base backoff delays (ms) between busy retries: at most 5 retries. */
+export const BUSY_RETRY_DELAYS_MS: readonly number[] = [2000, 4000, 8000, 12000, 18000];
+
+/** Hard cap on any single busy-retry wait, including a server Retry-After. */
+export const BUSY_RETRY_MAX_DELAY_MS = 30_000;
+
+export type BusyRetryReason = 'rate-limited' | 'server-busy';
+
+export interface BusyRetryInfo {
+  attempt: number;
+  maxAttempts: number;
+  delayMs: number;
+  lastStatus: number;
+  reason: BusyRetryReason;
+}
+
+export interface BusyRetryOptions {
+  delaysMs?: readonly number[];
+  /** Injectable for tests. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Injectable for tests; returns [0, 1) like Math.random. */
+  random?: () => number;
+  /** Injectable for tests; used to resolve an HTTP-date Retry-After. */
+  now?: () => number;
+  /** Called before each retry wait, e.g. to show "Server busy — retrying…". */
+  onRetry?: (info: BusyRetryInfo) => void;
+}
+
+/**
+ * True for the backend's busy partial: timedOut with a "Server is busy"
+ * warning and no subjects extracted. A partial that did extract subjects is
+ * usable and must not be discarded for a retry, and a plain parse-timeout
+ * partial (different warning) is not a busy rejection.
+ */
+export function isBusyPartialResult(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const result = data as {
+    timedOut?: unknown;
+    extractionWarnings?: unknown;
+    subjects?: unknown;
+  };
+  if (result.timedOut !== true) return false;
+  if (Array.isArray(result.subjects) && result.subjects.length > 0) return false;
+  if (!Array.isArray(result.extractionWarnings)) return false;
+  return result.extractionWarnings.some(
+    (warning) => typeof warning === 'string' && /server is busy/i.test(warning),
+  );
+}
+
+/**
+ * Peeks at a 200 response to detect a busy partial without consuming the
+ * caller's body: the JSON is read from a clone, so the returned response
+ * stays readable whether it is retried, exhausted, or passed through.
+ * Anything unparseable (or a body that cannot be cloned) is not busy.
+ */
+export async function isBusyPartialResponse(res: Response): Promise<boolean> {
+  if (res.status !== 200 || typeof res.clone !== 'function') return false;
+  try {
+    return isBusyPartialResult(await res.clone().json());
+  } catch {
+    return false;
+  }
+}
+
+/** Parses a Retry-After header (delta-seconds or HTTP-date) into ms, or null. */
+export function parseRetryAfterMs(
+  headerValue: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | null {
+  if (!headerValue) return null;
+  const value = headerValue.trim();
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const dateMs = Date.parse(value);
+  if (!Number.isNaN(dateMs)) return Math.max(0, dateMs - nowMs);
+  return null;
+}
+
+/**
+ * Wait before the next busy retry. A server Retry-After is honoured (never
+ * retry sooner) with a little jitter on top so queued clients do not all
+ * return in the same instant; without one, the base delay is jittered
+ * ±25%. Either way the wait is capped at BUSY_RETRY_MAX_DELAY_MS so a huge
+ * Retry-After cannot park the uploader indefinitely.
+ */
+export function busyRetryDelayMs(
+  baseDelayMs: number,
+  retryAfterMs: number | null = null,
+  random: () => number = Math.random,
+): number {
+  const jitterUnit = Math.min(Math.max(random(), 0), 1);
+  const delay =
+    retryAfterMs !== null && Number.isFinite(retryAfterMs)
+      ? Math.max(0, retryAfterMs) + jitterUnit * 1000
+      : Math.max(0, baseDelayMs) * (0.75 + jitterUnit * 0.5);
+  return Math.min(Math.round(delay), BUSY_RETRY_MAX_DELAY_MS);
+}
+
+export function serverBusyFinalMessage(status: number | null): string {
+  const detail = status === 429 ? ' (too many requests right now)' : '';
+  return `Server is busy${detail} — your file was not processed yet. Please tap Retry in a moment.`;
+}
+
+interface RetryPlan {
+  /** Wake-retry delays, or null when wake failures must not be retried. */
+  wakeDelaysMs: readonly number[] | null;
+  /** Busy-retry delays, or null when busy/429 must not be retried. */
+  busyDelaysMs: readonly number[] | null;
+  sleep: (ms: number) => Promise<void>;
+  random: () => number;
+  now: () => number;
+  onWakeRetry?: (info: WakeRetryInfo) => void;
+  onBusyRetry?: (info: BusyRetryInfo) => void;
+}
+
+/**
+ * Single retry loop behind the wake/busy wrappers, so a request that is
+ * both wake- and busy-retryable (guest parse) shares one loop with a
+ * separate budget per failure kind instead of nested loops multiplying
+ * attempts. Exhausting either budget returns/throws that failure at once.
+ * Errors are only ever wake-retried (network TypeError); a
+ * ParseTimeoutError always surfaces immediately.
+ */
+async function fetchWithRetryPlan(
+  attempt: () => Promise<Response>,
+  plan: RetryPlan,
+): Promise<Response> {
+  let wakeRetriesUsed = 0;
+  let busyRetriesUsed = 0;
+
+  for (;;) {
+    let res: Response;
+    try {
+      res = await attempt();
+    } catch (err) {
+      const wakeDelays = plan.wakeDelaysMs;
+      if (
+        wakeDelays === null ||
+        isParseTimeoutError(err) ||
+        !isServerWakeFailure(null, err) ||
+        wakeRetriesUsed >= wakeDelays.length
+      ) {
+        throw err;
+      }
+      const delayMs = wakeDelays[wakeRetriesUsed];
+      plan.onWakeRetry?.({
+        attempt: wakeRetriesUsed + 1,
+        maxAttempts: wakeDelays.length + 1,
+        delayMs,
+        lastStatus: null,
+      });
+      wakeRetriesUsed++;
+      await plan.sleep(delayMs);
+      continue;
+    }
+
+    if (isWakeRetryableStatus(res.status)) {
+      const wakeDelays = plan.wakeDelaysMs;
+      if (wakeDelays === null || wakeRetriesUsed >= wakeDelays.length) {
+        return res;
+      }
+      const delayMs = wakeDelays[wakeRetriesUsed];
+      plan.onWakeRetry?.({
+        attempt: wakeRetriesUsed + 1,
+        maxAttempts: wakeDelays.length + 1,
+        delayMs,
+        lastStatus: res.status,
+      });
+      wakeRetriesUsed++;
+      await plan.sleep(delayMs);
+      continue;
+    }
+
+    const busyDelays = plan.busyDelaysMs;
+    if (busyDelays === null) {
+      return res;
+    }
+    const busyReason: BusyRetryReason | null =
+      res.status === 429
+        ? 'rate-limited'
+        : (await isBusyPartialResponse(res))
+          ? 'server-busy'
+          : null;
+    if (busyReason === null || busyRetriesUsed >= busyDelays.length) {
+      return res;
+    }
+    const retryAfterMs = parseRetryAfterMs(res.headers?.get?.('Retry-After'), plan.now());
+    const delayMs = busyRetryDelayMs(busyDelays[busyRetriesUsed], retryAfterMs, plan.random);
+    plan.onBusyRetry?.({
+      attempt: busyRetriesUsed + 1,
+      maxAttempts: busyDelays.length + 1,
+      delayMs,
+      lastStatus: res.status,
+      reason: busyReason,
+    });
+    busyRetriesUsed++;
+    // Release the rejected response's connection before waiting; its body
+    // (peeked via clone for a busy partial) is not needed by the caller.
+    try {
+      void res.body?.cancel?.().catch(() => {});
+    } catch {
+      // A body that cannot be cancelled is simply left for GC.
+    }
+    await plan.sleep(delayMs);
+  }
+}
 
 /**
  * Runs `attempt` (a fresh fetch each time — callers must rebuild FormData per
@@ -179,31 +482,75 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  * After the last delay the final response is returned (or final network
  * error rethrown) so callers can show a clear error with manual Retry.
  */
-export async function fetchWithWakeRetry(
+export function fetchWithWakeRetry(
   attempt: () => Promise<Response>,
   options: WakeRetryOptions = {},
 ): Promise<Response> {
-  const delays = options.delaysMs ?? WAKE_RETRY_DELAYS_MS;
-  const sleep = options.sleep ?? defaultSleep;
+  return fetchWithRetryPlan(attempt, {
+    wakeDelaysMs: options.delaysMs ?? WAKE_RETRY_DELAYS_MS,
+    busyDelaysMs: null,
+    sleep: options.sleep ?? defaultSleep,
+    random: Math.random,
+    now: Date.now,
+    onWakeRetry: options.onRetry,
+  });
+}
 
-  for (let i = 0; ; i++) {
-    let res: Response;
-    try {
-      res = await attempt();
-    } catch (err) {
-      if (isParseTimeoutError(err) || !isServerWakeFailure(null, err) || i >= delays.length) {
-        throw err;
-      }
-      options.onRetry?.({ attempt: i + 1, maxAttempts: delays.length + 1, delayMs: delays[i], lastStatus: null });
-      await sleep(delays[i]);
-      continue;
-    }
-    if (!isWakeRetryableStatus(res.status) || i >= delays.length) {
-      return res;
-    }
-    options.onRetry?.({ attempt: i + 1, maxAttempts: delays.length + 1, delayMs: delays[i], lastStatus: res.status });
-    await sleep(delays[i]);
-  }
+/**
+ * Runs `attempt` retrying only on an explicit busy rejection — HTTP 429 or
+ * the 200 busy partial — with jittered backoff honouring a capped
+ * Retry-After. Safe for the authenticated upload as well as guest parse:
+ * admission precedes storage, so no upload record exists to duplicate.
+ * Wake failures (502/503/504), network drops and parse timeouts are NOT
+ * retried here; they return/throw immediately for the caller's existing
+ * wake/timeout handling. After the last delay the final busy/429 response
+ * is returned with its body still readable.
+ */
+export function fetchWithBusyRetry(
+  attempt: () => Promise<Response>,
+  options: BusyRetryOptions = {},
+): Promise<Response> {
+  return fetchWithRetryPlan(attempt, {
+    wakeDelaysMs: null,
+    busyDelaysMs: options.delaysMs ?? BUSY_RETRY_DELAYS_MS,
+    sleep: options.sleep ?? defaultSleep,
+    random: options.random ?? Math.random,
+    now: options.now ?? Date.now,
+    onBusyRetry: options.onRetry,
+  });
+}
+
+export interface WakeAndBusyRetryOptions {
+  wakeDelaysMs?: readonly number[];
+  busyDelaysMs?: readonly number[];
+  /** Injectable for tests. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Injectable for tests; returns [0, 1) like Math.random. */
+  random?: () => number;
+  /** Injectable for tests; used to resolve an HTTP-date Retry-After. */
+  now?: () => number;
+  onWakeRetry?: (info: WakeRetryInfo) => void;
+  onBusyRetry?: (info: BusyRetryInfo) => void;
+}
+
+/**
+ * Wake + busy retry in one loop, for the ephemeral guest parse: 502/503/504
+ * and network drops draw on the wake budget, 429/busy partials on the busy
+ * budget, and neither multiplies the other.
+ */
+export function fetchWithWakeAndBusyRetry(
+  attempt: () => Promise<Response>,
+  options: WakeAndBusyRetryOptions = {},
+): Promise<Response> {
+  return fetchWithRetryPlan(attempt, {
+    wakeDelaysMs: options.wakeDelaysMs ?? WAKE_RETRY_DELAYS_MS,
+    busyDelaysMs: options.busyDelaysMs ?? BUSY_RETRY_DELAYS_MS,
+    sleep: options.sleep ?? defaultSleep,
+    random: options.random ?? Math.random,
+    now: options.now ?? Date.now,
+    onWakeRetry: options.onWakeRetry,
+    onBusyRetry: options.onBusyRetry,
+  });
 }
 
 export function serverWakeFinalMessage(status: number | null): string {

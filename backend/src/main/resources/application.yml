@@ -66,7 +66,7 @@ server:
   tomcat:
     # Default 200 threads is far more than a 512MB free-tier instance can serve.
     threads:
-      max: ${SERVER_TOMCAT_THREADS_MAX:20}
+      max: ${SERVER_TOMCAT_THREADS_MAX:40}
       min-spare: ${SERVER_TOMCAT_THREADS_MIN_SPARE:5}
     remoteip:
       remote-ip-header: x-forwarded-for
@@ -127,7 +127,12 @@ app:
   extraction:
     # Hard parse budget: extraction runs on a bounded executor and the
     # request returns a 200 partial result (timedOut=true) past this.
-    parse-deadline-ms: ${APP_EXTRACTION_PARSE_DEADLINE_MS:60000}
+    parse-deadline-ms: ${APP_EXTRACTION_PARSE_DEADLINE_MS:90000}
+    # Real-users concurrency: parallel parses (Gemini waits overlap),
+    # bounded admission queue, serialized OCR CPU. Raise on bigger instances.
+    max-concurrent-parses: ${APP_EXTRACTION_MAX_CONCURRENT_PARSES:4}
+    queue-capacity: ${APP_EXTRACTION_QUEUE_CAPACITY:16}
+    ocr-concurrent: ${APP_EXTRACTION_OCR_CONCURRENT:1}
   ocr:
     warmup-enabled: ${OCR_WARMUP_ENABLED:true}
   tesseract:

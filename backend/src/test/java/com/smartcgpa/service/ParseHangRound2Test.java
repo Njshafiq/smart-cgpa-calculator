@@ -150,6 +150,8 @@ class ParseHangRound2Test {
 
         MarksheetExtractionServiceImpl service = serviceWithVision(vision);
         service.setParseDeadlineMs(30_000L);
+        // 1 running + 2 queued admission, as in the original bounded design
+        service.setConcurrencyLimits(1, 2, 1);
         byte[] bytes = imageBytes();
 
         // 1 running + 2 queued fills the bounded executor; the 4th parse
