@@ -115,7 +115,7 @@ export function App() {
 
       <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-900 selection:text-white">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-40 glass-bar border-b border-white/40 dark:border-white/10 shadow-2xs transition-all">
+        <header className="sticky top-3 z-40 glass-bar mx-3 sm:mx-6 rounded-[28px] shadow-xl shadow-black/20 transition-all">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 md:h-[4.5rem] py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2">
             {/* Logo & Brand Title */}
             <div
@@ -220,7 +220,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setShowAuthModal(true)}
-                    className="px-3 sm:px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#0f2a43] text-xs font-bold whitespace-nowrap shrink-0 rounded-xl shadow-2xs transition-all"
+                    className="px-4 sm:px-5 py-2 bg-[#F2B544] hover:bg-amber-300 text-[#0f2a43] text-xs font-extrabold whitespace-nowrap shrink-0 rounded-full shadow-2xs transition-all"
                   >
                     Sign In
                   </button>
@@ -239,14 +239,14 @@ export function App() {
                 setActiveTab('calculator');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'calculator'
                   ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               <Calculator className="w-3.5 h-3.5" />
-              <span>Calculator</span>
+              <span>Calc</span>
             </button>
             <button
               type="button"
@@ -254,7 +254,7 @@ export function App() {
                 setActiveTab('dashboard');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'dashboard'
                   ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
@@ -267,7 +267,7 @@ export function App() {
               type="button"
               onClick={() => setShowGuideModal(true)}
               aria-label="View Grading Guide"
-              className="flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
+              className="flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>Guide</span>
@@ -401,7 +401,7 @@ export function App() {
                         <Sparkles className="w-3.5 h-3.5" /> Anna University • R-2025 · R-2021 · R-2017
                       </span>
                       <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                        Your marksheet in.<br />Your real CGPA out.
+                        Your marksheet in.<br /><span className="text-[#F2B544]">Your real CGPA out.</span>
                       </h1>
                       <p className="text-sm sm:text-base text-slate-100/90 max-w-xl">
                         Upload a photo or PDF, check every subject, and track arrears semester by semester. No sample data — only your records.
