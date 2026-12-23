@@ -5,7 +5,10 @@ import com.smartcgpa.dto.ForgotPasswordRequest;
 import com.smartcgpa.dto.GoogleAuthRequest;
 import com.smartcgpa.dto.LoginRequest;
 import com.smartcgpa.dto.RegisterRequest;
+import com.smartcgpa.entity.UserEntity;
+import com.smartcgpa.exception.EmailDeliveryException;
 import com.smartcgpa.exception.InvalidGoogleTokenException;
+import com.smartcgpa.service.EmailService;
 import com.smartcgpa.repository.UserRepository;
 import com.smartcgpa.security.google.GoogleTokenVerifier;
 import com.smartcgpa.security.google.GoogleUserClaims;
@@ -20,6 +23,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,6 +53,12 @@ class AuthControllerTest {
 
     @MockBean
     private GoogleTokenVerifier googleTokenVerifier;
+
+    @MockBean
+    private EmailService emailService;
+
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void setUp() {
@@ -249,5 +261,89 @@ class AuthControllerTest {
                         })
                         .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("probe10@annauniv.edu"))))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("Email normalization: register stores lowercase, login is case-insensitive, duplicate case-variant rejected")
+    void shouldNormalizeEmailOnRegisterAndLogin() throws Exception {
+        RegisterRequest regRequest = new RegisterRequest(
+                "MixedCase@AnnaUniv.EDU", "Password123!", "Mixed Case",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104007"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("mixedcase@annauniv.edu"));
+
+        // Login with a different case must find the same account.
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new LoginRequest("MIXEDCASE@annauniv.edu", "Password123!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("mixedcase@annauniv.edu"));
+
+        // Registering a case-variant of the same address is a duplicate.
+        RegisterRequest duplicate = new RegisterRequest(
+                "mixedcase@ANNAUNIV.edu", "Password123!", "Mixed Case",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104008"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(duplicate)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Legacy mixed-case stored email can still log in and blocks re-registration")
+    void shouldLoginLegacyMixedCaseAccount() throws Exception {
+        UserEntity legacy = new UserEntity();
+        legacy.setEmail("Legacy@AnnaUniv.edu");
+        legacy.setPasswordHash(passwordEncoder.encode("Password123!"));
+        legacy.setFullName("Legacy Student");
+        userRepository.save(legacy);
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new LoginRequest("legacy@annauniv.edu", "Password123!"))))
+                .andExpect(status().isOk());
+
+        RegisterRequest duplicate = new RegisterRequest(
+                "legacy@annauniv.edu", "Password123!", "Legacy Student",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104009"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(duplicate)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Forgot Password: OTP delivery failure still returns generic 200 (no 503 leak) and invalidates the OTP")
+    void shouldReturnGeneric200WhenOtpDeliveryFails() throws Exception {
+        RegisterRequest regRequest = new RegisterRequest(
+                "deliveryfail@annauniv.edu", "Password123!", "Delivery Fail",
+                "Anna University", "CEG", "CSE", "2021", 2021, "111421104010"
+        );
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regRequest)))
+                .andExpect(status().isCreated());
+
+        doThrow(new EmailDeliveryException("Failed to deliver password reset email."))
+                .when(emailService).sendPasswordResetOtp(anyString(), anyString());
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ForgotPasswordRequest("deliveryfail@annauniv.edu"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value(
+                        "If that email address exists in our system, a password reset code has been dispatched."));
+
+        assertTrue(tokenRepository.findAll().stream().allMatch(t -> t.isUsed()),
+                "Undelivered OTP must be invalidated");
     }
 }

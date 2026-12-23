@@ -61,6 +61,11 @@ class EmailServiceSecurityTest {
 
         emailService.sendPasswordResetOtp("student@example.edu", "654321");
 
-        verify(mockMailSender, times(1)).send(any(SimpleMailMessage.class));
+        org.mockito.ArgumentCaptor<SimpleMailMessage> captor =
+                org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mockMailSender, times(1)).send(captor.capture());
+        assertTrue(captor.getValue().getText().contains("valid for exactly 10 minutes"),
+                "Email must state the 10-minute OTP validity");
+        assertFalse(captor.getValue().getText().contains("2 minutes"));
     }
 }

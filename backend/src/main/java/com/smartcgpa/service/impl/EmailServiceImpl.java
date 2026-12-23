@@ -63,7 +63,7 @@ public class EmailServiceImpl implements EmailService {
         // is explicitly dev/local/test AND devMode is enabled. Production NEVER logs raw OTPs.
         boolean devProfile = isDevelopmentEnvironment();
         if (devProfile && devMode) {
-            log.info("[LOCAL DEV ONLY] Password reset OTP for {} is: {} (Expires in 2 minutes)", toEmail, otp);
+            log.info("[LOCAL DEV ONLY] Password reset OTP for {} is: {} (Expires in 10 minutes)", toEmail, otp);
         }
 
         // Production failure handling: do not silently ignore missing SMTP configuration
@@ -83,7 +83,7 @@ public class EmailServiceImpl implements EmailService {
             message.setSubject("Your Smart CGPA Password Reset Verification Code");
             message.setText("Hello,\n\n"
                     + "Your password reset verification code is: " + otp + "\n\n"
-                    + "This code is valid for exactly 2 minutes and can only be used once.\n\n"
+                    + "This code is valid for exactly 10 minutes and can only be used once.\n\n"
                     + "If you did not initiate this request, you can safely ignore this email.\n\n"
                     + "Smart CGPA Academic Platform");
 

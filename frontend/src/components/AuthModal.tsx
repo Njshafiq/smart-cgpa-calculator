@@ -45,7 +45,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
   const startOtpTimers = () => {
     setResendCooldown(30);
-    setOtpExpirySeconds(120);
+    setOtpExpirySeconds(600);
   };
 
   const [error, setError] = useState<string | null>(null);
@@ -527,7 +527,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     />
                   </div>
                   <div className="flex items-center justify-between mt-1 text-[11px]">
-                    <span className="text-slate-400 dark:text-slate-500">Valid for 2 minutes (single-use)</span>
+                    <span className="text-slate-400 dark:text-slate-500">Valid for 10 minutes (single-use)</span>
                     <button
                       type="button"
                       disabled={resendCooldown > 0 || loading}

@@ -191,4 +191,62 @@ class GoogleAuthServiceTest {
 
         verifyNoInteractions(userRepository);
     }
+
+    @Test
+    @DisplayName("Email normalization: mixed-case Google email is stored/looked up lowercase")
+    void shouldNormalizeGoogleEmailForNewUser() {
+        String idToken = "valid-google-id-token";
+        GoogleUserClaims claims = new GoogleUserClaims(
+                "sub-google-1004",
+                "  NewStudent@AnnaUniv.EDU  ",
+                true,
+                "New Student",
+                null
+        );
+
+        when(googleTokenVerifier.verify(idToken)).thenReturn(claims);
+        when(userRepository.findByGoogleSub("sub-google-1004")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("newstudent@annauniv.edu")).thenReturn(Optional.empty());
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> {
+            UserEntity entity = invocation.getArgument(0);
+            entity.setId(UUID.randomUUID());
+            return entity;
+        });
+
+        AuthResponse response = authService.authenticateGoogle(new GoogleAuthRequest(idToken));
+
+        assertThat(response.email()).isEqualTo("newstudent@annauniv.edu");
+    }
+
+    @Test
+    @DisplayName("Legacy mixed-case account: Google login links via ignore-case fallback and normalizes email")
+    void shouldLinkLegacyMixedCaseAccountViaIgnoreCaseFallback() {
+        String idToken = "valid-google-id-token";
+        GoogleUserClaims claims = new GoogleUserClaims(
+                "sub-google-1005",
+                "legacy@annauniv.edu",
+                true,
+                "Legacy User",
+                null
+        );
+
+        UserEntity legacyUser = new UserEntity();
+        legacyUser.setId(UUID.randomUUID());
+        legacyUser.setEmail("Legacy@AnnaUniv.edu");
+        legacyUser.setFullName("Legacy User");
+        legacyUser.setGoogleSub(null);
+        legacyUser.setPasswordHash("bcrypt-hash");
+
+        when(googleTokenVerifier.verify(idToken)).thenReturn(claims);
+        when(userRepository.findByGoogleSub("sub-google-1005")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("legacy@annauniv.edu")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase("legacy@annauniv.edu")).thenReturn(Optional.of(legacyUser));
+        when(userRepository.save(legacyUser)).thenReturn(legacyUser);
+
+        AuthResponse response = authService.authenticateGoogle(new GoogleAuthRequest(idToken));
+
+        assertThat(legacyUser.getGoogleSub()).isEqualTo("sub-google-1005");
+        assertThat(legacyUser.getEmail()).isEqualTo("legacy@annauniv.edu");
+        assertThat(response.email()).isEqualTo("legacy@annauniv.edu");
+    }
 }

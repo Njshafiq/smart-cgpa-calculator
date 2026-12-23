@@ -140,7 +140,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("3. Expired OTP rejection (> 2 mins)")
+    @DisplayName("3. Expired OTP rejection (past the 10-minute expiry)")
     void shouldRejectExpiredOtp() {
         passwordResetService.requestPasswordReset(new ForgotPasswordRequest("reset@annauniv.edu"));
         String otp = emailService.getLatestDispatchedOtp("reset@annauniv.edu");
@@ -304,16 +304,59 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    @DisplayName("13. SMTP delivery failure rolls back OTP transaction")
-    void shouldRollbackOtpTransactionOnEmailDeliveryFailure() {
+    @DisplayName("13. SMTP delivery failure is swallowed (generic response) and the OTP is invalidated")
+    void shouldSwallowDeliveryFailureAndInvalidateOtp() {
         emailService.setSimulateDeliveryFailure(true);
 
-        assertThrows(EmailDeliveryException.class, () ->
+        // Must not propagate: a distinct failure for registered emails would
+        // leak account existence (anti-enumeration).
+        assertDoesNotThrow(() ->
                 passwordResetService.requestPasswordReset(new ForgotPasswordRequest("reset@annauniv.edu")));
 
-        // Transaction must roll back: no token persisted in DB
+        // The undelivered OTP must not stay usable.
         List<PasswordResetTokenEntity> tokens = tokenRepository.findAll();
-        assertTrue(tokens.isEmpty(), "Transaction must roll back on email delivery failure, leaving no orphan active OTP in DB");
+        assertEquals(1, tokens.size());
+        assertTrue(tokens.get(0).isUsed(), "OTP must be invalidated when delivery fails");
+        assertNull(emailService.getLatestDispatchedOtp("reset@annauniv.edu"));
+    }
+
+    @Test
+    @DisplayName("19. OTP expiry is 10 minutes from creation")
+    void shouldExpireOtpAfterTenMinutes() {
+        passwordResetService.requestPasswordReset(new ForgotPasswordRequest("reset@annauniv.edu"));
+
+        PasswordResetTokenEntity token = tokenRepository.findAll().get(0);
+        assertFalse(token.getExpiresAt().isBefore(token.getCreatedAt().plusMinutes(10).minusSeconds(1)),
+                "OTP must stay valid for (about) 10 minutes");
+        assertFalse(token.getExpiresAt().isAfter(token.getCreatedAt().plusMinutes(10).plusSeconds(1)),
+                "OTP must expire (about) 10 minutes after creation");
+    }
+
+    @Test
+    @DisplayName("20. Email normalization: mixed-case/whitespace reset request and completion work")
+    void shouldNormalizeEmailForResetRequestAndCompletion() {
+        passwordResetService.requestPasswordReset(new ForgotPasswordRequest("  RESET@AnnaUniv.EDU  "));
+
+        String otp = emailService.getLatestDispatchedOtp("reset@annauniv.edu");
+        assertNotNull(otp, "OTP must be dispatched for a mixed-case reset request");
+
+        assertDoesNotThrow(() -> passwordResetService.completePasswordReset(
+                new ResetPasswordRequest(otp, "NewPassword123!", " Reset@ANNAUNIV.edu ")));
+    }
+
+    @Test
+    @DisplayName("21. Legacy mixed-case stored email can still request a reset (ignore-case fallback)")
+    void shouldResetLegacyMixedCaseAccount() {
+        UserEntity legacy = new UserEntity();
+        legacy.setEmail("LegacyReset@AnnaUniv.edu");
+        legacy.setPasswordHash(passwordEncoder.encode("OldPassword123!"));
+        legacy.setFullName("Legacy Student");
+        userRepository.save(legacy);
+
+        passwordResetService.requestPasswordReset(new ForgotPasswordRequest("legacyreset@annauniv.edu"));
+
+        assertNotNull(emailService.getLatestDispatchedOtp("LegacyReset@AnnaUniv.edu"),
+                "OTP must be dispatched to the legacy mixed-case account");
     }
 
     @Test

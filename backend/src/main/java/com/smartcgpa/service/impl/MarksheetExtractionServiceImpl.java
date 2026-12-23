@@ -37,11 +37,14 @@ import java.math.BigDecimal;
 import java.awt.geom.Rectangle2D;
 import java.util.*;
 
-import java.util.concurrent.ArrayBlockingQueue;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
@@ -88,31 +91,151 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
      * of hanging or 503/504-ing (which would trigger frontend wake-retries).
      * Cooperative per-stage clamps below still apply inside the budget.
      */
-    @org.springframework.beans.factory.annotation.Value("${app.extraction.parse-deadline-ms:60000}")
-    private long parseDeadlineMs = 60_000L;
+    @org.springframework.beans.factory.annotation.Value("${app.extraction.parse-deadline-ms:90000}")
+    private long parseDeadlineMs = 90_000L;
+
+    /**
+     * Real-users concurrency (free-tier safe defaults, raise via env on a
+     * bigger instance): up to maxConcurrentParses parses run at once --
+     * their Gemini Vision waits overlap on virtual threads -- while OCR
+     * CPU work stays serialized through ocrSemaphore (0.15 CPU cannot OCR
+     * in parallel and parallel rasters would OOM 512MB). Admission admits
+     * maxConcurrentParses + queueCapacity requests in total; beyond that
+     * the caller gets an immediate honest "busy" partial result BEFORE
+     * any file/DB storage, so the frontend can auto-retry safely.
+     */
+    @org.springframework.beans.factory.annotation.Value("${app.extraction.max-concurrent-parses:4}")
+    private int maxConcurrentParses = 4;
+
+    @org.springframework.beans.factory.annotation.Value("${app.extraction.queue-capacity:16}")
+    private int queueCapacity = 16;
+
+    @org.springframework.beans.factory.annotation.Value("${app.extraction.ocr-concurrent:1}")
+    private int ocrConcurrent = 1;
+
+    private volatile Semaphore admissionSemaphore;
+    private volatile Semaphore parseSemaphore;
+    private volatile Semaphore ocrSemaphore;
+
+    private void initSemaphores() {
+        if (admissionSemaphore == null) {
+            synchronized (this) {
+                if (admissionSemaphore == null) {
+                    int concurrent = Math.max(1, maxConcurrentParses);
+                    parseSemaphore = new Semaphore(concurrent, true);
+                    ocrSemaphore = new Semaphore(Math.max(1, ocrConcurrent), true);
+                    admissionSemaphore = new Semaphore(concurrent + Math.max(0, queueCapacity), true);
+                }
+            }
+        }
+    }
+
+    /** Test hook: set concurrency limits before first use. */
+    public void setConcurrencyLimits(int maxConcurrentParses, int queueCapacity, int ocrConcurrent) {
+        this.maxConcurrentParses = maxConcurrentParses;
+        this.queueCapacity = queueCapacity;
+        this.ocrConcurrent = ocrConcurrent;
+        synchronized (this) {
+            admissionSemaphore = null;
+            parseSemaphore = null;
+            ocrSemaphore = null;
+        }
+    }
+
+    /** Admission check BEFORE storage: false = busy, nothing persisted. */
+    private boolean tryAdmit() {
+        initSemaphores();
+        return admissionSemaphore.tryAcquire();
+    }
+
+    private void releaseAdmission() {
+        Semaphore sem = admissionSemaphore;
+        if (sem != null) sem.release();
+    }
+
+    /**
+     * Runs CPU-heavy OCR under the OCR semaphore so parallel parses wait
+     * for CPU instead of thrashing/OOM-ing. Returns null if no permit
+     * arrives before the deadline (caller degrades to Vision/manual).
+     */
+    private <T> T withOcrPermit(long deadlineMs, Callable<T> work) throws Exception {
+        initSemaphores();
+        long waitMs = Math.max(0L, remainingMs(deadlineMs));
+        if (!ocrSemaphore.tryAcquire(waitMs, TimeUnit.MILLISECONDS)) {
+            return null;
+        }
+        try {
+            return work.call();
+        } finally {
+            ocrSemaphore.release();
+        }
+    }
+
+    // --- SHA-256 result cache: identical re-uploads/retries are free ---
+    // In-memory only (never persisted), bounded, TTL'd. Only successful
+    // non-empty results are cached; busy/timeout/transient failures are not.
+    private static final int RESULT_CACHE_MAX = 50;
+    private static final long RESULT_CACHE_TTL_MS = 30L * 60L * 1000L;
+    private record CachedResult(ExtractionResultDto result, long storedAtMs) {}
+    private final Map<String, CachedResult> resultCache =
+            Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, CachedResult> eldest) {
+                    return size() > RESULT_CACHE_MAX;
+                }
+            });
+
+    private String resultCacheKey(MultipartFile file, boolean aiConsent) {
+        if (file == null) return null;
+        try (InputStream in = file.getInputStream()) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                digest.update(buf, 0, n);
+            }
+            return HexFormat.of().formatHex(digest.digest()) + ":" + aiConsent;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private ExtractionResultDto cachedResult(String key, UUID uploadId) {
+        if (key == null) return null;
+        CachedResult hit = resultCache.get(key);
+        if (hit == null) return null;
+        if (System.currentTimeMillis() - hit.storedAtMs() > RESULT_CACHE_TTL_MS) {
+            resultCache.remove(key);
+            return null;
+        }
+        ExtractionResultDto r = hit.result();
+        return new ExtractionResultDto(uploadId, r.registerNumber(), r.studentName(),
+                r.semesterNumber(), r.regulationYear(), r.overallConfidence(),
+                r.needsManualReview(), r.subjects(), r.rawText(), r.isAcademicDocument(),
+                r.universityName(), r.institutionName(), r.department(), r.degree(),
+                r.classSection(), r.academicYear(), r.examinationPeriod(),
+                r.extractionWarnings(), r.timedOut());
+    }
+
+    private void cacheResult(String key, ExtractionResultDto result) {
+        if (key == null || result == null || result.timedOut()
+                || result.subjects() == null || result.subjects().isEmpty()) {
+            return;
+        }
+        resultCache.put(key, new CachedResult(result, System.currentTimeMillis()));
+    }
 
     public void setParseDeadlineMs(long parseDeadlineMs) {
         this.parseDeadlineMs = parseDeadlineMs;
     }
 
     private long effectiveParseDeadlineMs() {
-        return parseDeadlineMs > 0 ? parseDeadlineMs : 60_000L;
+        return parseDeadlineMs > 0 ? parseDeadlineMs : 90_000L;
     }
 
-    private final ThreadPoolExecutor extractionExecutor = new ThreadPoolExecutor(
-            1, 1, 60L, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(2),
-            runnable -> {
-                Thread t = new Thread(runnable, "marksheet-extraction");
-                t.setDaemon(true);
-                return t;
-            },
-            new ThreadPoolExecutor.AbortPolicy());
-
-    {
-        // Idle extraction threads (many short-lived instances in tests) expire.
-        extractionExecutor.allowCoreThreadTimeOut(true);
-    }
+    // Virtual threads: queued parses and Gemini network waits are cheap;
+    // real concurrency is bounded by parseSemaphore, CPU by ocrSemaphore.
+    private final ExecutorService extractionExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     /** reqId from the controller (MDC), or a fresh one for direct callers/tests. */
     private static String currentReqId() {
@@ -148,16 +271,24 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         long budgetMs = effectiveParseDeadlineMs();
         long startMs = System.currentTimeMillis();
         long deadlineEpochMs = startMs + budgetMs;
-        Future<ExtractionResultDto> future;
-        try {
-            future = extractionExecutor.submit(() ->
-                    extractTextAndParse(uploadId, storagePath, mimeType, aiConsent, reqId, deadlineEpochMs));
-        } catch (RejectedExecutionException e) {
-            log.warn("[PARSE][reqId={}] stage=queue-full budgetMs={} (extraction busy; returning partial result)",
-                    reqId, budgetMs);
-            return partialTimedOutResult(uploadId,
-                    "Server is busy parsing another marksheet right now. Please wait a few seconds and tap Retry.");
-        }
+        initSemaphores();
+        Future<ExtractionResultDto> future = extractionExecutor.submit(() -> {
+            // Queue wait counts against the budget: a queued parse that
+            // cannot start in time returns busy instead of stacking a
+            // second full budget behind the running parses.
+            boolean acquired = parseSemaphore.tryAcquire(
+                    Math.max(0L, remainingMs(deadlineEpochMs)), TimeUnit.MILLISECONDS);
+            if (!acquired) {
+                log.warn("[PARSE][reqId={}] stage=queue-wait-expired budgetMs={}", reqId, budgetMs);
+                return partialTimedOutResult(uploadId,
+                        "Server is busy parsing other marksheets right now. Please wait a few seconds and tap Retry.");
+            }
+            try {
+                return extractTextAndParse(uploadId, storagePath, mimeType, aiConsent, reqId, deadlineEpochMs);
+            } finally {
+                parseSemaphore.release();
+            }
+        });
         try {
             return future.get(budgetMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
@@ -282,6 +413,16 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     /** Single quick OCR probe pass; overridable in tests (no Tesseract locally). */
     protected String probeOcrText(BufferedImage orig, long deadlineMs, String requestId) {
+        try {
+            String permitted = withOcrPermit(deadlineMs, () -> probeOcrTextLocked(orig, deadlineMs, requestId));
+            return permitted == null ? "" : permitted;
+        } catch (Throwable t) {
+            log.warn("[PARSE][reqId={}] stage=route-probe-failed error={}", requestId, t.getMessage());
+            return "";
+        }
+    }
+
+    private String probeOcrTextLocked(BufferedImage orig, long deadlineMs, String requestId) {
         try {
             BufferedImage small = com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(orig, 1200);
             BufferedImage norm = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(small);
@@ -505,6 +646,17 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         log.info("[PARSE][reqId={}] stage=service-start mode=authenticated sizeBytes={} contentType={} aiConsent={}",
                 reqId, file != null ? file.getSize() : -1,
                 file != null ? file.getContentType() : null, aiConsent);
+        String cacheKey = resultCacheKey(file, aiConsent);
+        boolean cacheHit = cachedResult(cacheKey, null) != null;
+        // Admission BEFORE file/DB storage: a busy rejection leaves no
+        // orphan file or upload row, so frontend auto-retry is safe.
+        boolean admitted = cacheHit || tryAdmit();
+        if (!admitted) {
+            log.warn("[PARSE][reqId={}] stage=admission-busy mode=authenticated", reqId);
+            return partialTimedOutResult(null,
+                    "Server is busy parsing other marksheets right now. Please wait a few seconds and tap Retry.");
+        }
+        try {
         FileStorageService.StoredFile stored = fileStorageService.storeMarksheet(userId, file);
         log.info("[PARSE][reqId={}] stage=stored mode=authenticated sizeBytes={} mimeType={}",
                 reqId, stored.sizeBytes(), stored.mimeType());
@@ -522,8 +674,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         // Bounded + hard deadline: a timed-out result is a normal partial
         // DTO (empty subjects, needsManualReview), so the persistence below
         // records NEEDS_REVIEW instead of crashing or hanging.
-        ExtractionResultDto result = runExtractionBounded(
+        ExtractionResultDto cached = cachedResult(cacheKey, uploadEntity.getId());
+        ExtractionResultDto result = cached != null ? cached : runExtractionBounded(
                 uploadEntity.getId(), stored.storagePath(), stored.mimeType(), aiConsent, reqId);
+        if (cached == null) {
+            cacheResult(cacheKey, result);
+        }
         log.info("[PARSE][reqId={}] stage=extraction-returned mode=authenticated subjects={} needsManualReview={} timedOut={}",
                 reqId, result.subjects().size(), result.needsManualReview(), result.timedOut());
 
@@ -555,6 +711,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 uploadEntity.getId(), tDbSave, result.subjects().size());
 
         return result;
+        } finally {
+            if (!cacheHit) {
+                releaseAdmission();
+            }
+        }
     }
 
     @Override
@@ -568,6 +729,19 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         log.info("[PARSE][reqId={}] stage=service-start mode=guest sizeBytes={} contentType={} aiConsent={}",
                 reqId, file != null ? file.getSize() : -1,
                 file != null ? file.getContentType() : null, aiConsent);
+        String cacheKey = resultCacheKey(file, aiConsent);
+        ExtractionResultDto cached = cachedResult(cacheKey, null);
+        if (cached != null) {
+            log.info("[PARSE][reqId={}] stage=result-cache-hit mode=guest subjects={}",
+                    reqId, cached.subjects().size());
+            return cached;
+        }
+        if (!tryAdmit()) {
+            log.warn("[PARSE][reqId={}] stage=admission-busy mode=guest", reqId);
+            return partialTimedOutResult(null,
+                    "Server is busy parsing other marksheets right now. Please wait a few seconds and tap Retry.");
+        }
+        try {
         FileStorageService.StoredFile stored = fileStorageService.storeEphemeral(file);
         log.info("[PARSE][reqId={}] stage=stored mode=guest sizeBytes={} mimeType={}",
                 reqId, stored.sizeBytes(), stored.mimeType());
@@ -576,9 +750,13 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     null, stored.storagePath(), stored.mimeType(), aiConsent, reqId);
             log.info("[PARSE][reqId={}] stage=extraction-returned mode=guest subjects={} needsManualReview={} timedOut={}",
                     reqId, result.subjects().size(), result.needsManualReview(), result.timedOut());
+            cacheResult(cacheKey, result);
             return result;
         } finally {
             fileStorageService.deleteFile(stored.storagePath());
+        }
+        } finally {
+            releaseAdmission();
         }
     }
 
@@ -774,8 +952,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     long tOcr0 = System.currentTimeMillis();
                     log.info("[PARSE][reqId={}] stage=orientation-start dims={} remainingMs={}",
                             requestId, dimensions, remainingMs(deadlineMs));
+                    BufferedImage origForOrientation = orig;
                     com.smartcgpa.service.ocr.ImageNormalizationUtil.OrientationResult orientResult =
-                            com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(orig, tesseract, ocrDeadline);
+                            withOcrPermit(ocrDeadline, () ->
+                                    com.smartcgpa.service.ocr.ImageNormalizationUtil.detectAndOrient(origForOrientation, tesseract, ocrDeadline));
+                    if (orientResult == null) {
+                        orientResult = new com.smartcgpa.service.ocr.ImageNormalizationUtil.OrientationResult(orig, 0, "", 0);
+                        extractionWarnings.add("OCR was busy with other marksheets; please verify manually or tap Retry");
+                    }
                     tTesseract = System.currentTimeMillis() - tOcr0;
                     timeoutCount = com.smartcgpa.service.ocr.SafeTesseract.getGlobalTimeoutCount() - timeoutsBefore;
                     log.info("[PARSE][reqId={}] stage=orientation-end angle={} score={} ocrTimeouts={} elapsedMs={} remainingMs={}",
@@ -1498,6 +1682,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private String performOcrOnFile(File file, long deadlineMs, String reqId) {
         try {
+            String permitted = withOcrPermit(deadlineMs, () -> performOcrOnFileLocked(file, deadlineMs, reqId));
+            return permitted == null ? "" : permitted;
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("Tesseract OCR direct failed: {}", e.getMessage());
+            return "";
+        }
+    }
+
+    private String performOcrOnFileLocked(File file, long deadlineMs, String reqId) {
+        try {
             BufferedImage decoded = com.smartcgpa.service.ocr.SafeImageIoUtil.readSafelyCapped(
                     file, maxImageWidth, maxImageHeight, maxImagePixels, MAX_WORKING_LONGEST_SIDE);
             BufferedImage orig = decoded == null ? null
@@ -1535,6 +1731,22 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     ) {}
 
     private PdfOcrResult performOcrOnPdf(PDDocument document, long deadlineMs, String reqId, boolean aiConsent) {
+        try {
+            PdfOcrResult permitted = withOcrPermit(deadlineMs,
+                    () -> performOcrOnPdfLocked(document, deadlineMs, reqId, aiConsent));
+            if (permitted != null) {
+                return permitted;
+            }
+            return new PdfOcrResult("", null, document.getNumberOfPages(), "N/A", 0, 0, 0,
+                    List.of("OCR was busy with other marksheets; please verify manually or tap Retry"));
+        } catch (Exception e) {
+            log.warn("PDF rasterization OCR failed: {}", e.getMessage());
+            return new PdfOcrResult("", null, document.getNumberOfPages(), "N/A", 0, 0, 0,
+                    List.of("PDF OCR did not complete; please verify manually"));
+        }
+    }
+
+    private PdfOcrResult performOcrOnPdfLocked(PDDocument document, long deadlineMs, String reqId, boolean aiConsent) {
         StringBuilder sb = new StringBuilder();
         List<String> warnings = new ArrayList<>();
         byte[] firstPageBytes = null;
