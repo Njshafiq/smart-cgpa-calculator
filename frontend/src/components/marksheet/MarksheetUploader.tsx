@@ -324,18 +324,18 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   return (
     <div className="space-y-4">
       {/* Upload Zone Card */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-xs space-y-5">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-700 p-6 sm:p-7 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-slate-900 text-lg sm:text-xl tracking-tight">
+              <h2 className="font-bold text-slate-900 dark:text-slate-100 text-lg sm:text-xl tracking-tight">
                 Import Marksheets
               </h2>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70">
-                <Sparkles className="w-3 h-3 text-indigo-600" /> Multi-File & Vision OCR
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                <Sparkles className="w-3 h-3 text-indigo-600 dark:text-indigo-400" /> Multi-File & Vision OCR
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Drag & drop semester grade sheets, PDFs, or scanned photos. Courses and grades are extracted automatically.
             </p>
           </div>
@@ -345,7 +345,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
               type="button"
               onClick={handleClearAll}
               aria-label="Clear all files in queue"
-              className="text-xs font-semibold text-slate-400 hover:text-rose-600 transition flex items-center gap-1 self-start sm:self-auto"
+              className="text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition flex items-center gap-1 self-start sm:self-auto"
             >
               <Trash2 className="w-3.5 h-3.5" /> Clear Queue
             </button>
@@ -355,21 +355,21 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         {globalError && (
           <div
             role="alert"
-            className="p-3.5 text-xs sm:text-sm text-rose-800 bg-rose-50/90 rounded-2xl border border-rose-200 flex items-center gap-2.5"
+            className="p-3.5 text-xs sm:text-sm text-rose-800 dark:text-rose-300 bg-rose-50/90 dark:bg-rose-950/50 rounded-2xl border border-rose-200 dark:border-rose-800 flex items-center gap-2.5"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <span>{globalError}</span>
           </div>
         )}
 
         {/* AI Privacy & Consent Notice */}
-        <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 space-y-3">
+        <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 rounded-2xl p-4 space-y-3">
           <div className="flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs sm:text-sm flex-1">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="font-bold text-slate-800">AI-Powered Marksheet Extraction (Google Gemini)</span>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-600">
+                <span className="font-bold text-slate-800 dark:text-slate-200">AI-Powered Marksheet Extraction (Google Gemini)</span>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-400">
                   <input
                     type="checkbox"
                     checked={useAiExtraction}
@@ -377,19 +377,19 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                       setUseAiExtraction(e.target.checked);
                       if (!e.target.checked) setGlobalError(null);
                     }}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="rounded border-slate-300 dark:border-slate-600 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500 cursor-pointer"
                   />
                   <span>Enable AI Vision</span>
                 </label>
               </div>
-              <p className="text-slate-600 text-xs leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
                 When AI Vision is enabled, marksheet images and extracted grades are transmitted securely to Google Gemini for optical recognition under Google's enterprise API data-handling terms. No student data is retained by Google to train public AI models.
               </p>
             </div>
           </div>
 
           {useAiExtraction && (
-            <div className="pt-2 border-t border-slate-200/80 flex items-start gap-2.5">
+            <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5">
               <input
                 id="ai-privacy-consent"
                 type="checkbox"
@@ -398,10 +398,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                   setAiConsentGranted(e.target.checked);
                   if (e.target.checked) setGlobalError(null);
                 }}
-                className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500 cursor-pointer"
               />
-              <label htmlFor="ai-privacy-consent" className="text-xs text-slate-700 cursor-pointer select-none">
-                <span className="font-semibold text-slate-900">Required Consent:</span> I consent to transmitting marksheet images to Google Gemini for academic data extraction.
+              <label htmlFor="ai-privacy-consent" className="text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">Required Consent:</span> I consent to transmitting marksheet images to Google Gemini for academic data extraction.
               </label>
             </div>
           )}
@@ -425,8 +425,8 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
           }}
           className={`border-2 border-dashed rounded-2xl p-7 sm:p-9 text-center transition-all cursor-pointer relative overflow-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none ${
             isDragging
-              ? 'border-indigo-600 bg-indigo-50/70 scale-[0.995]'
-              : 'border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/20 bg-slate-50/50'
+              ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 scale-[0.995]'
+              : 'border-slate-300 dark:border-slate-600 hover:border-indigo-400 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/50 bg-slate-50/50 dark:bg-slate-800/50'
           }`}
         >
           <input
@@ -439,7 +439,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
           />
 
           <div className="space-y-3 pointer-events-none">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto shadow-inner">
               {isProcessing ? (
                 <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
@@ -448,10 +448,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
             </div>
 
             <div>
-              <p className="text-sm sm:text-base font-semibold text-slate-800">
-                <span className="text-indigo-600 font-bold hover:underline">Choose files</span> or drag and drop semester marksheets
+              <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Choose files</span> or drag and drop semester marksheets
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                 Single or multiple files • PDF, PNG, JPG up to 15MB each
               </p>
             </div>
@@ -461,12 +461,12 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         {/* Queue Items List */}
         {fileQueue.length > 0 && (
           <div className="space-y-3 pt-1">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 px-1">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
               <span>
                 Queue Status: {completedItems.length} of {fileQueue.length} files parsed
               </span>
               {pendingCount > 0 && (
-                <span className="flex items-center gap-1.5 text-indigo-600 font-medium">
+                <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-medium">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing document...
                 </span>
               )}
@@ -480,33 +480,33 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                     key={item.id}
                     className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-xs sm:text-sm ${
                       item.status === 'completed'
-                        ? 'bg-emerald-50/40 border-emerald-200/80 text-emerald-950'
+                        ? 'bg-emerald-50/40 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200'
                         : item.status === 'error'
-                        ? 'bg-rose-50/50 border-rose-200 text-rose-950'
+                        ? 'bg-rose-50/50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200'
                         : item.status === 'uploading'
-                        ? 'bg-indigo-50/40 border-indigo-200 text-indigo-950'
-                        : 'bg-slate-50 border-slate-200 text-slate-800'
+                        ? 'bg-indigo-50/40 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-950 dark:text-indigo-200'
+                        : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0 pr-2">
                       <div
                         className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                          isPdf ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'
+                          isPdf ? 'bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400' : 'bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400'
                         }`}
                       >
                         {isPdf ? <FileText className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
                       </div>
 
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-800 truncate text-xs sm:text-sm">
+                        <p className="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs sm:text-sm">
                           {item.file.name}
                         </p>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                           <span className="font-mono">{formatFileSize(item.file.size)}</span>
                           {item.status === 'completed' && item.data && (
                             <>
                               <span>•</span>
-                              <span className="font-semibold text-emerald-700">
+                              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                                 Sem {item.data.semesterNumber || '?'} • {item.data.subjects?.length || 0} subjects found
                               </span>
                             </>
@@ -515,13 +515,13 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                             <>
                               <span>•</span>
                               {/* Not truncated: timeout/wake messages carry actionable advice (Retry, smaller/clearer image). */}
-                              <span className="text-rose-600 break-words">{item.errorMessage}</span>
+                              <span className="text-rose-600 dark:text-rose-400 break-words">{item.errorMessage}</span>
                             </>
                           )}
                           {item.status === 'uploading' && item.statusMessage && (
                             <>
                               <span>•</span>
-                              <span className="text-indigo-600 truncate max-w-xs" role="status">{item.statusMessage}</span>
+                              <span className="text-indigo-600 dark:text-indigo-400 truncate max-w-xs" role="status">{item.statusMessage}</span>
                             </>
                           )}
                         </div>
@@ -530,13 +530,13 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
                     <div className="flex items-center gap-2 shrink-0">
                       {item.status === 'completed' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
                           <CheckCircle2 className="w-3 h-3" /> Ready
                         </span>
                       )}
 
                       {item.status === 'uploading' && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600 px-2 py-0.5">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-400 px-2 py-0.5">
                           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing...
                         </span>
                       )}
@@ -546,7 +546,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           type="button"
                           onClick={() => handleRetryItem(item.id)}
                           aria-label={`Retry extraction for ${item.file.name}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-white transition"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition"
                         >
                           <RefreshCw className="w-3.5 h-3.5" /> Retry
                         </button>
@@ -556,7 +556,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                         type="button"
                         onClick={() => handleRemoveItem(item.id)}
                         aria-label={`Remove ${item.file.name}`}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white transition"
+                        className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -569,11 +569,11 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         )}
 
         {/* Action Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 rounded-xl transition flex items-center justify-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> Select More Marksheets
           </button>

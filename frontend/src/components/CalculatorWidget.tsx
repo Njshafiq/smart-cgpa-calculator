@@ -98,26 +98,26 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
     switch (g) {
       case 'O':
       case 'S':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
       case 'A+':
-        return 'bg-teal-50 text-teal-700 border-teal-200';
+        return 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800';
       case 'A':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+        return 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
       case 'B+':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
       case 'B':
-        return 'bg-violet-50 text-violet-700 border-violet-200';
+        return 'bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800';
       case 'C':
       case 'D':
       case 'E':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
       case 'RA':
       case 'U':
       case 'SA':
       case 'W':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
       default:
-        return 'bg-slate-50 text-slate-700 border-slate-200';
+        return 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
     }
   };
 
@@ -182,23 +182,23 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-700 shadow-xs overflow-hidden">
       {/* Header Bar */}
-      <div className="px-6 sm:px-8 py-5 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50/50">
+      <div className="px-6 sm:px-8 py-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-800/50">
         <div className="flex items-center space-x-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200/70 flex items-center justify-center text-indigo-600">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
             <Calculator className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Manual SGPA Calculator
               </h2>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 Rule D-21 Verified
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Enter course codes, full course names, credits, and grades for instant deterministic SGPA calculation.
             </p>
           </div>
@@ -207,13 +207,13 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         {/* Controls: Regulation & Semester Switchers */}
         <div className="flex flex-wrap items-center gap-2.5 self-stretch sm:self-auto justify-between sm:justify-end">
           {/* Semester Selector */}
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
             <span>Sem:</span>
             <select
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(Number(e.target.value))}
               aria-label="Select Semester Number"
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
                 <option key={num} value={num}>
@@ -224,14 +224,14 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           </div>
 
           {/* Regulation Toggle */}
-          <div className="inline-flex rounded-xl bg-slate-200/80 p-0.5 text-xs font-bold text-slate-600">
+          <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700/80 p-0.5 text-xs font-bold text-slate-600 dark:text-slate-400">
             <button
               type="button"
               onClick={() => setRegulation('2021')}
               className={`px-3 py-1 rounded-lg transition-all ${
                 regulation === '2021'
-                  ? 'bg-white text-indigo-700 shadow-2xs font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               R-2021
@@ -241,8 +241,8 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               onClick={() => setRegulation('2017')}
               className={`px-3 py-1 rounded-lg transition-all ${
                 regulation === '2017'
-                  ? 'bg-white text-indigo-700 shadow-2xs font-extrabold'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               R-2017
@@ -255,51 +255,51 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         {/* Real-time Summary Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {/* SGPA Metric Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800 shadow-2xs">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">Semester SGPA</span>
-              <Award className="w-4 h-4 text-indigo-500" />
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Semester SGPA</span>
+              <Award className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-indigo-950 tracking-tight font-mono">
+              <span className="text-3xl sm:text-4xl font-extrabold text-indigo-950 dark:text-indigo-200 tracking-tight font-mono">
                 {result.gpa.toFixed(2)}
               </span>
-              <span className="text-xs text-indigo-500 font-semibold font-mono">/ 10.00</span>
+              <span className="text-xs text-indigo-500 dark:text-indigo-400 font-semibold font-mono">/ 10.00</span>
             </div>
-            <span className="text-[11px] font-medium text-indigo-600 block mt-1.5">
+            <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 block mt-1.5">
               Exact Half-Up Rounding
             </span>
           </div>
 
           {/* Percentage Equivalent Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800 shadow-2xs">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Percentage Eqv.</span>
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Percentage Eqv.</span>
+              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-emerald-950 tracking-tight font-mono">
+              <span className="text-3xl sm:text-4xl font-extrabold text-emerald-950 dark:text-emerald-200 tracking-tight font-mono">
                 {result.percentageEquivalent.toFixed(2)}%
               </span>
             </div>
-            <span className="text-[11px] font-medium text-emerald-600 block mt-1.5">
+            <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 block mt-1.5">
               Formula: SGPA × 10
             </span>
           </div>
 
           {/* Credits Summary Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Credits Earned</span>
-              <BookOpen className="w-4 h-4 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Credits Earned</span>
+              <BookOpen className="w-4 h-4 text-slate-400 dark:text-slate-500" />
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono">
+              <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 font-mono">
                 {result.totalCreditsEarned}
               </span>
-              <span className="text-xs font-semibold text-slate-400 font-mono">/ {result.totalCreditsRegistered} Reg.</span>
+              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-mono">/ {result.totalCreditsRegistered} Reg.</span>
             </div>
-            <span className="text-[11px] font-medium text-slate-500 block mt-1.5">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mt-1.5">
               Excludes non-credit courses
             </span>
           </div>
@@ -308,29 +308,29 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           <div
             className={`p-4 sm:p-5 rounded-2xl border shadow-2xs transition-all ${
               result.hasArrears
-                ? 'bg-rose-50/80 border-rose-200 text-rose-950'
-                : 'bg-slate-50 border-slate-200/80 text-slate-900'
+                ? 'bg-rose-50/80 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200'
+                : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100'
             }`}
           >
             <div className="flex items-center justify-between mb-1.5">
               <span
                 className={`text-xs font-bold uppercase tracking-wider ${
-                  result.hasArrears ? 'text-rose-700' : 'text-slate-500'
+                  result.hasArrears ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Arrear Status
               </span>
               {result.hasArrears ? (
-                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               )}
             </div>
 
             <div className="flex items-baseline gap-1">
               <span
                 className={`text-2xl sm:text-3xl font-extrabold tracking-tight font-mono ${
-                  result.hasArrears ? 'text-rose-700' : 'text-emerald-700'
+                  result.hasArrears ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'
                 }`}
               >
                 {result.hasArrears ? `${result.arrearsCount} Backlog(s)` : 'All Cleared'}
@@ -339,7 +339,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
 
             <span
               className={`text-[11px] font-medium block mt-1.5 ${
-                result.hasArrears ? 'text-rose-600' : 'text-emerald-600'
+                result.hasArrears ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
               }`}
             >
               {result.hasArrears ? 'RA / U recorded in semester' : 'Zero active arrears'}
@@ -350,71 +350,71 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         {/* Subjects Interactive List */}
         <div className="space-y-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+            <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base flex items-center gap-2">
               <span>Courses ({subjects.length})</span>
             </h3>
 
             <button
               type="button"
               onClick={handleReset}
-              className="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition flex items-center gap-1"
+              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Standard Sem 1
             </button>
           </div>
 
-          <div className="border border-slate-200/90 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-2xs">
+          <div className="border border-slate-200/90 dark:border-slate-700 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-2xs">
             {subjects.map((sub, idx) => (
               <div
                 key={idx}
-                className="p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+                className="p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/70 transition-colors"
               >
                 {/* Course Code & Name Input (Rule D-21 Standard) */}
                 <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-400 w-5 text-right">{idx + 1}.</span>
+                    <span className="text-xs font-bold text-slate-400 dark:text-slate-500 w-5 text-right">{idx + 1}.</span>
                     <input
                       type="text"
                       value={sub.subjectCode}
                       onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
                       aria-label={`Subject code for row ${idx + 1}`}
-                      className="w-28 px-2.5 py-1.5 text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-indigo-700 shadow-2xs"
+                      className="w-28 px-2.5 py-1.5 text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-2xs"
                       placeholder="CODE"
                     />
                   </div>
 
-                  <span className="hidden sm:inline text-slate-300 font-bold">—</span>
+                  <span className="hidden sm:inline text-slate-300 dark:text-slate-600 font-bold">—</span>
 
                   <input
                     type="text"
                     value={sub.subjectName}
                     onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
                     aria-label={`Subject full name for row ${idx + 1}`}
-                    className="flex-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 shadow-2xs placeholder:text-slate-400"
+                    className="flex-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200 shadow-2xs placeholder:text-slate-400"
                     placeholder="Full Course Title (Rule D-21 required)"
                   />
                 </div>
 
                 {/* Right Controls: Stepper Credits & Grade Picker */}
-                <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
                   {/* Credit Stepper */}
-                  <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                  <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-800/70 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
                     <button
                       type="button"
                       onClick={() => adjustCredits(idx, -0.5)}
                       aria-label={`Decrease credits for ${sub.subjectCode}`}
-                      className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs flex items-center justify-center transition"
+                      className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
                     >
                       -
                     </button>
-                    <span className="w-10 text-center font-mono font-bold text-xs sm:text-sm text-slate-800">
+                    <span className="w-10 text-center font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200">
                       {(sub.credits || 0).toFixed(1)}
                     </span>
                     <button
                       type="button"
                       onClick={() => adjustCredits(idx, 0.5)}
                       aria-label={`Increase credits for ${sub.subjectCode}`}
-                      className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs flex items-center justify-center transition"
+                      className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
                     >
                       +
                     </button>
@@ -430,7 +430,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     )}`}
                   >
                     {grades.map((g) => (
-                      <option key={g} value={g} className="bg-white text-slate-800 font-semibold">
+                      <option key={g} value={g} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold">
                         Grade {g}
                       </option>
                     ))}
@@ -442,7 +442,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     onClick={() => removeSubject(idx)}
                     disabled={subjects.length <= 1}
                     aria-label={`Remove course ${sub.subjectCode}`}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 disabled:opacity-20 transition"
+                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-20 transition"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -457,14 +457,14 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           <button
             type="button"
             onClick={addSubject}
-            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 rounded-xl transition flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" /> Add Another Course
           </button>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             {saveStatus && (
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1.5 animate-fadeIn">
+              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 animate-fadeIn">
                 <Check className="w-3.5 h-3.5" />
                 {saveStatus}
               </span>
