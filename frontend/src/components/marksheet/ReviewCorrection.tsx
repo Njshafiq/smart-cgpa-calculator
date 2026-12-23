@@ -933,8 +933,9 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 onChange={(e) => setRegulation(e.target.value)}
                 className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               >
+                <option value="2025">Anna Univ Regulation 2025 (S, A+, A, B 6.5, C+...)</option>
                 <option value="2021">Anna Univ Regulation 2021 (O, A+, A...)</option>
-                <option value="2017">Anna Univ Regulation 2017 (S, A, B...)</option>
+                <option value="2017">Anna Univ Regulation 2017 (O, A+, A...)</option>
               </select>
             ) : (
               <input
@@ -1575,11 +1576,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         <div className="flex items-center space-x-6 text-sm">
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Calculated SGPA</span>
-            <span className="text-2xl font-black text-teal-700 dark:text-teal-300">{calculated.gpa.toFixed(2)}</span>
+            <span className="text-2xl font-black text-teal-700 dark:text-teal-300">{calculated.gpa !== null ? calculated.gpa.toFixed(2) : '—'}</span>
           </div>
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Percentage</span>
-            <span className="text-lg font-bold text-slate-800 dark:text-slate-200">{calculated.percentageEquivalent.toFixed(2)}%</span>
+            <span className="text-lg font-bold text-slate-800 dark:text-slate-200">{calculated.percentageEquivalent !== null ? `${calculated.percentageEquivalent.toFixed(2)}%` : '—'}</span>
           </div>
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Credits</span>

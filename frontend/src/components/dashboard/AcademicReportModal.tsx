@@ -179,7 +179,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
               </span>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-black text-teal-950 dark:text-teal-200 font-mono">
-                  {auditResult.weightedCgpa.toFixed(2)}
+                  {auditResult.weightedCgpa !== null ? auditResult.weightedCgpa.toFixed(2) : '—'}
                 </span>
                 <span className="text-xs text-teal-500 dark:text-teal-400 font-mono">/ 10.00</span>
               </div>
@@ -194,7 +194,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
               </span>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-black text-emerald-950 dark:text-emerald-200 font-mono">
-                  {auditResult.percentageEquivalent.toFixed(2)}%
+                  {auditResult.percentageEquivalent !== null ? `${auditResult.percentageEquivalent.toFixed(2)}%` : '—'}
                 </span>
               </div>
               <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block mt-1 font-medium">
@@ -251,7 +251,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
 
             {semesters.map((sem, sIdx) => {
               const semSubjects = sem.subjects || [];
-              const semSgpa = Number(sem.sgpa || 0).toFixed(2);
+              const semSgpa = sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—';
               return (
                 <div key={sIdx} className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden page-break-inside-avoid">
                   {/* Semester Bar */}
@@ -284,7 +284,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                       {semSubjects.map((sub: any, cIdx: number) => {
-                        const isFail = ['RA', 'U', 'SA', 'W', 'AB', 'FAIL'].includes((sub.grade || '').toUpperCase());
+                        const isFail = ['RA', 'U', 'SA', 'W', 'WD', 'WC', 'AB', 'FAIL'].includes((sub.grade || '').toUpperCase());
                         return (
                           <tr key={cIdx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                             <td className="py-2 px-3 font-mono font-bold text-teal-700 dark:text-teal-300">

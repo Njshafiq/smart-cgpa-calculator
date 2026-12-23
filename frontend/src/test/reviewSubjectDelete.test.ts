@@ -92,7 +92,7 @@ const garbage = (): Row => ({
   const after = sgpaOf(next);
   assert(before.totalCreditsRegistered === 8, 'credits include wrong row before delete');
   assert(after.totalCreditsRegistered === 4, 'SGPA preview credits drop after delete');
-  assert(after.gpa > before.gpa, 'SGPA preview recomputes without the wrong row');
+  assert((after.gpa ?? 0) > (before.gpa ?? 0), 'SGPA preview recomputes without the wrong row');
   assert(
     !next.map((s) => s.subjectCode).includes('XX9999'),
     'save payload subjects no longer contain the deleted row'

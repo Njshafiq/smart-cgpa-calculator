@@ -31,7 +31,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
                 Curriculum & Grading Guide
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Official Anna University Regulations (R-2021 & R-2017)
+                Official Anna University Regulations (R-2025, R-2021 & R-2017)
               </p>
             </div>
           </div>
@@ -80,43 +80,43 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
                     <td className="py-2 px-4 font-mono font-bold text-teal-700 dark:text-teal-300">O / S</td>
                     <td className="py-2 px-4 font-mono font-bold">10</td>
                     <td className="py-2 px-4 text-emerald-700 dark:text-emerald-300 font-semibold">Outstanding</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 (O), R-2017 (S)</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2025 (S), R-2021/R-2017 (O)</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-teal-700 dark:text-teal-300">A+</td>
                     <td className="py-2 px-4 font-mono font-bold">9</td>
                     <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Excellent</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">All regulations</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-blue-700 dark:text-blue-300">A</td>
                     <td className="py-2 px-4 font-mono font-bold">8</td>
-                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Very Good (9 in R-2017)</td>
+                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Very Good</td>
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 & R-2017</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-teal-600 dark:text-teal-400">B+</td>
                     <td className="py-2 px-4 font-mono font-bold">7</td>
-                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Good</td>
+                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300" >Good</td>
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-violet-600 dark:text-violet-400">B</td>
-                    <td className="py-2 px-4 font-mono font-bold">6</td>
-                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Average (8 in R-2017)</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 & R-2017</td>
+                    <td className="py-2 px-4 font-mono font-bold">6 / 6.5</td>
+                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Above Average (6.5 in R-2025)</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">All regulations</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                    <td className="py-2 px-4 font-mono font-bold text-amber-700 dark:text-amber-300">C</td>
-                    <td className="py-2 px-4 font-mono font-bold">5</td>
-                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Satisfactory (7 in R-2017)</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 & R-2017</td>
+                    <td className="py-2 px-4 font-mono font-bold text-amber-700 dark:text-amber-300">C+ / C</td>
+                    <td className="py-2 px-4 font-mono font-bold">6 / 5</td>
+                    <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Average / Satisfactory (C+ only in R-2025; no C in R-2017)</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2025 & R-2021</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 bg-rose-50/30 dark:bg-rose-950/50">
                     <td className="py-2 px-4 font-mono font-bold text-rose-700 dark:text-rose-300">RA / U</td>
                     <td className="py-2 px-4 font-mono font-bold text-rose-700 dark:text-rose-300">0</td>
                     <td className="py-2 px-4 text-rose-700 dark:text-rose-300 font-semibold">Re-Appear (Arrear)</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 (RA), R-2017 (U)</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2025 (U), R-2021 (U/RA), R-2017 (RA)</td>
                   </tr>
                 </tbody>
               </table>
@@ -133,10 +133,10 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block mb-1">Semester SGPA Formula:</span>
                 <p className="font-mono text-teal-700 dark:text-teal-300 font-semibold">
-                  SGPA = Σ(Credit × GradePoint) / Σ(Credits)
+                  SGPA = Σ(Credit × GradePoint) / Σ(Cleared Credits)
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Excludes audit courses. Rounded to 2 decimals using exact Half-Up rounding.
+                  Passed subjects only — arrears (RA/U), absent (SA) and withdrawn (W/WD/WC) are excluded until cleared. Rounded to 2 decimals, Half-Up.
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">

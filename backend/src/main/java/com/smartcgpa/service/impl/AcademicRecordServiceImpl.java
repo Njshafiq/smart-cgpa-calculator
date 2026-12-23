@@ -167,8 +167,9 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
      * the latest attempt. Ordering is ascending semester number (repository
      * query), then stored subject order within a semester; the cumulative
      * CGPA stored on each semester uses the latest attempts known up to and
-     * including that semester. Pending arrears stay in the denominator at
-     * 0 points; retaken credits are never counted twice. Zero-credit rows
+     * including that semester. Only passed/cleared latest attempts enter
+     * numerator and denominator; pending arrears are excluded until
+     * cleared and retaken credits are never counted twice. Zero-credit rows
      * are ignored and do not erase an earlier credited attempt.
      * Runs inside the caller's @Transactional save/delete methods.
      */
@@ -190,25 +191,26 @@ public class AcademicRecordServiceImpl implements AcademicRecordService {
                 }
             }
 
-            BigDecimal runningRegistered = BigDecimal.ZERO;
+            BigDecimal runningEarned = BigDecimal.ZERO;
             BigDecimal runningPoints = BigDecimal.ZERO;
             for (SubjectEntity latest : latestByCode.values()) {
-                runningRegistered = runningRegistered.add(latest.getCredits());
                 String reg = latest.getSemester() != null && latest.getSemester().getRegulationYear() != null
                         ? latest.getSemester().getRegulationYear() : regulation;
                 if (calculationService.isPassGrade(reg, latest.getGrade())) {
-                    int gradePoints = latest.getGradePoints() != null ? latest.getGradePoints() : 0;
-                    runningPoints = runningPoints.add(
-                            latest.getCredits().multiply(BigDecimal.valueOf(gradePoints)));
+                    runningEarned = runningEarned.add(latest.getCredits());
+                    // Recompute from grade+regulation so stale stored points
+                    // (e.g. old R2017 mapping) cannot skew the CGPA.
+                    runningPoints = runningPoints.add(latest.getCredits()
+                            .multiply(calculationService.getGradePoint(reg, latest.getGrade())));
                 }
-                // Pending arrear: credits in denominator, 0 points.
+                // Pending arrear: excluded from numerator and denominator.
             }
 
-            if (runningRegistered.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal cgpa = runningPoints.divide(runningRegistered, 2, RoundingMode.HALF_UP);
-                sem.setCgpa(cgpa);
-                semesterRepository.save(sem);
-            }
+            BigDecimal cgpa = runningEarned.compareTo(BigDecimal.ZERO) > 0
+                    ? runningPoints.divide(runningEarned, 2, RoundingMode.HALF_UP)
+                    : null;
+            sem.setCgpa(cgpa);
+            semesterRepository.save(sem);
         }
     }
 

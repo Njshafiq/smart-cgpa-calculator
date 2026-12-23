@@ -13,7 +13,7 @@ public record SemesterSaveRequest(
         Integer semesterNumber,
 
         @NotBlank(message = "Regulation year is required")
-        @Pattern(regexp = "^(2017|2021|[0-9]{4})$", message = "Regulation year must be a valid 4-digit regulation (e.g. 2017, 2021)")
+        @Pattern(regexp = "^(2017|2021|[0-9]{4})$", message = "Regulation year must be a valid 4-digit regulation (e.g. 2017, 2021, 2025)")
         String regulationYear,
 
         @DecimalMin(value = "0.0", message = "SGPA cannot be negative")

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { SubjectCalculationItem, calculateSgpa } from '../utils/calculator';
+import { SubjectCalculationItem, calculateSgpa, GRADES_BY_REGULATION } from '../utils/calculator';
 import { guestStorage } from '../services/storage/guestStorage';
 import { authService } from '../services/authService';
 import { apiUrl } from '../config/api';
@@ -25,7 +25,7 @@ interface CalculatorWidgetProps {
 export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   onSemesterSaved,
 }) => {
-  const [regulation, setRegulation] = useState<'2021' | '2017'>('2021');
+  const [regulation, setRegulation] = useState<'2025' | '2021' | '2017'>('2021');
   const [semesterNumber, setSemesterNumber] = useState<number>(1);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -76,9 +76,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
     return calculateSgpa(regulation, subjects);
   }, [regulation, subjects]);
 
-  const grades = regulation === '2021'
-    ? ['O', 'A+', 'A', 'B+', 'B', 'C', 'RA', 'SA', 'W']
-    : ['S', 'A', 'B', 'C', 'D', 'E', 'U', 'SA', 'W'];
+  const grades = GRADES_BY_REGULATION[regulation];
 
   const getGradeColor = (g: string) => {
     switch (g) {
@@ -222,6 +220,17 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700/80 p-0.5 text-xs font-bold text-slate-600 dark:text-slate-400">
             <button
               type="button"
+              onClick={() => setRegulation('2025')}
+              className={`px-3 py-1 rounded-lg transition-all ${
+                regulation === '2025'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              R-2025
+            </button>
+<button
+              type="button"
               onClick={() => setRegulation('2021')}
               className={`px-3 py-1 rounded-lg transition-all ${
                 regulation === '2021'
@@ -257,7 +266,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             </div>
             <div className="flex items-baseline gap-1">
               <span className="text-3xl sm:text-4xl font-extrabold text-teal-950 dark:text-teal-200 tracking-tight font-mono">
-                {subjects.length ? result.gpa.toFixed(2) : '—'}
+                {result.gpa !== null ? result.gpa.toFixed(2) : '—'}
               </span>
               <span className="text-xs text-teal-500 dark:text-teal-400 font-semibold font-mono">/ 10.00</span>
             </div>
@@ -274,7 +283,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             </div>
             <div className="flex items-baseline gap-1">
               <span className="text-3xl sm:text-4xl font-extrabold text-emerald-950 dark:text-emerald-200 tracking-tight font-mono">
-                {subjects.length ? `${result.percentageEquivalent.toFixed(2)}%` : '—'}
+                {result.percentageEquivalent !== null ? `${result.percentageEquivalent.toFixed(2)}%` : '—'}
               </span>
             </div>
             <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 block mt-1.5">

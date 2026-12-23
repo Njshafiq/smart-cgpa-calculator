@@ -38,9 +38,9 @@ public class ConfidenceEvaluatorImpl implements ConfidenceEvaluator {
         }
 
         // 2. Check Grade validity
-        int gp = calculationService.getGradePoint(regulation, grade);
+        BigDecimal gp = calculationService.getGradePoint(regulation, grade);
         boolean isPass = calculationService.isPassGrade(regulation, grade);
-        if (grade == null || (gp == 0 && !isPass && !isExplicitFailGrade(grade))) {
+        if (grade == null || (gp.compareTo(BigDecimal.ZERO) == 0 && !isPass && !isExplicitFailGrade(grade))) {
             score = score.subtract(BigDecimal.valueOf(0.40));
             reason.append("Grade '").append(grade).append("' is unrecognized. ");
         }
@@ -70,7 +70,7 @@ public class ConfidenceEvaluatorImpl implements ConfidenceEvaluator {
     private boolean isExplicitFailGrade(String grade) {
         if (grade == null) return false;
         String g = grade.trim().toUpperCase();
-        return g.equals("RA") || g.equals("U") || g.equals("SA") || g.equals("W") || g.equals("AB")
+        return g.equals("RA") || g.equals("U") || g.equals("SA") || g.equals("W") || g.equals("WD") || g.equals("WC") || g.equals("AB")
                 || g.equals("F") || g.equals("FAIL") || g.equals("ABSENT");
     }
 

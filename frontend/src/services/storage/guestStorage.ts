@@ -14,7 +14,7 @@ export interface GuestSubject {
 export interface GuestSemester {
   semesterNumber: number;
   regulation: string;
-  sgpa: number;
+  sgpa: number | null;
   totalCreditsRegistered: number;
   totalCreditsEarned: number;
   subjects: GuestSubject[];

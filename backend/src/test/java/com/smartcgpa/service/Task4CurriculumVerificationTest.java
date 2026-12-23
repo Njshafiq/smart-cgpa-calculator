@@ -167,7 +167,7 @@ class Task4CurriculumVerificationTest {
 
         CalculationResultDto result = calculationService.calculateSgpa("2021", subjects);
         assertNotNull(result);
-        assertEquals(0, result.gpa().compareTo(BigDecimal.ZERO));
+        org.junit.jupiter.api.Assertions.assertNull(result.gpa(), "No passed subjects: GPA unavailable, not 0.00");
         assertEquals(0, result.totalCreditsRegistered().compareTo(BigDecimal.ZERO));
         assertEquals(0, result.totalCreditsEarned().compareTo(BigDecimal.ZERO));
         assertNotNull(result.message(), "Informative message should be present");

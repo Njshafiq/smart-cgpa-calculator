@@ -143,7 +143,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
     return auditBacklogsAndRetakes(semesters, defaultReg);
   }, [semesters]);
 
-  const cumulativeCgpa = auditResult.weightedCgpa.toFixed(2);
+  const cumulativeCgpa = auditResult.weightedCgpa !== null ? auditResult.weightedCgpa.toFixed(2) : '—';
   const totalCredits = auditResult.totalCreditsEarned;
   const degreeTargetCredits = 160.0;
   const progressPercent = Math.min(100, Math.round((totalCredits / degreeTargetCredits) * 100));
@@ -205,7 +205,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
           </div>
           <div className="flex items-baseline gap-1">
             <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tracking-tight">
-              {auditResult.percentageEquivalent.toFixed(2)}%
+              {auditResult.percentageEquivalent !== null ? `${auditResult.percentageEquivalent.toFixed(2)}%` : '—'}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-2 font-medium">Anna Univ Standard: CGPA × 10</p>
@@ -339,7 +339,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                   >
                     {/* Tooltip on Hover */}
                     <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1 pointer-events-none whitespace-nowrap z-20 shadow-md">
-                      <p className="font-bold font-mono">SGPA: {sgpaVal.toFixed(2)}</p>
+                      <p className="font-bold font-mono">SGPA: {sem.sgpa != null ? sgpaVal.toFixed(2) : '—'}</p>
                       <p className="text-[10px] text-slate-300 dark:text-slate-600">Credits: {sem.totalCreditsEarned}</p>
                     </div>
 
@@ -546,7 +546,7 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                       Semester {sem.semesterNumber}
                     </span>
                     <span className="text-xs px-2.5 py-0.5 rounded-lg bg-teal-100 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 font-extrabold font-mono shadow-2xs">
-                      SGPA: {Number(sem.sgpa).toFixed(2)}
+                      SGPA: {sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—'}
                     </span>
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono">
                       Credits: {sem.totalCreditsEarned} / {sem.totalCreditsRegistered}

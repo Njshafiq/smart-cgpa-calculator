@@ -414,6 +414,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       onChange={(e) => setRegulation(e.target.value)}
                       className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     >
+                      <option value="2025">R-2025</option>
                       <option value="2021">R-2021</option>
                       <option value="2017">R-2017</option>
                     </select>
