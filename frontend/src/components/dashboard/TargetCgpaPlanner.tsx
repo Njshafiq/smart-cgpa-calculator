@@ -26,7 +26,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-700 p-6 sm:p-7 shadow-xs space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center text-teal-600 dark:text-teal-400">
             <Target className="w-4 h-4" />
           </div>
           <div>
@@ -40,7 +40,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
         </div>
 
         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center gap-1 self-start sm:self-auto">
-          <Sparkles className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+          <Sparkles className="w-3 h-3 text-teal-600 dark:text-teal-400" />
           Simulation Model
         </span>
       </div>
@@ -52,7 +52,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
             <label htmlFor="target-cgpa-input" className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               Target CGPA
             </label>
-            <span className="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300">
+            <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-300">
               {targetCgpa.toFixed(2)} / 10.00
             </span>
           </div>
@@ -66,7 +66,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
               max="10.0"
               value={targetCgpa}
               onChange={(e) => setTargetCgpa(parseFloat(e.target.value) || 0)}
-              className="w-full text-xl font-bold px-3 py-2 border rounded-xl text-indigo-900 dark:text-indigo-200 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono shadow-2xs"
+              className="w-full text-xl font-bold px-3 py-2 border rounded-xl text-teal-900 dark:text-teal-200 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono shadow-2xs"
             />
           </div>
 
@@ -79,7 +79,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
                 onClick={() => setTargetCgpa(val)}
                 className={`px-2 py-0.5 text-xs rounded-lg font-mono font-bold transition-all ${
                   targetCgpa === val
-                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    ? 'bg-teal-600 text-white shadow-2xs'
                     : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -111,7 +111,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
         <div
           className={`p-4 rounded-2xl border flex flex-col justify-between transition-all ${
             isAchievable
-              ? 'bg-indigo-50/60 dark:bg-indigo-950/50 border-indigo-200/80 dark:border-indigo-800 text-indigo-950 dark:text-indigo-200'
+              ? 'bg-teal-50/60 dark:bg-teal-950/50 border-teal-200/80 dark:border-teal-800 text-teal-950 dark:text-teal-200'
               : 'bg-rose-50/70 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200'
           }`}
         >
@@ -134,7 +134,7 @@ export const TargetCgpaPlanner: React.FC<TargetCgpaPlannerProps> = ({
             <div className="flex items-baseline gap-1 mt-1">
               <span
                 className={`text-3xl font-black font-mono tracking-tight ${
-                  isAchievable ? 'text-indigo-950 dark:text-indigo-200' : 'text-rose-700 dark:text-rose-300'
+                  isAchievable ? 'text-teal-950 dark:text-teal-200' : 'text-rose-700 dark:text-rose-300'
                 }`}
               >
                 {remainingCredits > 0 ? requiredFutureGpa.toFixed(2) : 'Completed'}

@@ -59,12 +59,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         {/* Academic Logo & Shield Emblem */}
         <div className="relative flex items-center justify-center">
           {/* Subtle Outer Ring */}
-          <div className="w-20 h-20 rounded-3xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shadow-2xl backdrop-blur-sm animate-pulse">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-600/30">
+          <div className="w-20 h-20 rounded-3xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shadow-2xl backdrop-blur-sm animate-pulse">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-600 to-violet-600 flex items-center justify-center shadow-lg shadow-teal-600/30">
               <GraduationCap className="w-8 h-8 text-white" />
             </div>
           </div>
-          <div className="absolute -bottom-1 -right-1 bg-slate-900 rounded-full p-1 border border-indigo-500/30">
+          <div className="absolute -bottom-1 -right-1 bg-slate-900 rounded-full p-1 border border-teal-500/30">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
         </div>
@@ -73,7 +73,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="space-y-1.5">
           <h1 className="text-3xl font-extrabold tracking-tight text-white font-sans">
             {brandName.split(' ')[0]}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-violet-400">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-violet-400">
               {brandName.split(' ').slice(1).join(' ')}
             </span>
           </h1>
@@ -86,7 +86,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="w-48 space-y-2">
           <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-100 ease-out"
+              className="h-full bg-gradient-to-r from-teal-500 to-violet-500 rounded-full transition-all duration-100 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>

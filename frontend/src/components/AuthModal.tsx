@@ -236,7 +236,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     >
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/90 dark:border-slate-700">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-5 text-white flex items-center justify-between">
+        <div className="bg-gradient-to-r from-teal-600 to-teal-700 px-6 py-5 text-white flex items-center justify-between">
           <div className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
               <GraduationCap className="w-5 h-5" />
@@ -248,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 {mode === 'forgot' && 'Reset Password'}
                 {mode === 'reset' && 'Set New Password'}
               </h2>
-              <p className="text-[11px] text-indigo-100 font-medium">
+              <p className="text-[11px] text-teal-100 font-medium">
                 Anna University Academic Intelligence & CGPA Engine
               </p>
             </div>
@@ -271,7 +271,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 onClick={() => { setMode('login'); resetAllFields(); }}
                 className={`flex-1 py-1.5 font-bold text-xs rounded-lg transition-all ${
                   mode === 'login'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -282,7 +282,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 onClick={() => { setMode('register'); resetAllFields(); }}
                 className={`flex-1 py-1.5 font-bold text-xs rounded-lg transition-all ${
                   mode === 'register'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -297,7 +297,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <button
                 type="button"
                 onClick={() => { setMode('login'); resetAllFields(); }}
-                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 transition"
+                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 flex items-center gap-1 transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
               </button>
@@ -385,7 +385,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       placeholder="e.g. John Doe"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     />
                   </div>
                 </div>
@@ -396,7 +396,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     >
                       <option value="Computer Science and Engineering">CSE</option>
                       <option value="Information Technology">IT</option>
@@ -412,7 +412,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     <select
                       value={regulation}
                       onChange={(e) => setRegulation(e.target.value)}
-                      className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     >
                       <option value="2021">R-2021</option>
                       <option value="2017">R-2017</option>
@@ -428,7 +428,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     placeholder="e.g. College of Engineering Guindy (CEG)"
                     value={college}
                     onChange={(e) => setCollege(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                   />
                 </div>
               </>
@@ -446,7 +446,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     placeholder="student@annauniv.edu"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                   />
                 </div>
               </div>
@@ -461,7 +461,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     <button
                       type="button"
                       onClick={() => { setMode('forgot'); resetAllFields(); }}
-                      className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition"
+                      className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 transition"
                     >
                       Forgot password?
                     </button>
@@ -475,7 +475,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                   />
                 </div>
               </div>
@@ -484,15 +484,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
             {/* Reset Step Fields */}
             {mode === 'reset' && (
               <>
-                <div className="bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900 rounded-xl p-3 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
+                <div className="bg-teal-50/70 dark:bg-teal-950/50 border border-teal-100 dark:border-teal-900 rounded-xl p-3 flex items-center justify-between text-xs text-teal-900 dark:text-teal-200">
                   <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <Mail className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                     <span>Code sent to <strong className="font-semibold">{email || 'your email'}</strong></span>
                   </div>
                   <button
                     type="button"
                     onClick={() => { setMode('forgot'); resetAllFields(); }}
-                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300"
+                    className="text-[11px] font-bold text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300"
                   >
                     Change
                   </button>
@@ -505,7 +505,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       {otpExpirySeconds > 0 ? (
                         <span className="text-slate-600 dark:text-slate-400">
-                          Expires in <strong className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{Math.floor(otpExpirySeconds / 60)}:{(otpExpirySeconds % 60).toString().padStart(2, '0')}</strong>
+                          Expires in <strong className="font-mono text-teal-600 dark:text-teal-400 font-bold">{Math.floor(otpExpirySeconds / 60)}:{(otpExpirySeconds % 60).toString().padStart(2, '0')}</strong>
                         </span>
                       ) : (
                         <span className="text-rose-600 dark:text-rose-400 font-bold">Code expired</span>
@@ -523,7 +523,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       placeholder="••••••"
                       value={resetToken}
                       onChange={(e) => setResetToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="w-full pl-9 pr-3 py-2.5 text-center text-lg font-mono tracking-[0.35em] font-bold border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full pl-9 pr-3 py-2.5 text-center text-lg font-mono tracking-[0.35em] font-bold border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     />
                   </div>
                   <div className="flex items-center justify-between mt-1 text-[11px]">
@@ -532,7 +532,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       type="button"
                       disabled={resendCooldown > 0 || loading}
                       onClick={handleResendOtp}
-                      className="font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center gap-1"
+                      className="font-bold text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center gap-1"
                     >
                       <RotateCcw className="w-3 h-3" />
                       {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
@@ -551,7 +551,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       placeholder="At least 6 characters"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     />
                   </div>
                 </div>
@@ -567,7 +567,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       placeholder="Repeat new password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-2xs"
                     />
                   </div>
                 </div>
@@ -580,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 <button
                   type="button"
                   onClick={() => { setMode('reset'); resetAllFields(); }}
-                  className="font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300"
+                  className="font-bold text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300"
                 >
                   Enter Code
                 </button>
@@ -591,7 +591,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center justify-center space-x-2 disabled:opacity-50"
+                className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-xs flex items-center justify-center space-x-2 disabled:opacity-50"
               >
                 {loading ? (
                   <span>Processing...</span>
