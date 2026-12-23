@@ -11,9 +11,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * F2: one CGPA rule across backend and frontend (backlogTracker.ts) —
- * latest attempt per subject code, pending arrear credits in the
- * denominator at 0 points, retaken credits never counted twice.
+ * One CGPA rule across backend and frontend (backlogTracker.ts) —
+ * latest attempt per subject code, only passed/cleared attempts in
+ * numerator and denominator, retaken credits never counted twice.
  * Semesters are passed in ascending semester order.
  */
 class CalculationCgpaArrearTest {
@@ -40,13 +40,13 @@ class CalculationCgpaArrearTest {
     }
 
     @Test
-    void pendingArrearCreditsStayInDenominatorAtZeroPoints() {
-        // CS3351 A (3 cr, 8 pts) + CS3352 RA pending (3 cr): 24/6 = 4.00.
+    void pendingArrearExcludedFromNumeratorAndDenominator() {
+        // CS3351 A (3 cr, 8 pts) + CS3352 RA pending (3 cr): passed-only 24/3 = 8.00.
         CalculationResultDto result = calculationService.calculateCgpa("2021", List.of(
                 List.of(subject("CS3351", "3", "A"), subject("CS3352", "3", "RA"))
         ));
 
-        assertEquals(new BigDecimal("4.00"), result.gpa());
+        assertEquals(new BigDecimal("8.00"), result.gpa());
         assertEquals(new BigDecimal("6.00"), result.totalCreditsRegistered());
         assertEquals(new BigDecimal("3.00"), result.totalCreditsEarned());
         assertEquals(1, result.arrearsCount());
@@ -68,13 +68,13 @@ class CalculationCgpaArrearTest {
     @Test
     void latestAttemptWinsEvenWhenItFailsAgain() {
         // Pass then later fail (improvement attempt / data error): latest RA
-        // counts, credits once in denominator at 0 points.
+        // is pending again, so no passed subjects remain and CGPA is null.
         CalculationResultDto result = calculationService.calculateCgpa("2021", List.of(
                 List.of(subject("CS3352", "3", "B+")),
                 List.of(subject("CS3352", "3", "RA"))
         ));
 
-        assertEquals(new BigDecimal("0.00"), result.gpa());
+        org.junit.jupiter.api.Assertions.assertNull(result.gpa());
         assertEquals(new BigDecimal("3.00"), result.totalCreditsRegistered());
         assertEquals(new BigDecimal("0.00"), result.totalCreditsEarned());
         assertEquals(1, result.arrearsCount());

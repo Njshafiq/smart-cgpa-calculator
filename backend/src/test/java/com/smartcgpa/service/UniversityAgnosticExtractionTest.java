@@ -179,14 +179,14 @@ public class UniversityAgnosticExtractionTest {
         assertEquals(0, vtuCalc.totalCreditsRegistered().compareTo(new BigDecimal("10")));
         assertEquals(0, vtuCalc.totalCreditsEarned().compareTo(new BigDecimal("10")));
 
-        // Anna University 2017 scale:
-        // S = 10 -> 4 * 10 = 40
-        // A = 9 -> 3 * 9 = 27
-        // B = 8 -> 3 * 8 = 24
+        // Anna University 2017 scale: O=10, A+=9, A=8, B+=7, B=6 (no C grade)
+        // O = 10 -> 4 * 10 = 40
+        // A+ = 9 -> 3 * 9 = 27
+        // A = 8 -> 3 * 8 = 24
         List<SubjectCalculationItem> au2017Items = List.of(
-                new SubjectCalculationItem("CS8351", "Course 1", new BigDecimal("4"), "S", false),
-                new SubjectCalculationItem("CS8352", "Course 2", new BigDecimal("3"), "A", false),
-                new SubjectCalculationItem("CS8353", "Course 3", new BigDecimal("3"), "B", false)
+                new SubjectCalculationItem("CS8351", "Course 1", new BigDecimal("4"), "O", false),
+                new SubjectCalculationItem("CS8352", "Course 2", new BigDecimal("3"), "A+", false),
+                new SubjectCalculationItem("CS8353", "Course 3", new BigDecimal("3"), "A", false)
         );
         CalculationResultDto au2017Calc = calculationService.calculateSgpa(
                 "Anna University", "2017", au2017Items

@@ -1,7 +1,7 @@
 # Official University Calculation & Curriculum Specification
 
 **Jurisdiction:** Anna University (Chennai, India) & Affiliated Non-Autonomous Colleges  
-**Regulations Covered:** Regulation 2017 & Regulation 2021  
+**Regulations Covered:** Regulation 2017, Regulation 2021 & Academic Regulations 2025  
 **Status:** Authoritative Foundation Document for Smart CGPA Platform
 
 ---
@@ -24,33 +24,44 @@ Under Regulation 2021 Clause 12:
 | **W** | **0** | — | Withdrawal | Does not affect GPA negatively |
 
 ### 1.2 Regulation 2017
-Under Regulation 2017 Clause 14:
+| Letter Grade | Grade Point ($GP$) | Description |
+|:---:|:---:|:---|
+| **O** | **10** | Outstanding |
+| **A+** | **9** | Excellent |
+| **A** | **8** | Very Good |
+| **B+** | **7** | Good |
+| **B** | **6** | Average (minimum pass; no C grade in R2017) |
+| **RA** | **0** | Reappearance Required (Fail) |
+| **SA** | **0** | Shortage of Attendance |
+| **W** | **0** | Withdrawal |
 
-| Letter Grade | Grade Point ($GP$) | Marks Range | Description | Result Impact |
-|:---:|:---:|:---:|:---|:---|
-| **S** | **10** | 91 – 100 | Outstanding | Earns Course Credits |
-| **A** | **9** | 81 – 90 | Very Good | Earns Course Credits |
-| **B** | **8** | 71 – 80 | Good | Earns Course Credits |
-| **C** | **7** | 61 – 70 | Fair / Average | Earns Course Credits |
-| **D** | **6** | 57 – 60 | Below Average | Earns Course Credits |
-| **E** | **5** | 50 – 56 | Pass | Earns Course Credits |
-| **U** | **0** | < 50 | Reappearance Required (Fail) | Arrear (0 Credits Earned, 0 GP) |
-| **SA** | **0** | — | Shortage of Attendance | Prevented from taking exam |
-| **W** | **0** | — | Withdrawal | Allowed withdrawal |
+### 1.3 Academic Regulations 2025
+| Letter Grade | Grade Point ($GP$) | Description |
+|:---:|:---:|:---|
+| **S** | **10** | Outstanding |
+| **A+** | **9** | Excellent |
+| **A** | **8** | Very Good |
+| **B+** | **7** | Good |
+| **B** | **6.5** | Above Average |
+| **C+** | **6** | Average |
+| **C** | **5** | Satisfactory |
+| **U** | **0** | Re-appearance |
+| **SA** | **0** | Shortage of Attendance |
+| **WC** | **0** | Withdrawal of Course |
 
 ---
 
 ## 2. Mathematical Calculation Formulas
 
 ### 2.1 Semester Grade Point Average (SGPA)
-The SGPA is the ratio of sum of products of credits and grade points obtained in all courses registered in that semester to the sum of credits of all courses registered in that semester:
+The SGPA is over passed/cleared courses only: failed (RA/U), absent (SA/AB) and withdrawn (W/WD/WC) courses are excluded from numerator and denominator until cleared. With no passed subjects, GPA is unavailable (null / —), never 0.00:
 
 $$\text{SGPA} = \frac{\sum_{i=1}^{N} (C_i \times GP_i)}{\sum_{i=1}^{N} C_i}$$
 
 Where:
 * $C_i$ = Credits assigned to the $i^{\text{th}}$ course.
 * $GP_i$ = Grade points secured in the $i^{\text{th}}$ course.
-* $N$ = Number of courses registered in that semester.
+* $N$ = Number of courses passed/cleared in that semester.
 * **Rounding Rule:** The resulting decimal is rounded to exactly two decimal places using **Half-Up Rounding** (`ROUND_HALF_UP` in Java `BigDecimal`, e.g., 8.345 rounds to 8.35; 8.344 rounds to 8.34).
 
 ### 2.2 Cumulative Grade Point Average (CGPA)

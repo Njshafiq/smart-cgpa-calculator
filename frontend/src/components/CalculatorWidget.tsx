@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { SubjectCalculationItem, calculateSgpa } from '../utils/calculator';
+import { SubjectCalculationItem, calculateSgpa, GRADES_BY_REGULATION } from '../utils/calculator';
 import { guestStorage } from '../services/storage/guestStorage';
 import { authService } from '../services/authService';
 import { apiUrl } from '../config/api';
@@ -25,29 +25,22 @@ interface CalculatorWidgetProps {
 export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   onSemesterSaved,
 }) => {
-  const [regulation, setRegulation] = useState<'2021' | '2017'>('2021');
+  const [regulation, setRegulation] = useState<'2025' | '2021' | '2017'>('2021');
   const [semesterNumber, setSemesterNumber] = useState<number>(1);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [subjects, setSubjects] = useState<SubjectCalculationItem[]>([
-    { subjectCode: 'HS3152', subjectName: 'Professional English - I', credits: 3.0, grade: 'O' },
-    { subjectCode: 'MA3151', subjectName: 'Matrices and Calculus', credits: 4.0, grade: 'A+' },
-    { subjectCode: 'PH3151', subjectName: 'Engineering Physics', credits: 3.0, grade: 'A' },
-    { subjectCode: 'CY3151', subjectName: 'Engineering Chemistry', credits: 3.0, grade: 'B+' },
-    { subjectCode: 'GE3151', subjectName: 'Problem Solving and Python Programming', credits: 3.0, grade: 'O' },
-    { subjectCode: 'GE3152', subjectName: 'Heritage of Tamils', credits: 1.0, grade: 'A+' },
-    { subjectCode: 'BS3171', subjectName: 'Physics and Chemistry Laboratory', credits: 2.0, grade: 'A+' },
-  ]);
+  // Start empty: no dummy/sample subjects. The student adds their own courses.
+  const [subjects, setSubjects] = useState<SubjectCalculationItem[]>([]);
 
   const addSubject = () => {
     setSubjects((prev) => [
       ...prev,
       {
-        subjectCode: `SUB${prev.length + 1}`,
-        subjectName: `Elective Course ${prev.length + 1}`,
-        credits: 3.0,
-        grade: regulation === '2021' ? 'A' : 'B',
+        subjectCode: '',
+        subjectName: '',
+        credits: 0,
+        grade: '',
       },
     ]);
   };
@@ -75,14 +68,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   };
 
   const handleReset = () => {
-    setSubjects([
-      { subjectCode: 'HS3152', subjectName: 'Professional English - I', credits: 3.0, grade: 'O' },
-      { subjectCode: 'MA3151', subjectName: 'Matrices and Calculus', credits: 4.0, grade: 'A+' },
-      { subjectCode: 'PH3151', subjectName: 'Engineering Physics', credits: 3.0, grade: 'A' },
-      { subjectCode: 'CY3151', subjectName: 'Engineering Chemistry', credits: 3.0, grade: 'B+' },
-      { subjectCode: 'GE3151', subjectName: 'Problem Solving and Python Programming', credits: 3.0, grade: 'O' },
-      { subjectCode: 'GE3152', subjectName: 'Heritage of Tamils', credits: 1.0, grade: 'A+' },
-    ]);
+    setSubjects([]);
     setSaveStatus(null);
   };
 
@@ -90,9 +76,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
     return calculateSgpa(regulation, subjects);
   }, [regulation, subjects]);
 
-  const grades = regulation === '2021'
-    ? ['O', 'A+', 'A', 'B+', 'B', 'C', 'RA', 'SA', 'W']
-    : ['S', 'A', 'B', 'C', 'D', 'E', 'U', 'SA', 'W'];
+  const grades = GRADES_BY_REGULATION[regulation];
 
   const getGradeColor = (g: string) => {
     switch (g) {
@@ -104,7 +88,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
       case 'A':
         return 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
       case 'B+':
-        return 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+        return 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800';
       case 'B':
         return 'bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800';
       case 'C':
@@ -121,7 +105,16 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
     }
   };
 
+  const validSubjects = subjects.filter(
+    (s) => s.subjectCode.trim() && s.subjectName.trim() && s.credits > 0 && s.grade
+  );
+  const canSave = validSubjects.length > 0 && validSubjects.length === subjects.length;
+
   const handleSaveToHistory = async () => {
+    if (!canSave) {
+      setSaveStatus('Add at least one course with code, full name, credits and grade');
+      return;
+    }
     setIsSaving(true);
     setSaveStatus(null);
 
@@ -133,7 +126,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
       sgpa: result.gpa,
       totalCreditsRegistered: result.totalCreditsRegistered,
       totalCreditsEarned: result.totalCreditsEarned,
-      subjects: subjects.map((s) => ({
+      subjects: validSubjects.map((s) => ({
         subjectCode: s.subjectCode,
         subjectName: s.subjectName,
         credits: s.credits,
@@ -186,7 +179,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
       {/* Header Bar */}
       <div className="px-6 sm:px-8 py-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-800/50">
         <div className="flex items-center space-x-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/70 dark:border-teal-800 flex items-center justify-center text-teal-600 dark:text-teal-400">
             <Calculator className="w-5 h-5" />
           </div>
           <div>
@@ -213,7 +206,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(Number(e.target.value))}
               aria-label="Select Semester Number"
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
                 <option key={num} value={num}>
@@ -227,10 +220,21 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700/80 p-0.5 text-xs font-bold text-slate-600 dark:text-slate-400">
             <button
               type="button"
+              onClick={() => setRegulation('2025')}
+              className={`px-3 py-1 rounded-lg transition-all ${
+                regulation === '2025'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              R-2025
+            </button>
+<button
+              type="button"
               onClick={() => setRegulation('2021')}
               className={`px-3 py-1 rounded-lg transition-all ${
                 regulation === '2021'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -241,7 +245,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               onClick={() => setRegulation('2017')}
               className={`px-3 py-1 rounded-lg transition-all ${
                 regulation === '2017'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-2xs font-extrabold'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -255,18 +259,18 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         {/* Real-time Summary Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {/* SGPA Metric Card */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800 shadow-2xs">
+          <div className="p-4 sm:p-5 rounded-2xl bg-teal-50/60 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 shadow-2xs">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Semester SGPA</span>
-              <Award className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">Semester SGPA</span>
+              <Award className="w-4 h-4 text-teal-500 dark:text-teal-400" />
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-3xl sm:text-4xl font-extrabold text-indigo-950 dark:text-indigo-200 tracking-tight font-mono">
-                {result.gpa.toFixed(2)}
+              <span className="text-3xl sm:text-4xl font-extrabold text-teal-950 dark:text-teal-200 tracking-tight font-mono">
+                {result.gpa !== null ? result.gpa.toFixed(2) : '—'}
               </span>
-              <span className="text-xs text-indigo-500 dark:text-indigo-400 font-semibold font-mono">/ 10.00</span>
+              <span className="text-xs text-teal-500 dark:text-teal-400 font-semibold font-mono">/ 10.00</span>
             </div>
-            <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 block mt-1.5">
+            <span className="text-[11px] font-medium text-teal-600 dark:text-teal-400 block mt-1.5">
               Exact Half-Up Rounding
             </span>
           </div>
@@ -279,7 +283,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             </div>
             <div className="flex items-baseline gap-1">
               <span className="text-3xl sm:text-4xl font-extrabold text-emerald-950 dark:text-emerald-200 tracking-tight font-mono">
-                {result.percentageEquivalent.toFixed(2)}%
+                {result.percentageEquivalent !== null ? `${result.percentageEquivalent.toFixed(2)}%` : '—'}
               </span>
             </div>
             <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 block mt-1.5">
@@ -333,7 +337,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                   result.hasArrears ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'
                 }`}
               >
-                {result.hasArrears ? `${result.arrearsCount} Backlog(s)` : 'All Cleared'}
+                {subjects.length === 0 ? 'No courses yet' : result.hasArrears ? `${result.arrearsCount} Backlog(s)` : 'All Cleared'}
               </span>
             </div>
 
@@ -342,7 +346,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                 result.hasArrears ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
               }`}
             >
-              {result.hasArrears ? 'RA / U recorded in semester' : 'Zero active arrears'}
+              {subjects.length === 0 ? 'Add your courses below' : result.hasArrears ? 'RA / U recorded in semester' : 'Zero active arrears'}
             </span>
           </div>
         </div>
@@ -357,12 +361,21 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition flex items-center gap-1"
+              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset Standard Sem 1
+              <RotateCcw className="w-3.5 h-3.5" /> Clear all
             </button>
           </div>
 
+          {subjects.length === 0 ? (
+            <div className="border-2 border-dashed border-teal-300/70 dark:border-teal-800 rounded-3xl p-8 text-center space-y-2 bg-teal-50/40 dark:bg-teal-950/20">
+              <BookOpen className="w-8 h-8 mx-auto text-teal-600 dark:text-teal-400" />
+              <p className="font-bold text-slate-800 dark:text-slate-200">No courses added yet</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                Upload your marksheet above, or tap “Add your first course” and enter your own subject code, full name, credits and grade.
+              </p>
+            </div>
+          ) : (
           <div className="border border-slate-200/90 dark:border-slate-700 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 shadow-2xs">
             {subjects.map((sub, idx) => (
               <div
@@ -378,7 +391,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                       value={sub.subjectCode}
                       onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
                       aria-label={`Subject code for row ${idx + 1}`}
-                      className="w-28 px-2.5 py-1.5 text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-2xs"
+                      className="w-28 px-2.5 py-1.5 text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 text-teal-700 dark:text-teal-300 shadow-2xs"
                       placeholder="CODE"
                     />
                   </div>
@@ -390,7 +403,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     value={sub.subjectName}
                     onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
                     aria-label={`Subject full name for row ${idx + 1}`}
-                    className="flex-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-200 shadow-2xs placeholder:text-slate-400"
+                    className="flex-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-800 dark:text-slate-200 shadow-2xs placeholder:text-slate-400"
                     placeholder="Full Course Title (Rule D-21 required)"
                   />
                 </div>
@@ -425,10 +438,13 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     value={sub.grade}
                     onChange={(e) => updateSubject(idx, 'grade', e.target.value)}
                     aria-label={`Grade for ${sub.subjectCode}`}
-                    className={`px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${getGradeColor(
+                    className={`px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500 transition ${getGradeColor(
                       sub.grade
                     )}`}
                   >
+                    <option value="" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold">
+                      Select grade
+                    </option>
                     {grades.map((g) => (
                       <option key={g} value={g} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-semibold">
                         Grade {g}
@@ -440,7 +456,6 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                   <button
                     type="button"
                     onClick={() => removeSubject(idx)}
-                    disabled={subjects.length <= 1}
                     aria-label={`Remove course ${sub.subjectCode}`}
                     className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-20 transition"
                   >
@@ -450,6 +465,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               </div>
             ))}
           </div>
+          )}
         </div>
 
         {/* Bottom Actions: Add Course & Save to History */}
@@ -459,7 +475,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             onClick={addSubject}
             className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 rounded-xl transition flex items-center justify-center gap-1.5"
           >
-            <Plus className="w-4 h-4" /> Add Another Course
+            <Plus className="w-4 h-4" /> {subjects.length === 0 ? 'Add your first course' : 'Add another course'}
           </button>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
@@ -473,8 +489,8 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             <button
               type="button"
               onClick={handleSaveToHistory}
-              disabled={isSaving}
-              className="w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-indigo-200 disabled:opacity-60"
+              disabled={isSaving || !canSave}
+              className="w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-teal-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Saving...' : `Save Semester ${semesterNumber} to History`}</span>

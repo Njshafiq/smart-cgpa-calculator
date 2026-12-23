@@ -497,7 +497,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         sb.append("  \"institution\": \"string or null\",\n");
         sb.append("  \"department\": \"string or null\",\n");
         sb.append("  \"degree\": \"string or null (e.g. 'B.E.', 'B.Tech', 'B.Sc')\",\n");
-        sb.append("  \"regulation\": \"string or null (e.g. '2021', '2017')\",\n");
+        sb.append("  \"regulation\": \"string or null (e.g. '2025', '2021', '2017')\",\n");
         sb.append("  \"semester\": number_or_null,\n");
         sb.append("  \"academicYear\": \"string or null (e.g. '2022-2023')\",\n");
         sb.append("  \"examinationPeriod\": \"string or null (e.g. 'April / May 2024')\",\n");
@@ -508,7 +508,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         sb.append("      \"subjectCode\": \"string\",\n");
         sb.append("      \"subjectName\": \"string or null\",\n");
         sb.append("      \"credits\": \"number or null\",\n");
-        sb.append("      \"grade\": \"string or null (O, A+, A, B+, B, C, P, S, U, RA, SA, W)\",\n");
+        sb.append("      \"grade\": \"string or null (S, O, A+, A, B+, B, C+, C, P, U, RA, SA, W, WD, WC)\",\n");
         sb.append("      \"status\": \"string or null (PASS, FAIL, RA, ABSENT, CLEARED)\",\n");
         sb.append("      \"internalMarks\": \"number or null\",\n");
         sb.append("      \"externalMarks\": \"number or null\",\n");

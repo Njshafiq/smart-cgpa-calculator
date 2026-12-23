@@ -34,8 +34,8 @@ public record CalculationResultDto(
                 arrearsCount,
                 hasArrears,
                 subjects,
-                totalCreditsRegistered != null && totalCreditsRegistered.compareTo(BigDecimal.ZERO) == 0
-                        ? "Semester contains only non-credit / audit courses. GPA is not applicable (0.00)."
+                gpa == null
+                        ? "GPA is not applicable: no passed subjects yet."
                         : null
         );
     }

@@ -32,8 +32,8 @@ export interface BacklogAuditResult {
   retakenCourses: BacklogItem[];
   pendingCount: number;
   clearedCount: number;
-  weightedCgpa: number;
-  percentageEquivalent: number;
+  weightedCgpa: number | null;
+  percentageEquivalent: number | null;
   totalCreditsEarned: number;
   totalCreditsRegistered: number;
 }
@@ -55,8 +55,8 @@ export function auditBacklogsAndRetakes(
       retakenCourses: [],
       pendingCount: 0,
       clearedCount: 0,
-      weightedCgpa: 0,
-      percentageEquivalent: 0,
+      weightedCgpa: null,
+      percentageEquivalent: null,
       totalCreditsEarned: 0,
       totalCreditsRegistered: 0,
     };
@@ -165,10 +165,11 @@ export function auditBacklogsAndRetakes(
     }
   }
 
-  // CGPA rule (F2, mirrored by backend CalculationServiceImpl.calculateCgpa
+  // CGPA rule (mirrored by backend CalculationServiceImpl.calculateCgpa
   // and AcademicRecordServiceImpl.recalculateCgpaForUser): one entry per
   // subject code — the latest attempt (semester order, then stored order
-  // within a semester). Pending arrears stay in the denominator at 0 points;
+  // within a semester). Only passed/cleared latest attempts enter numerator
+  // and denominator; pending arrears are excluded until cleared and
   // retaken credits are never counted twice.
   let runningTotalCredits = 0;
   let runningWeightedGradePoints = 0;
@@ -187,17 +188,15 @@ export function auditBacklogsAndRetakes(
     if (latestAttempt.isPass) {
       totalCreditsEarned += courseCredits;
       runningWeightedGradePoints += courseCredits * latestAttempt.gradePoints;
-    } else {
-      // Pending arrear has grade point 0
-      runningWeightedGradePoints += 0;
     }
+    // Pending arrear: excluded from numerator and denominator.
   }
 
-  const weightedCgpa = runningTotalCredits > 0
-    ? roundHalfUp(runningWeightedGradePoints / runningTotalCredits, 2)
-    : 0;
+  const weightedCgpa = totalCreditsEarned > 0
+    ? roundHalfUp(runningWeightedGradePoints / totalCreditsEarned, 2)
+    : null;
 
-  const percentageEquivalent = roundHalfUp(weightedCgpa * 10, 2);
+  const percentageEquivalent = weightedCgpa === null ? null : roundHalfUp(weightedCgpa * 10, 2);
 
   return {
     allBacklogs,

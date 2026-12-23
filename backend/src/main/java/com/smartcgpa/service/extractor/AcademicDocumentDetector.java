@@ -32,7 +32,7 @@ public class AcademicDocumentDetector {
     // Code pattern matching 2-8 alphanumeric characters (e.g. CS101, 18CS51, CS3351, MA101, EC-301)
     private static final Pattern CODE_IN_TEXT_PATTERN = Pattern.compile("\\b([A-Za-z0-9]{2,5}[-_]?[A-Za-z0-9]{1,5})\\b");
     // Standard grade patterns (O, A+, A, B+, B, C, P, S, D, E, F, U, RA, SA, W, AB)
-    private static final Pattern GRADE_IN_TEXT_PATTERN = Pattern.compile("(?:^|\\s)(O|A\\+|A|B\\+|B|C|P|S|D|E|F|RA|SA|W|U|AB)(?:$|\\s)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern GRADE_IN_TEXT_PATTERN = Pattern.compile("(?:^|\\s)(O|A\\+|A|B\\+|B|C\\+|C|P|S|D|E|F|RA|SA|WD|WC|W|U|AB)(?:$|\\s)", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern UNIVERSITY_PATTERN = Pattern.compile(
             "(?i)\\b([A-Za-z\\s\\.,&'-]+?(?:University|Vishwavidyalaya|Institute of Technology|Deemed University|Autonomous Institution))\\b"

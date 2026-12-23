@@ -17,9 +17,9 @@ public class LayoutAgnosticRowParser {
             "\\b([A-Za-z]{1,5}[-_]?\\d{1,5}[A-Za-z]?|\\d{1,3}[A-Za-z]{1,4}\\d{1,4}[A-Za-z]?)\\b"
     );
 
-    // Standard letter grades across universities (O, A+, A, B+, B, C, P, S, D, E, F, RA, SA, W, U, AB)
+    // Standard letter grades across universities (S, O, A+, A, B+, B, C+, C, P, D, E, F, RA, SA, W, WD, WC, U, AB)
     private static final Pattern GRADE_PATTERN = Pattern.compile(
-            "(?:^|\\s)(O|A\\+|A|B\\+|B|C|P|S|D|E|F|RA|SA|W|U|AB|BT|AT|Bt|At|BE|AE)(?:$|\\s)",
+            "(?:^|\\s)(O|A\\+|A|B\\+|B|C\\+|C|P|S|D|E|F|RA|SA|WD|WC|W|U|AB|BT|AT|Bt|At|BE|AE)(?:$|\\s)",
             Pattern.CASE_INSENSITIVE
     );
 

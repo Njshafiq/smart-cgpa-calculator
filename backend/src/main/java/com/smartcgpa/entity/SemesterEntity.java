@@ -27,10 +27,10 @@ public class SemesterEntity {
     @Column(name = "regulation_year", nullable = false)
     private String regulationYear;
 
-    @Column(nullable = false, precision = 4, scale = 2)
+    @Column(precision = 4, scale = 2)
     private BigDecimal sgpa;
 
-    @Column(nullable = false, precision = 4, scale = 2)
+    @Column(precision = 4, scale = 2)
     private BigDecimal cgpa;
 
     @Column(name = "total_credits_registered", nullable = false)

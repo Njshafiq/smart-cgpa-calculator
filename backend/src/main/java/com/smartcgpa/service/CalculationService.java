@@ -7,8 +7,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface CalculationService {
-    int getGradePoint(String regulationYear, String grade);
-    int getGradePoint(String university, String regulationYear, String grade);
+    BigDecimal getGradePoint(String regulationYear, String grade);
+    BigDecimal getGradePoint(String university, String regulationYear, String grade);
 
     boolean isPassGrade(String regulationYear, String grade);
     boolean isPassGrade(String university, String regulationYear, String grade);

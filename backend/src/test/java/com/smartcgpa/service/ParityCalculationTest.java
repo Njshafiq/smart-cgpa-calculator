@@ -29,14 +29,14 @@ class ParityCalculationTest {
     ) {}
 
     @Test
-    void shouldMatchAll10SharedTestVectorsExactly() throws Exception {
+    void shouldMatchAllSharedTestVectorsExactly() throws Exception {
         File file = new File("../shared/test-vectors/calculation-test-vectors.json");
         if (!file.exists()) {
             file = new File("shared/test-vectors/calculation-test-vectors.json");
         }
         List<TestVector> vectors = objectMapper.readValue(file, new TypeReference<List<TestVector>>() {});
 
-        assertEquals(10, vectors.size());
+        assertEquals(12, vectors.size());
 
         for (TestVector vector : vectors) {
             List<SubjectCalculationItem> items = vector.subjects().stream()
@@ -52,12 +52,12 @@ class ParityCalculationTest {
             CalculationResultDto result = calculationService.calculateSgpa(vector.regulation(), items);
 
             assertEquals(
-                    new BigDecimal(vector.expectedSgpa()),
+                    vector.expectedSgpa() == null ? null : new BigDecimal(vector.expectedSgpa()),
                     result.gpa(),
                     "Mismatch on vector: " + vector.id()
             );
             assertEquals(
-                    new BigDecimal(vector.expectedPercentage()),
+                    vector.expectedPercentage() == null ? null : new BigDecimal(vector.expectedPercentage()),
                     result.percentageEquivalent(),
                     "Percentage mismatch on vector: " + vector.id()
             );

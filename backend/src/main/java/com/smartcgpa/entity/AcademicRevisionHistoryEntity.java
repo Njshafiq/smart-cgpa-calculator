@@ -17,16 +17,16 @@ public class AcademicRevisionHistoryEntity {
     @JoinColumn(name = "semester_id", nullable = false)
     private SemesterEntity semester;
 
-    @Column(name = "previous_sgpa", nullable = false, precision = 4, scale = 2)
+    @Column(name = "previous_sgpa", precision = 4, scale = 2)
     private BigDecimal previousSgpa;
 
-    @Column(name = "new_sgpa", nullable = false, precision = 4, scale = 2)
+    @Column(name = "new_sgpa", precision = 4, scale = 2)
     private BigDecimal newSgpa;
 
-    @Column(name = "previous_cgpa", nullable = false, precision = 4, scale = 2)
+    @Column(name = "previous_cgpa", precision = 4, scale = 2)
     private BigDecimal previousCgpa;
 
-    @Column(name = "new_cgpa", nullable = false, precision = 4, scale = 2)
+    @Column(name = "new_cgpa", precision = 4, scale = 2)
     private BigDecimal newCgpa;
 
     @Column(nullable = false, columnDefinition = "TEXT")

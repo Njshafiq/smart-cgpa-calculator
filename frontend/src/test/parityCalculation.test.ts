@@ -13,8 +13,8 @@ let passed = 0;
 
 for (const vec of vectors) {
   const result = calculateSgpa(vec.regulation, vec.subjects);
-  const actualSgpa = result.gpa.toFixed(2);
-  const actualPercent = result.percentageEquivalent.toFixed(2);
+  const actualSgpa = result.gpa === null ? null : result.gpa.toFixed(2);
+  const actualPercent = result.percentageEquivalent === null ? null : result.percentageEquivalent.toFixed(2);
   const actualEarnedCredits = result.totalCreditsEarned.toFixed(2);
 
   if (actualSgpa !== vec.expectedSgpa) {
@@ -30,4 +30,4 @@ for (const vec of vectors) {
   passed++;
 }
 
-console.log(`All ${passed}/10 cross-stack test vectors PASSED with 0.00 discrepancy.`);
+console.log(`All ${passed}/${vectors.length} cross-stack test vectors PASSED with 0.00 discrepancy.`);

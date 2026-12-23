@@ -29,8 +29,8 @@ public class SubjectEntity {
     @Column(nullable = false)
     private String grade;
 
-    @Column(name = "grade_points", nullable = false)
-    private Integer gradePoints;
+    @Column(name = "grade_points", nullable = false, precision = 4, scale = 2)
+    private BigDecimal gradePoints;
 
     @Column(name = "attempt_number")
     private Integer attemptNumber = 1;
@@ -64,8 +64,8 @@ public class SubjectEntity {
     public void setCredits(BigDecimal credits) { this.credits = credits; }
     public String getGrade() { return grade; }
     public void setGrade(String grade) { this.grade = grade; }
-    public Integer getGradePoints() { return gradePoints; }
-    public void setGradePoints(Integer gradePoints) { this.gradePoints = gradePoints; }
+    public BigDecimal getGradePoints() { return gradePoints; }
+    public void setGradePoints(BigDecimal gradePoints) { this.gradePoints = gradePoints; }
     public Integer getAttemptNumber() { return attemptNumber; }
     public void setAttemptNumber(Integer attemptNumber) { this.attemptNumber = attemptNumber; }
     public Boolean getIsBacklog() { return isBacklog; }

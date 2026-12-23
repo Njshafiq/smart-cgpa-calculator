@@ -7,15 +7,23 @@ export interface SubjectCalculationItem {
 }
 
 export interface CalculationResult {
-  gpa: number;
+  /** null when no subject has been passed yet — GPA is unavailable, never 0.00. */
+  gpa: number | null;
   totalCreditsRegistered: number;
   totalCreditsEarned: number;
   totalGradePoints: number;
-  percentageEquivalent: number;
+  percentageEquivalent: number | null;
   arrearsCount: number;
   hasArrears: boolean;
   message?: string;
 }
+
+/** Grade lists per Anna University regulation (manual entry / review). */
+export const GRADES_BY_REGULATION: Record<string, string[]> = {
+  '2025': ['S', 'A+', 'A', 'B+', 'B', 'C+', 'C', 'U', 'SA', 'WC'],
+  '2021': ['O', 'A+', 'A', 'B+', 'B', 'C', 'U', 'RA', 'SA', 'WD'],
+  '2017': ['O', 'A+', 'A', 'B+', 'B', 'RA', 'SA', 'W'],
+};
 
 export function getGradePoint(regulation: string, grade: string, university?: string): number {
   if (!grade) return 0;
@@ -23,15 +31,31 @@ export function getGradePoint(regulation: string, grade: string, university?: st
   const reg = regulation ? regulation.trim() : '2021';
   const isAnna = !university || university.toLowerCase().includes('anna');
 
-  if (isAnna && reg === '2017') {
+  if (isAnna && reg === '2025') {
+    // Anna University Academic Regulations 2025 (B = 6.5, C+ = 6)
     switch (g) {
       case 'S': return 10;
-      case 'A': return 9;
-      case 'B': return 8;
-      case 'C': return 7;
-      case 'D': return 6;
-      case 'E': return 5;
+      case 'A+': return 9;
+      case 'A': return 8;
+      case 'B+': return 7;
+      case 'B': return 6.5;
+      case 'C+': return 6;
+      case 'C': return 5;
       case 'U':
+      case 'SA':
+      case 'WC':
+      case 'AB':
+        return 0;
+      default: return 0;
+    }
+  } else if (isAnna && reg === '2017') {
+    // Anna University Regulations 2017 (no C grade; S/A/B/C/D/E is R2013)
+    switch (g) {
+      case 'O': return 10;
+      case 'A+': return 9;
+      case 'A': return 8;
+      case 'B+': return 7;
+      case 'B': return 6;
       case 'RA':
       case 'SA':
       case 'W':
@@ -51,7 +75,9 @@ export function getGradePoint(regulation: string, grade: string, university?: st
       case 'RA':
       case 'SA':
       case 'W':
+      case 'WD':
       case 'AB':
+      case 'U':
         return 0;
       default: return 0;
     }
@@ -74,6 +100,7 @@ export function getGradePoint(regulation: string, grade: string, university?: st
       case 'B':
       case 'ABOVE AVERAGE':
         return 6;
+      case 'C+':
       case 'C':
       case 'AVERAGE':
         return 5;
@@ -87,6 +114,8 @@ export function getGradePoint(regulation: string, grade: string, university?: st
       case 'U':
       case 'SA':
       case 'W':
+      case 'WD':
+      case 'WC':
       case 'AB':
       case 'FAIL':
         return 0;
@@ -101,8 +130,10 @@ export function isPassGrade(regulation: string, grade: string, university?: stri
   const reg = regulation ? regulation.trim() : '2021';
   const isAnna = !university || university.toLowerCase().includes('anna');
 
-  if (isAnna && reg === '2017') {
-    return ['S', 'A', 'B', 'C', 'D', 'E'].includes(g);
+  if (isAnna && reg === '2025') {
+    return ['S', 'A+', 'A', 'B+', 'B', 'C+', 'C'].includes(g);
+  } else if (isAnna && reg === '2017') {
+    return ['O', 'A+', 'A', 'B+', 'B'].includes(g);
   } else if (isAnna) {
     return ['O', 'A+', 'A', 'B+', 'B', 'C'].includes(g);
   } else {
@@ -112,7 +143,7 @@ export function isPassGrade(regulation: string, grade: string, university?: stri
       'A', 'VERY GOOD',
       'B+', 'GOOD',
       'B', 'ABOVE AVERAGE',
-      'C', 'AVERAGE',
+      'C+', 'C', 'AVERAGE',
       'P', 'D', 'E', 'PASS'
     ].includes(g);
   }
@@ -137,38 +168,31 @@ export function calculateSgpa(
     const cred = sub.credits || 0;
     if (cred <= 0) continue;
 
-    const gp = getGradePoint(regulation, sub.grade, university);
-    const pass = isPassGrade(regulation, sub.grade, university);
-
     totalCreditsRegistered += cred;
-    if (pass) {
+    // Official Anna University rule: GPA is over passed/cleared courses
+    // only. Failed/absent/withdrawn subjects are excluded from numerator
+    // AND denominator; they stay in the record as arrears until cleared.
+    if (isPassGrade(regulation, sub.grade, university)) {
       totalCreditsEarned += cred;
+      totalGradePoints += cred * getGradePoint(regulation, sub.grade, university);
     } else {
       arrearsCount++;
     }
-
-    totalGradePoints += cred * gp;
   }
 
-  const gpa = totalCreditsRegistered > 0
-    ? roundHalfUp(totalGradePoints / totalCreditsRegistered, 2)
-    : 0;
-
-  const percentageEquivalent = roundHalfUp(gpa * 10, 2);
-
-  const message = totalCreditsRegistered === 0
-    ? 'Semester contains only non-credit / audit courses. GPA is not applicable (0.00).'
-    : undefined;
+  const gpa = totalCreditsEarned > 0
+    ? roundHalfUp(totalGradePoints / totalCreditsEarned, 2)
+    : null;
 
   return {
     gpa,
     totalCreditsRegistered: roundHalfUp(totalCreditsRegistered, 2),
     totalCreditsEarned: roundHalfUp(totalCreditsEarned, 2),
     totalGradePoints: roundHalfUp(totalGradePoints, 2),
-    percentageEquivalent,
+    percentageEquivalent: gpa === null ? null : roundHalfUp(gpa * 10, 2),
     arrearsCount,
     hasArrears: arrearsCount > 0,
-    message,
+    message: gpa === null ? 'GPA is not applicable: no passed subjects yet.' : undefined,
   };
 }
 

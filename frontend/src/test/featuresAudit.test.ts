@@ -181,7 +181,7 @@ assert(cgpaCleared.totalCreditsRegistered === 6, 'Retaken credits must be counte
 assert(cgpaCleared.totalCreditsEarned === 6, 'Cleared arrear credits must be earned');
 assert(cgpaCleared.pendingCount === 0 && cgpaCleared.clearedCount === 1, 'Cleared arrear must not be pending');
 
-// F2 vector 2: pending RA stays in denominator at 0 points: 24/6 = 4.00.
+// Vector 2: pending RA excluded from numerator and denominator: 24/3 = 8.00.
 const cgpaPending = auditBacklogsAndRetakes(
   [{ semesterNumber: 3, subjects: [
     { subjectCode: 'CS3351', subjectName: 'Digital Principles', credits: 3, grade: 'A' },
@@ -189,8 +189,8 @@ const cgpaPending = auditBacklogsAndRetakes(
   ]}],
   '2021'
 );
-assert(cgpaPending.weightedCgpa === 4.0, `Pending RA CGPA must be 4.00, got ${cgpaPending.weightedCgpa}`);
-assert(cgpaPending.totalCreditsRegistered === 6, 'Pending arrear credits stay in denominator');
+assert(cgpaPending.weightedCgpa === 8.0, `Pending RA CGPA must be 8.00, got ${cgpaPending.weightedCgpa}`);
+assert(cgpaPending.totalCreditsRegistered === 6, 'Pending arrear credits still registered');
 assert(cgpaPending.totalCreditsEarned === 3, 'Pending arrear credits are not earned');
 assert(cgpaPending.pendingCount === 1, 'Pending arrear must be counted');
 
@@ -215,7 +215,7 @@ const cgpaRefail = auditBacklogsAndRetakes(
   '2021'
 );
 assert(cgpaRefail.pendingCount === 1 && cgpaRefail.clearedCount === 0, 'Latest failed attempt must be pending, not cleared');
-assert(cgpaRefail.weightedCgpa === 0, 'Latest RA counts at 0 points with credits in denominator');
+assert(cgpaRefail.weightedCgpa === null, 'No passed subjects: CGPA unavailable, not 0.00');
 
 // F10/F1 merge: failed re-attempt is PENDING, prior attempt preserved,
 // other subjects of the original semester untouched.
