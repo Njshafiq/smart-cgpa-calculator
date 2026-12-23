@@ -146,7 +146,7 @@ export function App() {
             {/* Center Navigation Tabs (Phase 1 Simplified: Calculator, History & Analytics) */}
             <nav
               aria-label="Main Navigation" role="tablist"
-              className="order-3 md:order-none w-full md:w-auto flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
+              className="hidden md:flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
             >
               <button
                 type="button"
@@ -178,14 +178,6 @@ export function App() {
               >
                 <LayoutDashboard className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span className="whitespace-nowrap">History<span className="hidden lg:inline"> &amp; Analytics</span></span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowGuideModal(true)}
-                className="md:hidden flex-1 justify-center whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 text-slate-600 dark:text-slate-400"
-              >
-                <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Guide</span>
               </button>
             </nav>
 
@@ -237,7 +229,9 @@ export function App() {
             </div>
           </div>
 
-          {/* Mobile Sub-Navigation Bar */}
+        </header>
+
+        {/* Mobile floating bottom nav: outside <header> so backdrop-filter on header cannot trap fixed positioning */}
           <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-50 flex items-center justify-around rounded-full glass-bar border border-white/40 dark:border-white/15 px-2 py-2 text-xs font-semibold shadow-xl shadow-[#0f2a43]/25">
             <button
               type="button"
@@ -273,12 +267,12 @@ export function App() {
               type="button"
               onClick={() => setShowGuideModal(true)}
               aria-label="View Grading Guide"
-              className="py-1.5 px-3 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
+              className="flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
             >
-              <BookOpen className="w-4 h-4" />
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Guide</span>
             </button>
           </div>
-        </header>
 
         {/* Main Content Area */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 pb-32 md:pb-9 space-y-6 sm:space-y-7 z-10">
