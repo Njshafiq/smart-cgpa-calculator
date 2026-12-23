@@ -116,10 +116,10 @@ export function App() {
       <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-900 selection:text-white">
         {/* Top Navbar */}
         <header className="sticky top-0 z-40 glass-bar border-b border-white/40 dark:border-white/10 shadow-2xs transition-all">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-18 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 md:h-[4.5rem] py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2">
             {/* Logo & Brand Title */}
             <div
-              className="flex items-center space-x-2 sm:space-x-3 cursor-pointer min-w-0"
+              className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 md:flex-none"
               onClick={() => {
                 setActiveTab('calculator');
                 setExtractedData(null);
@@ -130,14 +130,14 @@ export function App() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-lg sm:text-2xl font-black whitespace-nowrap tracking-tight text-slate-900 dark:text-slate-100">
+                  <span className="text-base sm:text-xl lg:text-2xl font-black whitespace-nowrap tracking-tight text-slate-900 dark:text-slate-100">
                     Smart <span className="text-amber-600 dark:text-amber-400">CGPA</span>
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  <span className="hidden lg:inline-flex items-center gap-1 text-[10px] whitespace-nowrap font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                     <ShieldCheck className="w-3 h-3 text-amber-600 dark:text-amber-400" /> R-2025 · R-2021 · R-2017
                   </span>
                 </div>
-                <p className="hidden md:block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <p className="hidden lg:block text-[11px] whitespace-nowrap font-medium text-slate-400 dark:text-slate-500">
                   Anna University Academic Intelligence & CGPA Engine
                 </p>
               </div>
@@ -146,7 +146,7 @@ export function App() {
             {/* Center Navigation Tabs (Phase 1 Simplified: Calculator, History & Analytics) */}
             <nav
               aria-label="Main Navigation" role="tablist"
-              className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
+              className="order-3 md:order-none w-full md:w-auto flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
             >
               <button
                 type="button"
@@ -154,7 +154,7 @@ export function App() {
                   setActiveTab('calculator');
                   setExtractedData(null);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'calculator'
                     ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -170,25 +170,33 @@ export function App() {
                   setActiveTab('dashboard');
                   setExtractedData(null);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'dashboard'
                     ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>History & Analytics</span>
+                <span className="whitespace-nowrap">History<span className="hidden lg:inline"> &amp; Analytics</span></span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGuideModal(true)}
+                className="md:hidden flex-1 justify-center whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 text-slate-600 dark:text-slate-400"
+              >
+                <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>Guide</span>
               </button>
             </nav>
 
             {/* Right User Actions & Guide */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto md:ml-0">
               <ThemeToggle />
               {/* Quick Curriculum Regulations Reference Trigger */}
               <button
                 type="button"
                 onClick={() => setShowGuideModal(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
                 title="View Anna University Grading System and Regulations"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -197,7 +205,7 @@ export function App() {
 
               {currentUser ? (
                 <div className="flex items-center space-x-2.5">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right hidden lg:block">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{currentUser.fullName}</p>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-xs">{currentUser.email}</p>
                   </div>
@@ -213,14 +221,14 @@ export function App() {
                 </div>
               ) : (
                 <div className="flex items-center space-x-2">
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     Guest Mode
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAuthModal(true)}
-                    className="px-3 sm:px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#0f2a43] text-xs font-bold rounded-xl shadow-2xs transition-all"
+                    className="px-3 sm:px-4 py-2 bg-amber-400 hover:bg-amber-300 text-[#0f2a43] text-xs font-bold whitespace-nowrap shrink-0 rounded-xl shadow-2xs transition-all"
                   >
                     Sign In
                   </button>
@@ -230,7 +238,7 @@ export function App() {
           </div>
 
           {/* Mobile Sub-Navigation Bar */}
-          <div className="md:hidden fixed bottom-3 left-3 right-3 z-50 flex items-center justify-around rounded-full glass-bar border border-white/40 dark:border-white/15 px-2 py-2 text-xs font-semibold shadow-xl shadow-[#0f2a43]/25">
+          <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-50 flex items-center justify-around rounded-full glass-bar border border-white/40 dark:border-white/15 px-2 py-2 text-xs font-semibold shadow-xl shadow-[#0f2a43]/25">
             <button
               type="button"
               onClick={() => {
@@ -273,7 +281,7 @@ export function App() {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 pb-28 md:pb-9 space-y-6 sm:space-y-7 z-10">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 pb-32 md:pb-9 space-y-6 sm:space-y-7 z-10">
           <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li><button type="button" className="hover:text-amber-600 dark:hover:text-amber-300" onClick={() => { setActiveTab('calculator'); setExtractedData(null); }}>Home</button></li>
