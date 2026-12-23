@@ -393,25 +393,25 @@ export function App() {
               {/* Active Tab Views (Phase 1 layout: Calculator has Marksheet Upload on top, Manual entry directly below) */}
               {activeTab === 'calculator' && (
                 <section className="space-y-7 animate-fadeIn">
-                  <div className="relative overflow-hidden rounded-[2rem] glass-hero text-white p-6 sm:p-9 shadow-xl shadow-[#0f2a43]/30 border border-white/15">
+                  <div className="relative overflow-hidden rounded-[2rem] glass-hero text-[#0f2a43] dark:text-white p-6 sm:p-9 shadow-xl shadow-[#0f2a43]/30 border border-white/15">
                     <div className="absolute -right-10 -top-14 w-48 h-48 rounded-full bg-white/10" />
                     <div className="absolute right-24 -bottom-20 w-40 h-40 rounded-full bg-emerald-300/20" />
                     <div className="relative max-w-2xl space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest bg-white/15 border border-white/25 rounded-full px-3 py-1">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest bg-white/60 dark:bg-white/15 border border-slate-400/50 dark:border-white/25 rounded-full px-3 py-1">
                         <Sparkles className="w-3.5 h-3.5" /> Anna University • R-2025 · R-2021 · R-2017
                       </span>
                       <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                        Your marksheet in.<br /><span className="text-[#F2B544]">Your real CGPA out.</span>
+                        Your marksheet in.<br /><span className="text-[#b45309] dark:text-[#F2B544]">Your real CGPA out.</span>
                       </h1>
-                      <p className="text-sm sm:text-base text-slate-100/90 max-w-xl">
+                      <p className="text-sm sm:text-base text-slate-700 dark:text-slate-100 max-w-xl">
                         Upload a photo or PDF, check every subject, and track arrears semester by semester. No sample data — only your records.
                       </p>
                       <ol aria-label="Progress" className="flex items-center gap-2 pt-2 text-[11px] font-bold">
                         {['Upload', 'Review', 'Result'].map((label, i) => (
                           <li key={label} className="flex items-center gap-2">
-                            <span className={`w-6 h-6 rounded-full flex items-center justify-center ${i === 0 ? 'bg-amber-400 text-[#0f2a43]' : 'bg-white/15 border border-white/30 text-white'}`}>{i + 1}</span>
+                            <span className={`w-6 h-6 rounded-full flex items-center justify-center ${i === 0 ? 'bg-amber-400 text-[#0f2a43]' : 'bg-white/70 border border-slate-400/60 text-[#0f2a43] dark:bg-white/15 dark:border-white/30 dark:text-white'}`}>{i + 1}</span>
                             <span>{label}</span>
-                            {i < 2 && <span aria-hidden="true" className="w-6 sm:w-10 h-px bg-white/40" />}
+                            {i < 2 && <span aria-hidden="true" className="w-6 sm:w-10 h-px bg-slate-500/70 dark:bg-white/40" />}
                           </li>
                         ))}
                       </ol>

@@ -173,3 +173,28 @@ body {
   background-position: 10px 0, 50px 30px, 30px 60px;
   animation: confettiFall 2.4s ease-out infinite; opacity:.85; }
 @keyframes confettiFall { from { background-position: 10px -90px, 50px -100px, 30px -70px; } to { background-position: 10px 90px, 50px 130px, 30px 70px; } }
+
+/* Contrast fix: readable letters on transparent glass, both themes */
+/* Light: faint muted slate darkened */
+.text-slate-400 { color: #475569; }
+.text-slate-500 { color: #3f4f63; }
+/* Dark: muted text brightened to slate-200/300 (85-95% white feel) */
+.dark .text-slate-400, .dark .dark\:text-slate-400,
+.dark .text-slate-500, .dark .dark\:text-slate-500 { color: #e2e8f0 !important; }
+.dark .text-slate-600, .dark .dark\:text-slate-600,
+.dark .dark\:text-slate-300 { color: #f1f5f9 !important; }
+.dark .text-slate-300 { color: #f8fafc !important; }
+/* Slightly deeper dark glass fill so bright text sits on a steadier base */
+.dark .glass-bar, .dark .glass-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.05) 38%, rgba(255,255,255,.10)),
+    rgba(10,25,47,.42);
+}
+.dark .dark\:bg-slate-900 {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.04) 38%, rgba(255,255,255,.09)),
+    rgba(10,25,47,.40) !important;
+}
+.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/70, .dark .dark\:bg-slate-800\/80, .dark .dark\:bg-slate-800\/50 {
+  background-color: rgba(15,35,60,.45) !important;
+}
