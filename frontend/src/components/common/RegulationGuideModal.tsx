@@ -23,7 +23,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-800/70">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-center justify-center text-teal-600 dark:text-teal-400">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400">
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
@@ -47,14 +47,14 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
         {/* Content */}
         <div className="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
           {/* Rule D-21 Notice */}
-          <div className="p-4 rounded-2xl bg-teal-50/80 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <h4 className="font-bold text-teal-950 dark:text-teal-200 text-xs sm:text-sm">
+              <h4 className="font-bold text-amber-950 dark:text-amber-200 text-xs sm:text-sm">
                 Rule D-21 Subject Visibility Standard
               </h4>
-              <p className="text-xs text-teal-900/80 dark:text-teal-200 leading-relaxed">
-                Wherever a course code is displayed across Smart CGPA, its complete, official university subject title is explicitly paired alongside it (<span className="font-mono font-bold">[CODE] — [FULL NAME]</span>). No course is rendered as a standalone ambiguous code.
+              <p className="text-xs text-amber-900/80 dark:text-amber-200 leading-relaxed">
+                Wherever a subject code is displayed across Smart CGPA, its complete, official university subject title is explicitly paired alongside it (<span className="font-mono font-bold">[CODE] — [FULL NAME]</span>). No subject is rendered as a standalone ambiguous code.
               </p>
             </div>
           </div>
@@ -62,7 +62,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
           {/* Grade Points Scale Table */}
           <div className="space-y-2">
             <h4 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Grade Point Scale Comparison</span>
             </h4>
             <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
@@ -77,13 +77,13 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-xs">
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                    <td className="py-2 px-4 font-mono font-bold text-teal-700 dark:text-teal-300">O / S</td>
+                    <td className="py-2 px-4 font-mono font-bold text-amber-700 dark:text-amber-300">O / S</td>
                     <td className="py-2 px-4 font-mono font-bold">10</td>
                     <td className="py-2 px-4 text-emerald-700 dark:text-emerald-300 font-semibold">Outstanding</td>
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2025 (S), R-2021/R-2017 (O)</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                    <td className="py-2 px-4 font-mono font-bold text-teal-700 dark:text-teal-300">A+</td>
+                    <td className="py-2 px-4 font-mono font-bold text-amber-700 dark:text-amber-300">A+</td>
                     <td className="py-2 px-4 font-mono font-bold">9</td>
                     <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Excellent</td>
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">All regulations</td>
@@ -95,7 +95,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 & R-2017</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                    <td className="py-2 px-4 font-mono font-bold text-teal-600 dark:text-teal-400">B+</td>
+                    <td className="py-2 px-4 font-mono font-bold text-amber-600 dark:text-amber-400">B+</td>
                     <td className="py-2 px-4 font-mono font-bold">7</td>
                     <td className="py-2 px-4 text-slate-700 dark:text-slate-300" >Good</td>
                     <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021</td>
@@ -126,13 +126,13 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
           {/* Formulas */}
           <div className="space-y-2">
             <h4 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Calculation Formulas</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block mb-1">Semester SGPA Formula:</span>
-                <p className="font-mono text-teal-700 dark:text-teal-300 font-semibold">
+                <p className="font-mono text-amber-700 dark:text-amber-300 font-semibold">
                   SGPA = Σ(Credit × GradePoint) / Σ(Cleared Credits)
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -156,7 +156,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition-colors shadow-xs"
+            className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors shadow-xs"
           >
             Got It
           </button>

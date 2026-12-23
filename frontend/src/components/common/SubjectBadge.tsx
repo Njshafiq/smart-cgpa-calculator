@@ -16,7 +16,7 @@ export const SubjectBadge: React.FC<SubjectBadgeProps> = ({
 
   return (
     <div className={`inline-flex items-center gap-2 text-xs ${className}`}>
-      <span className="font-mono font-bold text-teal-700 dark:text-teal-300 bg-teal-50/90 dark:bg-teal-950/50 px-2.5 py-1 rounded-lg border border-teal-200/70 dark:border-teal-800 shadow-2xs tracking-tight shrink-0">
+      <span className="font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/50 px-2.5 py-1 rounded-lg border border-amber-200/70 dark:border-amber-800 shadow-2xs tracking-tight shrink-0">
         {code}
       </span>
       <span className="text-slate-300 dark:text-slate-600 font-bold">•</span>

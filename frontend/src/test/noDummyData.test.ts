@@ -11,8 +11,8 @@ const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
 for (const dummy of ['HS3152', 'MA3151', 'Professional English - I', 'Reset Standard Sem 1', 'Elective Course']) {
   assert(!calc.includes(dummy), `Calculator must not ship dummy data: ${dummy}`);
 }
-assert(calc.includes('useState<SubjectCalculationItem[]>([])'), 'Calculator starts with no courses');
-assert(calc.includes('No courses added yet'), 'Calculator shows honest empty state');
+assert(calc.includes('useState<SubjectCalculationItem[]>([])'), 'Calculator starts with no subjects');
+assert(calc.includes('No subjects added yet'), 'Calculator shows honest empty state');
 assert(dash.includes('No semester records yet'), 'Dashboard shows honest empty state');
 assert(dash.includes('Nothing is pre-filled'), 'Dashboard states nothing is pre-filled');
 assert(app.includes('Your real CGPA out'), 'Refreshed hero is present');

@@ -134,6 +134,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
     }
 
     setIsProcessing(true);
+    let stageTimers: ReturnType<typeof setTimeout>[] = [];
 
     // Mark as uploading
     setFileQueue((prev) =>
@@ -153,11 +154,30 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         )
       );
       const uploadFile = await compressImageForUpload(pendingItem.file);
-      setFileQueue((prev) =>
-        prev.map((item) =>
-          item.id === pendingItem.id ? { ...item, statusMessage: 'Extracting subjects…' } : item
-        )
-      );
+      const setStage = (statusMessage: string) =>
+        setFileQueue((prev) =>
+          prev.map((item) => (item.id === pendingItem.id ? { ...item, statusMessage } : item))
+        );
+      // Honest progress stages: the exact backend route (Gemini Vision vs
+      // OCR) is decided server-side, so image stages name both possibilities
+      // instead of claiming one; PDFs go through PDF text / Tesseract OCR.
+      const isPdf = pendingItem.file.type === 'application/pdf';
+      setStage('Uploading…');
+      stageTimers = [
+        setTimeout(() => setStage('Checking document…'), 1500),
+        setTimeout(
+          () =>
+            setStage(
+              isPdf
+                ? 'PDF / Tesseract OCR working…'
+                : useAiExtraction
+                  ? 'Gemini Vision / OCR working…'
+                  : 'Tesseract OCR working…'
+            ),
+          4000
+        ),
+        setTimeout(() => setStage('Extracting subjects…'), 9000),
+      ];
       // Fresh FormData per attempt: a consumed request body must never be reused.
       const buildFormData = () => {
         const formData = new FormData();
@@ -263,6 +283,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         throw new Error(err.detail || err.message || `Server returned ${res.status}`);
       }
 
+      stageTimers.forEach(clearTimeout);
       const data = await res.json();
 
       // A busy partial reaching here has exhausted its auto-retries: the
@@ -310,6 +331,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         return updated;
       });
     } catch (err: any) {
+      stageTimers.forEach(clearTimeout);
       setFileQueue((prev) => {
         const updated = prev.map((item) =>
           item.id === pendingItem.id
@@ -364,12 +386,12 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
               <h2 className="font-bold text-slate-900 dark:text-slate-100 text-lg sm:text-xl tracking-tight">
                 Import Marksheets
               </h2>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800">
-                <Sparkles className="w-3 h-3 text-teal-600 dark:text-teal-400" /> Multi-File & Vision OCR
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800">
+                <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Multi-File & Vision OCR
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Drag & drop semester grade sheets, PDFs, or scanned photos. Courses and grades are extracted automatically.
+              Drag & drop semester grade sheets, PDFs, or scanned photos. Subjects and grades are extracted automatically.
             </p>
           </div>
 
@@ -398,7 +420,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         {/* AI Privacy & Consent Notice */}
         <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 rounded-2xl p-4 space-y-3">
           <div className="flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
+            <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1 text-xs sm:text-sm flex-1">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200">AI-Powered Marksheet Extraction (Google Gemini)</span>
@@ -410,7 +432,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                       setUseAiExtraction(e.target.checked);
                       if (!e.target.checked) setGlobalError(null);
                     }}
-                    className="rounded border-slate-300 dark:border-slate-600 text-teal-600 dark:text-teal-400 focus:ring-teal-500 cursor-pointer"
+                    className="rounded border-slate-300 dark:border-slate-600 text-amber-600 dark:text-amber-400 focus:ring-amber-500 cursor-pointer"
                   />
                   <span>Enable AI Vision</span>
                 </label>
@@ -431,7 +453,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                   setAiConsentGranted(e.target.checked);
                   if (e.target.checked) setGlobalError(null);
                 }}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-teal-600 dark:text-teal-400 focus:ring-teal-500 cursor-pointer"
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-amber-600 dark:text-amber-400 focus:ring-amber-500 cursor-pointer"
               />
               <label htmlFor="ai-privacy-consent" className="text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">Required Consent:</span> I consent to transmitting marksheet images to Google Gemini for academic data extraction.
@@ -456,10 +478,10 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
               fileInputRef.current?.click();
             }
           }}
-          className={`border-2 border-dashed rounded-2xl p-7 sm:p-9 text-center transition-all cursor-pointer relative overflow-hidden focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:outline-none ${
+          className={`border-2 border-dashed rounded-2xl p-7 sm:p-9 text-center transition-all cursor-pointer relative overflow-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
             isDragging
-              ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/50 scale-[0.995]'
-              : 'border-slate-300 dark:border-slate-600 hover:border-teal-400 hover:bg-teal-50/20 dark:hover:bg-teal-950/50 bg-slate-50/50 dark:bg-slate-800/50'
+              ? 'border-amber-600 bg-amber-50/70 dark:bg-amber-950/50 scale-[0.995]'
+              : 'border-slate-300 dark:border-slate-600 hover:border-amber-400 hover:bg-amber-50/20 dark:hover:bg-amber-950/50 bg-slate-50/50 dark:bg-slate-800/50'
           }`}
         >
           <input
@@ -472,7 +494,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
           />
 
           <div className="space-y-3 pointer-events-none">
-            <div className="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto shadow-inner">
               {isProcessing ? (
                 <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
@@ -482,7 +504,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
 
             <div>
               <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
-                <span className="text-teal-600 dark:text-teal-400 font-bold hover:underline">Choose files</span> or drag and drop semester marksheets
+                <span className="text-amber-600 dark:text-amber-400 font-bold hover:underline">Choose files</span> or drag and drop semester marksheets
               </p>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                 Single or multiple files • PDF, PNG, JPG up to 15MB each
@@ -499,7 +521,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                 Queue Status: {completedItems.length} of {fileQueue.length} files parsed
               </span>
               {pendingCount > 0 && (
-                <span className="flex items-center gap-1.5 text-teal-600 dark:text-teal-400 font-medium">
+                <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing document...
                 </span>
               )}
@@ -517,7 +539,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                         : item.status === 'error'
                         ? 'bg-rose-50/50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200'
                         : item.status === 'uploading'
-                        ? 'bg-teal-50/40 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800 text-teal-950 dark:text-teal-200'
+                        ? 'bg-amber-50/40 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-200'
                         : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
                     }`}
                   >
@@ -554,7 +576,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           {item.status === 'uploading' && item.statusMessage && (
                             <>
                               <span>•</span>
-                              <span className="text-teal-600 dark:text-teal-400 truncate max-w-xs" role="status">{item.statusMessage}</span>
+                              <span className="text-amber-600 dark:text-amber-400 truncate max-w-xs" role="status">{item.statusMessage}</span>
                             </>
                           )}
                         </div>
@@ -569,7 +591,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                       )}
 
                       {item.status === 'uploading' && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-600 dark:text-teal-400 px-2 py-0.5">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 px-2 py-0.5">
                           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing...
                         </span>
                       )}
@@ -579,7 +601,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           type="button"
                           onClick={() => handleRetryItem(item.id)}
                           aria-label={`Retry extraction for ${item.file.name}`}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition"
                         >
                           <RefreshCw className="w-3.5 h-3.5" /> Retry
                         </button>
@@ -615,7 +637,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
             <button
               type="button"
               onClick={handleProceedToReview}
-              className="w-full sm:w-auto px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-teal-200"
+              className="w-full sm:w-auto px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-amber-200"
             >
               <span>
                 Review & Confirm {completedItems.length} Marksheet{completedItems.length > 1 ? 's' : ''}
