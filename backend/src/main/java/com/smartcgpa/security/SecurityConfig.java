@@ -46,6 +46,11 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
+        // Vercel Preview deployments of this frontend get a unique
+        // *.vercel.app origin per branch; allow only this project's
+        // preview hostnames so uploads work from previews too.
+        config.setAllowedOriginPatterns(List.of(
+                "https://smart-cgpa-calculator-frontend-*.vercel.app"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Client-Id"));
         config.setExposedHeaders(List.of("Retry-After"));
