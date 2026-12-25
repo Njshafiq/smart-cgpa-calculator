@@ -377,7 +377,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     // --- Round 7: handwriting/print routing probe ---
     /**
      * Cheap printed-vs-handwriting detector: ONE downscaled OCR probe pass
-     * (<=900px, <=4s) scored for subject-code hits, academic keywords and
+     * (<=1100px, <=4s) scored for subject-code hits, academic keywords and
      * readable words. Printed marksheets OCR cleanly (codes + keywords);
      * handwriting (especially sideways) produces few/no code hits and
      * garbled words. Routing: printed -> free OCR pipeline, no Gemini call
@@ -406,8 +406,10 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     /** "ocr-accept" (probe text good enough), "ocr" (printed, full OCR), or "vision". */
     static String routeForProbe(String text) {
         int[] sc = probeScores(text);
-        if (sc[0] >= 4) return "ocr-accept";
-        if (sc[0] >= 3 || (sc[0] >= 2 && sc[1] >= 3)) return "ocr";
+        if (sc[0] >= 3) return "ocr-accept";
+        // Printed sheets often OCR-misread one code letter (CS->C), so
+        // 2 codes, or academic keywords + readable words, still = printed.
+        if (sc[0] >= 2 || (sc[1] >= 3 && sc[2] >= 15) || (sc[0] >= 1 && sc[1] >= 2)) return "ocr";
         return "vision";
     }
 
@@ -424,7 +426,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private String probeOcrTextLocked(BufferedImage orig, long deadlineMs, String requestId) {
         try {
-            BufferedImage small = com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(orig, 900);
+            BufferedImage small = com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(orig, 1100);
             BufferedImage norm = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(small);
             ITesseract tesseract = createTesseractInstance();
             if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe) {
