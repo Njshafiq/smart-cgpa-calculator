@@ -113,31 +113,31 @@ export function App() {
         <SplashScreen onComplete={() => setShowSplash(false)} />
       )}
 
-      <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#ccfbf1_0%,#f0fdfa_38%,#f8fafc_72%)] dark:bg-[radial-gradient(ellipse_at_top,#042f2e_0%,#020617_55%)] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-teal-500 selection:text-white">
+      <div className="min-h-screen bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-900 selection:text-white">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-700 shadow-2xs transition-all">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+        <header className="sticky top-3 z-40 glass-bar mx-3 sm:mx-6 rounded-[28px] shadow-xl shadow-black/20 transition-all">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 md:h-[4.5rem] py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2">
             {/* Logo & Brand Title */}
             <div
-              className="flex items-center space-x-3 cursor-pointer"
+              className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 md:flex-none"
               onClick={() => {
                 setActiveTab('calculator');
                 setExtractedData(null);
               }}
             >
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 rotate-3 shrink-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#0f2a43] to-[#1d4e79] ring-1 ring-amber-400/60 text-white flex items-center justify-center shadow-lg shadow-amber-600/30 rotate-3 shrink-0">
                 <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-                    Smart <span className="text-teal-600 dark:text-teal-400">CGPA</span>
+                  <span className="text-base sm:text-xl lg:text-2xl font-black whitespace-nowrap tracking-tight text-slate-900 dark:text-slate-100">
+                    Smart <span className="text-amber-600 dark:text-amber-400">CGPA</span>
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                    <ShieldCheck className="w-3 h-3 text-teal-600 dark:text-teal-400" /> R-2021 & R-2017
+                  <span className="hidden lg:inline-flex items-center gap-1 text-[10px] whitespace-nowrap font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <ShieldCheck className="w-3 h-3 text-amber-600 dark:text-amber-400" /> R-2025 · R-2021 · R-2017
                   </span>
                 </div>
-                <p className="hidden md:block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <p className="hidden lg:block text-[11px] whitespace-nowrap font-medium text-slate-400 dark:text-slate-500">
                   Anna University Academic Intelligence & CGPA Engine
                 </p>
               </div>
@@ -145,9 +145,8 @@ export function App() {
 
             {/* Center Navigation Tabs (Phase 1 Simplified: Calculator, History & Analytics) */}
             <nav
-              role="navigation"
-              aria-label="Main Navigation"
-              className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
+              aria-label="Main Navigation" role="tablist"
+              className="hidden md:flex items-center gap-1 overflow-x-auto bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner"
             >
               <button
                 type="button"
@@ -155,13 +154,13 @@ export function App() {
                   setActiveTab('calculator');
                   setExtractedData(null);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'calculator'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
+                    ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                <Calculator className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <Calculator className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Calculator</span>
               </button>
 
@@ -171,25 +170,25 @@ export function App() {
                   setActiveTab('dashboard');
                   setExtractedData(null);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'dashboard'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs font-extrabold'
+                    ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                <LayoutDashboard className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                <span>History & Analytics</span>
+                <LayoutDashboard className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span className="whitespace-nowrap">History<span className="hidden lg:inline"> &amp; Analytics</span></span>
               </button>
             </nav>
 
             {/* Right User Actions & Guide */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto md:ml-0">
               <ThemeToggle />
               {/* Quick Curriculum Regulations Reference Trigger */}
               <button
                 type="button"
                 onClick={() => setShowGuideModal(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
                 title="View Anna University Grading System and Regulations"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -198,7 +197,7 @@ export function App() {
 
               {currentUser ? (
                 <div className="flex items-center space-x-2.5">
-                  <div className="text-right hidden sm:block">
+                  <div className="text-right hidden lg:block">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{currentUser.fullName}</p>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-xs">{currentUser.email}</p>
                   </div>
@@ -214,14 +213,14 @@ export function App() {
                 </div>
               ) : (
                 <div className="flex items-center space-x-2">
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     Guest Mode
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAuthModal(true)}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-all"
+                    className="px-4 sm:px-5 py-2 bg-[#F2B544] hover:bg-amber-300 text-[#0f2a43] text-xs font-extrabold whitespace-nowrap shrink-0 rounded-full shadow-2xs transition-all"
                   >
                     Sign In
                   </button>
@@ -230,22 +229,24 @@ export function App() {
             </div>
           </div>
 
-          {/* Mobile Sub-Navigation Bar */}
-          <div className="md:hidden fixed bottom-3 left-3 right-3 z-50 flex items-center justify-around rounded-3xl border border-teal-200/80 dark:border-teal-900 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-2 py-2 text-xs font-semibold shadow-xl shadow-teal-900/10">
+        </header>
+
+        {/* Mobile floating bottom nav: outside <header> so backdrop-filter on header cannot trap fixed positioning */}
+          <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-50 flex items-center justify-around rounded-full glass-bar border border-white/40 dark:border-white/15 px-2 py-2 text-xs font-semibold shadow-xl shadow-[#0f2a43]/25">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('calculator');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'calculator'
-                  ? 'text-teal-700 dark:text-teal-300 font-bold bg-teal-50 dark:bg-teal-950/50 border border-teal-100 dark:border-teal-900'
+                  ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               <Calculator className="w-3.5 h-3.5" />
-              <span>Calculator</span>
+              <span>Calc</span>
             </button>
             <button
               type="button"
@@ -253,9 +254,9 @@ export function App() {
                 setActiveTab('dashboard');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-lg flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'dashboard'
-                  ? 'text-teal-700 dark:text-teal-300 font-bold bg-teal-50 dark:bg-teal-950/50 border border-teal-100 dark:border-teal-900'
+                  ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -266,15 +267,34 @@ export function App() {
               type="button"
               onClick={() => setShowGuideModal(true)}
               aria-label="View Grading Guide"
-              className="py-1.5 px-3 text-slate-500 dark:text-slate-400 hover:text-teal-600 dark:hover:text-teal-400"
+              className="flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
             >
-              <BookOpen className="w-4 h-4" />
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Guide</span>
             </button>
           </div>
-        </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9 pb-24 md:pb-9 space-y-7 z-10">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 pb-32 md:pb-9 space-y-6 sm:space-y-7 z-10">
+          <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li><button type="button" className="hover:text-amber-600 dark:hover:text-amber-300" onClick={() => { setActiveTab('calculator'); setExtractedData(null); }}>Home</button></li>
+              <li aria-hidden="true">/</li>
+              <li aria-current={extractedData ? undefined : 'page'} className={!extractedData ? 'text-slate-900 dark:text-slate-100' : ''}>{activeTab === 'dashboard' ? 'History & Analytics' : 'Calculator'}</li>
+              {extractedData && (<><li aria-hidden="true">/</li><li aria-current="page" className="text-slate-900 dark:text-slate-100">Review subjects</li></>)}
+            </ol>
+          </nav>
+          {extractedData && (
+            <ol aria-label="Progress" className="glass-card flex items-center gap-2 rounded-2xl px-4 py-3 text-[11px] font-bold">
+              {['Upload', 'Review', 'Result'].map((label, i) => (
+                <li key={label} className="flex items-center gap-2">
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center ${i === 1 ? 'bg-amber-400 text-[#0f2a43]' : i === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>{i === 0 ? '✓' : i + 1}</span>
+                  <span>{label}</span>
+                  {i < 2 && <span aria-hidden="true" className="w-6 sm:w-10 h-px bg-slate-300 dark:bg-slate-600" />}
+                </li>
+              ))}
+            </ol>
+          )}
           {/* Extracted Marksheet Review Mode */}
           {extractedData ? (
             <div className="space-y-5 animate-fadeIn">
@@ -282,13 +302,13 @@ export function App() {
                 <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 rounded-3xl p-5 space-y-3.5 shadow-2xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-2xl bg-teal-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-teal-600/20 font-mono">
+                      <div className="w-10 h-10 rounded-2xl bg-amber-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-amber-600/20 font-mono">
                         {currentBatchIndex + 1}/{batchQueue.length}
                       </div>
                       <div>
                         <h4 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                           Reviewing Marksheet {currentBatchIndex + 1} of {batchQueue.length}
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
                             Semester {batchQueue[currentBatchIndex]?.semesterNumber || '?'}
                           </span>
                           {batchQueue[currentBatchIndex]?.isSaved && (
@@ -318,7 +338,7 @@ export function App() {
                         type="button"
                         disabled={currentBatchIndex === batchQueue.length - 1}
                         onClick={() => handleNavigateDocument(currentBatchIndex + 1)}
-                        className="px-4 py-2 text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-900/50 hover:bg-teal-200/70 dark:hover:bg-teal-800/60 rounded-xl transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-4 py-2 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/50 hover:bg-amber-200/70 dark:hover:bg-amber-800/60 rounded-xl transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Next <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -339,11 +359,11 @@ export function App() {
                           onClick={() => handleNavigateDocument(idx)}
                           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 border ${
                             isActive
-                              ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 border-teal-300 dark:border-teal-700 shadow-xs font-bold ring-2 ring-teal-500/10'
+                              ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 shadow-xs font-bold ring-2 ring-amber-500/10'
                               : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
                           }`}
                         >
-                          <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500'}`} />
+                          <FileText className={`w-3.5 h-3.5 ${isActive ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`} />
                           <span className="truncate max-w-[140px]">
                             {doc.fileName || `Doc ${idx + 1}`} (Sem {doc.semesterNumber || '?'})
                           </span>
@@ -373,24 +393,28 @@ export function App() {
               {/* Active Tab Views (Phase 1 layout: Calculator has Marksheet Upload on top, Manual entry directly below) */}
               {activeTab === 'calculator' && (
                 <section className="space-y-7 animate-fadeIn">
-                  <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 text-white p-6 sm:p-9 shadow-xl shadow-teal-700/20">
+                  <div className="relative overflow-hidden rounded-[2rem] glass-hero text-[#0f2a43] dark:text-white p-6 sm:p-9 shadow-xl shadow-[#0f2a43]/30 border border-white/15">
                     <div className="absolute -right-10 -top-14 w-48 h-48 rounded-full bg-white/10" />
                     <div className="absolute right-24 -bottom-20 w-40 h-40 rounded-full bg-emerald-300/20" />
                     <div className="relative max-w-2xl space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest bg-white/15 border border-white/25 rounded-full px-3 py-1">
-                        <Sparkles className="w-3.5 h-3.5" /> Anna University • R-2021 & R-2017
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest bg-white/60 dark:bg-white/15 border border-slate-400/50 dark:border-white/25 rounded-full px-3 py-1">
+                        <Sparkles className="w-3.5 h-3.5" /> Anna University • R-2025 · R-2021 · R-2017
                       </span>
                       <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                        Your marksheet in.<br />Your real CGPA out.
+                        Your marksheet in.<br /><span className="text-[#b45309] dark:text-[#F2B544]">Your real CGPA out.</span>
                       </h1>
-                      <p className="text-sm sm:text-base text-teal-50/90 max-w-xl">
+                      <p className="text-sm sm:text-base text-slate-700 dark:text-slate-100 max-w-xl">
                         Upload a photo or PDF, check every subject, and track arrears semester by semester. No sample data — only your records.
                       </p>
-                      <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
-                        <span className="bg-white text-teal-800 rounded-full px-3 py-1.5">1 · Upload</span>
-                        <span className="bg-white/15 border border-white/25 rounded-full px-3 py-1.5">2 · Review subjects</span>
-                        <span className="bg-white/15 border border-white/25 rounded-full px-3 py-1.5">3 · Save & track</span>
-                      </div>
+                      <ol aria-label="Progress" className="flex items-center gap-2 pt-2 text-[11px] font-bold">
+                        {['Upload', 'Review', 'Result'].map((label, i) => (
+                          <li key={label} className="flex items-center gap-2">
+                            <span className={`w-6 h-6 rounded-full flex items-center justify-center ${i === 0 ? 'bg-amber-400 text-[#0f2a43]' : 'bg-white/70 border border-slate-400/60 text-[#0f2a43] dark:bg-white/15 dark:border-white/30 dark:text-white'}`}>{i + 1}</span>
+                            <span>{label}</span>
+                            {i < 2 && <span aria-hidden="true" className="w-6 sm:w-10 h-px bg-slate-500/70 dark:bg-white/40" />}
+                          </li>
+                        ))}
+                      </ol>
                     </div>
                   </div>
                   {/* 1. Marksheet Upload Section */}
@@ -423,10 +447,10 @@ export function App() {
         </main>
 
         {/* Modern Minimal Academic Footer */}
-        <footer className="bg-white dark:bg-slate-900 border-t border-slate-200/90 dark:border-slate-700 py-6 text-center text-xs text-slate-500 dark:text-slate-400 mt-auto z-10">
+        <footer className="glass-bar border-t border-slate-200/90 dark:border-slate-700 py-6 text-center text-xs text-slate-500 dark:text-slate-400 mt-auto z-10">
           <div className="max-w-7xl mx-auto px-4 space-y-1.5">
             <p className="font-semibold text-slate-700 dark:text-slate-300">
-              Smart CGPA Academic Platform • Anna University Regulations 2021 & 2017
+              Smart CGPA Academic Platform • Anna University Regulations 2025, 2021 & 2017
             </p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
               Deterministic Half-Up GPA Calculation Engine • Multimodal Document OCR • Rule D-21 Verified

@@ -5,7 +5,14 @@
  * In production (e.g. Vercel): VITE_API_BASE_URL is set to the deployed Render backend URL
  * (e.g. https://smart-cgpa-backend.onrender.com).
  */
-export const API_BASE_URL: string = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const envApiBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+// Vercel Preview deployments do not inherit the Production-scoped
+// VITE_API_BASE_URL, so apiUrl() would POST to the preview's own static
+// host (SPA rewrite) and Vercel answers 405. On any *.vercel.app host with
+// no env override, talk to the production Render backend directly; the
+// backend CORS config allows this project's preview origins.
+const isVercelHost = typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app');
+export const API_BASE_URL: string = envApiBaseUrl || (isVercelHost ? 'https://smart-cgpa-backend.onrender.com' : '');
 
 export function apiUrl(endpoint: string): string {
   const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;

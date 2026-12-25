@@ -546,7 +546,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
     (s) => s.credits === null || s.credits === undefined || isNaN(Number(s.credits))
   );
 
-  // SGPA is calculated ONLY for current semester courses (arrear courses excluded per Anna University regulations)
+  // SGPA is calculated ONLY for current semester subjects (arrear subjects excluded per Anna University regulations)
   const currentSemesterSubjects = subjects.filter((s) => !s.isArrear);
   const arrearSubjects = subjects.filter((s) => !!s.isArrear);
 
@@ -823,7 +823,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         <div>
           <div className="flex items-center space-x-2">
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Review & Verify Academic Marksheet</h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
               University-Agnostic
             </span>
           </div>
@@ -836,7 +836,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             onClick={() => setShowEvidencePanel(!showEvidencePanel)}
             className={`text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition ${
               showEvidencePanel
-                ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800'
+                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70'
             }`}
           >
@@ -864,14 +864,14 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Building2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <Building2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
               University & Institution Identification
             </span>
           </div>
           <button
             onClick={() => setShowMetadata(!showMetadata)}
-            className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 font-semibold flex items-center gap-1"
+            className="text-xs text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 font-semibold flex items-center gap-1"
           >
             <span>{showMetadata ? 'Collapse Details' : 'Edit Document Details'}</span>
             {showMetadata ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -1019,7 +1019,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <div className="text-xs space-y-1">
             <span className="font-bold block">Extraction Requires Student Confirmation</span>
             <p className="text-amber-800 dark:text-amber-300">
-              Some fields have missing credits or require verification. Confirm or edit courses below before saving.
+              Some fields have missing credits or require verification. Confirm or edit subjects below before saving.
               Saving will ask you to explicitly confirm the rows listed here.
             </p>
             {extractionWarnings.length > 0 && (
@@ -1056,7 +1056,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <div className="lg:col-span-4 space-y-2 flex flex-col bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 shadow-xs">
             <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center space-x-1.5 font-bold">
-                <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Original Marksheet</span>
               </div>
               <div className="flex items-center space-x-1">
@@ -1106,7 +1106,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                 Extracted Subjects ({subjects.length})
               </span>
-              <span className="text-[10px] bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-full font-bold border border-teal-200 dark:border-teal-800">
+              <span className="text-[10px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-200 dark:border-amber-800">
                 Rule D-21 Verified
               </span>
             </div>
@@ -1144,7 +1144,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       onClick={() => setSelectedIndex(idx)}
                       className={`cursor-pointer transition ${
                         isSelected
-                          ? 'bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-500 ring-inset'
+                          ? 'bg-amber-50/90 dark:bg-amber-950/50 ring-2 ring-amber-500 ring-inset'
                           : hasConflict
                           ? 'bg-amber-50/50 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/50'
                           : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
@@ -1206,7 +1206,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                               <div className="absolute left-0 top-full mt-1 w-80 max-h-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                                 {autocompleteLoading ? (
                                   <div className="p-3 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-                                    <div className="animate-spin w-3.5 h-3.5 border-2 border-teal-600 border-t-transparent rounded-full" />
+                                    <div className="animate-spin w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full" />
                                     <span>Searching curriculum...</span>
                                   </div>
                                 ) : autocompleteResults.length > 0 ? (
@@ -1218,11 +1218,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                                         e.stopPropagation();
                                         selectAutocompleteSuggestion(idx, sug);
                                       }}
-                                      className="w-full text-left px-3 py-2 hover:bg-teal-50/70 dark:hover:bg-teal-950/50 transition flex items-start justify-between gap-2 text-xs"
+                                      className="w-full text-left px-3 py-2 hover:bg-amber-50/70 dark:hover:bg-amber-950/50 transition flex items-start justify-between gap-2 text-xs"
                                     >
                                       <div>
                                         <div className="flex items-center gap-1.5">
-                                          <span className="font-mono font-bold text-teal-700 dark:text-teal-300 text-[11px] bg-teal-50 dark:bg-teal-950/50 px-1.5 py-0.5 rounded">
+                                          <span className="font-mono font-bold text-amber-700 dark:text-amber-300 text-[11px] bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded">
                                             {sug.subjectCode}
                                           </span>
                                           {sug.category && (
@@ -1358,13 +1358,13 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <div className={`space-y-3 flex flex-col ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} border-l border-slate-200 dark:border-slate-700 pl-0 lg:pl-4`}>
             <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center space-x-1.5">
-                <BookOpen className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                   Curriculum Evidence
                 </h3>
               </div>
               {selectedSubject && (
-                <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+                <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
                   {selectedSubject.subjectCode}
                 </span>
               )}
@@ -1372,7 +1372,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
             {!isAnnaUniv ? (
               <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center text-xs text-slate-600 dark:text-slate-400 space-y-2 bg-slate-50 dark:bg-slate-800/70">
-                <Building2 className="w-7 h-7 text-teal-500 dark:text-teal-400 mx-auto" />
+                <Building2 className="w-7 h-7 text-amber-500 dark:text-amber-400 mx-auto" />
                 <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
                   {effectiveUniversity}
                 </p>
@@ -1393,7 +1393,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </div>
                     {selectedSubject.evidence && (
                       <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
-                        {selectedSubject.evidence.category || 'Course'}
+                        {selectedSubject.evidence.category || 'Subject'}
                       </span>
                     )}
                   </div>
@@ -1409,7 +1409,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                     </div>
                     <div>
                       <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block">Official</span>
-                      <span className="font-black text-teal-700 dark:text-teal-300 text-xs">
+                      <span className="font-black text-amber-700 dark:text-amber-300 text-xs">
                         {selectedSubject.evidence && Number(selectedSubject.evidence.credits) > 0
                           ? `${selectedSubject.evidence.credits} cr`
                           : 'Not Verified'}
@@ -1434,7 +1434,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                         <button
                           type="button"
                           onClick={() => applyOfficialCredits(selectedIndex)}
-                          className="w-full mt-1 py-1 px-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded text-[10px] shadow-sm transition"
+                          className="w-full mt-1 py-1 px-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded text-[10px] shadow-sm transition"
                         >
                           Adopt Official ({selectedSubject.evidence.credits})
                         </button>
@@ -1475,7 +1475,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           <button
                             type="button"
                             onClick={scrollToEvidenceHighlight}
-                            className="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/50 px-1.5 py-0.5 rounded border border-teal-200 dark:border-teal-800 transition inline-flex items-center gap-0.5"
+                            className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800 transition inline-flex items-center gap-0.5"
                             title="Scroll and center on highlighted syllabus row"
                           >
                             <Target className="w-2.5 h-2.5" />
@@ -1533,7 +1533,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                                 width: `${selectedSubject.evidence.boundingBox.width * 100}%`,
                                 height: `${Math.max(selectedSubject.evidence.boundingBox.height * 100, 1.8)}%`,
                               }}
-                              className="absolute border-2 border-teal-600 bg-teal-500/30 rounded-xs shadow-md ring-4 ring-teal-400/60 pointer-events-none transition-all duration-300"
+                              className="absolute border-2 border-amber-600 bg-amber-500/30 rounded-xs shadow-md ring-4 ring-amber-400/60 pointer-events-none transition-all duration-300"
                             />
                           )}
                         </div>
@@ -1542,7 +1542,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                   </div>
                 ) : evidenceLoading ? (
                   <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
-                    <div className="animate-spin w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full mx-auto" />
+                    <div className="animate-spin w-5 h-5 border-2 border-amber-600 border-t-transparent rounded-full mx-auto" />
                     <span>Searching official curriculum sources...</span>
                   </div>
                 ) : (
@@ -1576,7 +1576,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         <div className="flex items-center space-x-6 text-sm">
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Calculated SGPA</span>
-            <span className="text-2xl font-black text-teal-700 dark:text-teal-300">{calculated.gpa !== null ? calculated.gpa.toFixed(2) : '—'}</span>
+            <span className="text-2xl font-black text-amber-700 dark:text-amber-300">{calculated.gpa !== null ? calculated.gpa.toFixed(2) : '—'}</span>
           </div>
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Percentage</span>
@@ -1606,7 +1606,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <button
             onClick={handleSave}
             disabled={saving || hasMissingCredits}
-            className="inline-flex items-center space-x-2 px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center space-x-2 px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save className="w-4 h-4" />
             <span>
