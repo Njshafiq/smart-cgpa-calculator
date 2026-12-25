@@ -319,3 +319,57 @@ html:not(.dark) .glass-bar, html:not(.dark) .glass-card, html:not(.dark) .glass-
   text-shadow: 0 1px 8px rgba(255,255,255,.65);
 }
 html:not(.dark) .bg-white { background-color: rgba(255,255,255,.48) !important; backdrop-filter: blur(20px) saturate(1.7); -webkit-backdrop-filter: blur(20px) saturate(1.7); }
+
+/* ===== Readability pass 3 (2026-12-25): light-mode letters =====
+   Amber/emerald/rose 300-400 shades were only brightened for dark;
+   in light they sat faint on clear glass. Darken every light shade,
+   keep glass clear, raise light card fill slightly. */
+html:not(.dark) .text-amber-200, html:not(.dark) .text-amber-300,
+html:not(.dark) .text-amber-400, html:not(.dark) .text-amber-500 { color: #92400e !important; }
+html:not(.dark) .text-emerald-200, html:not(.dark) .text-emerald-300,
+html:not(.dark) .text-emerald-400, html:not(.dark) .text-emerald-500 { color: #047857 !important; }
+html:not(.dark) .text-rose-200, html:not(.dark) .text-rose-300,
+html:not(.dark) .text-rose-400, html:not(.dark) .text-rose-500,
+html:not(.dark) .text-red-300, html:not(.dark) .text-red-400 { color: #be123c !important; }
+html:not(.dark) .text-blue-300, html:not(.dark) .text-blue-400 { color: #1d4ed8 !important; }
+html:not(.dark) .text-violet-400 { color: #6d28d9 !important; }
+html:not(.dark) .text-slate-200, html:not(.dark) .text-slate-300 { color: #475569 !important; }
+html:not(.dark) .glass-bar, html:not(.dark) .glass-card, html:not(.dark) .glass-hero {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.24) 34%, rgba(255,255,255,.40)),
+    rgba(255,255,255,.52);
+}
+html:not(.dark) .bg-white { background-color: rgba(255,255,255,.68) !important; }
+
+/* ===== Pass 4 (2026-12-25): inner cards fully transparent glass =====
+   Shafiq: inner cards/divisions transparent glass, not dark/opaque
+   coloured; light theme also glass. Letters keep pass-3 contrast. */
+html:not(.dark) .glass-bar, html:not(.dark) .glass-card, html:not(.dark) .glass-hero {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 34%, rgba(255,255,255,.16)),
+    rgba(255,255,255,.16) !important;
+  backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  border: 1.5px solid rgba(255,255,255,.85);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.9), 0 12px 40px rgba(15,42,67,.12);
+}
+html:not(.dark) .bg-white { background-color: rgba(255,255,255,.20) !important; backdrop-filter: blur(20px) saturate(1.7); -webkit-backdrop-filter: blur(20px) saturate(1.7); }
+html:not(.dark) .bg-slate-50, html:not(.dark) .bg-slate-50\/50, html:not(.dark) .bg-slate-50\/60,
+html:not(.dark) .bg-slate-100, html:not(.dark) .bg-slate-100\/80,
+html:not(.dark) .bg-amber-50, html:not(.dark) .bg-amber-50\/40, html:not(.dark) .bg-amber-50\/60,
+html:not(.dark) .bg-amber-50\/70, html:not(.dark) .bg-amber-50\/80, html:not(.dark) .bg-amber-50\/90,
+html:not(.dark) .bg-emerald-50, html:not(.dark) .bg-emerald-50\/60 {
+  background-color: rgba(255,255,255,.22) !important;
+  backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+}
+.dark .glass-bar, .dark .glass-card, .dark .glass-hero {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.03) 34%, rgba(255,255,255,.08)),
+    rgba(255,255,255,.04) !important;
+}
+.dark .dark\:bg-slate-900 { background: rgba(255,255,255,.04) !important; }
+.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/50, .dark .dark\:bg-slate-800\/70,
+.dark .dark\:bg-slate-800\/80, .dark .dark\:bg-amber-950\/50, .dark .dark\:bg-amber-950\/20,
+.dark .dark\:bg-amber-900\/50, .dark .dark\:bg-emerald-950\/50, .dark .dark\:bg-rose-950\/50 {
+  background-color: rgba(255,255,255,.05) !important;
+  backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+}
