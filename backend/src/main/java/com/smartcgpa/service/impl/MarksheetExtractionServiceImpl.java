@@ -377,7 +377,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     // --- Round 7: handwriting/print routing probe ---
     /**
      * Cheap printed-vs-handwriting detector: ONE downscaled OCR probe pass
-     * (<=1100px, <=4s) scored for subject-code hits, academic keywords and
+     * (<=800px, <=8s; Render 0.1 CPU probe needs the slice) scored for subject-code hits, academic keywords and
      * readable words. Printed marksheets OCR cleanly (codes + keywords);
      * handwriting (especially sideways) produces few/no code hits and
      * garbled words. Routing: printed -> free OCR pipeline, no Gemini call
@@ -426,11 +426,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     private String probeOcrTextLocked(BufferedImage orig, long deadlineMs, String requestId) {
         try {
-            BufferedImage small = com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(orig, 1100);
+            BufferedImage small = com.smartcgpa.service.ocr.ImageNormalizationUtil.downscaleToCap(orig, 800);
             BufferedImage norm = com.smartcgpa.service.ocr.ImageNormalizationUtil.normalizeForOcr(small);
             ITesseract tesseract = createTesseractInstance();
             if (tesseract instanceof com.smartcgpa.service.ocr.SafeTesseract safe) {
-                safe.setOcrTimeoutMs(Math.max(250L, Math.min(4_000L, remainingMs(deadlineMs))));
+                safe.setOcrTimeoutMs(Math.max(250L, Math.min(8_000L, remainingMs(deadlineMs))));
             }
             String text = tesseract.doOCR(norm);
             if (norm != small) norm.flush();
