@@ -49,13 +49,23 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
   };
 
   // Extract student and institution metadata from user profile or semester records
-  const firstSem = semesters[0] || {};
-  const studentName = currentUser?.fullName || 'Guest Student';
-  const registerNumber = currentUser?.registerNumber || firstSem.registerNumber || 'Guest Session (Local)';
-  const degree = currentUser?.degree || firstSem.degree || 'B.E. / B.Tech';
-  const department = currentUser?.department || firstSem.departmentName || 'Engineering & Technology';
-  const college = currentUser?.college || firstSem.institutionName || 'Anna University Affiliated / Autonomous Institution';
-  const regulation = currentUser?.regulation || firstSem.regulationYear || firstSem.regulation || '2021';
+  // Metadata may live on any semester record (extraction saves branch /
+  // degree / period per semester), not only the first.
+  const firstWith = (keys: string[]) => {
+    for (const sem of semesters) {
+      for (const k of keys) {
+        if (sem?.[k]) return sem[k];
+      }
+    }
+    return undefined;
+  };
+  const studentName = currentUser?.fullName || firstWith(['studentName']) || 'Guest Student';
+  const registerNumber = currentUser?.registerNumber || firstWith(['registerNumber']) || 'Guest Session (Local)';
+  const degree = currentUser?.degree || firstWith(['degree']) || 'B.E. / B.Tech';
+  const department = currentUser?.department || firstWith(['departmentName', 'department', 'branch']) || 'Engineering & Technology';
+  const college = currentUser?.college || firstWith(['institutionName', 'college']) || 'Anna University Affiliated / Autonomous Institution';
+  const regulation = currentUser?.regulation || firstWith(['regulationYear', 'regulation']) || '2021';
+  const summaries = auditResult.semesterSummaries || [];
   const generatedDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -250,7 +260,13 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                 </span>
               </div>
               <span className="text-[10px] block mt-1">
-                {auditResult.clearedCount > 0 ? `${auditResult.clearedCount} Arrear(s) Cleared` : 'Zero Active Arrears'}
+                {auditResult.pendingCount > 0
+                  ? auditResult.clearedCount > 0
+                    ? `${auditResult.clearedCount} Arrear(s) Cleared`
+                    : 'Active backlog — clear to raise CGPA'
+                  : auditResult.clearedCount > 0
+                    ? `${auditResult.clearedCount} Arrear(s) Cleared`
+                    : 'Zero Active Arrears'}
               </span>
             </div>
           </div>
@@ -263,8 +279,11 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
             </h2>
 
             {semesters.map((sem, sIdx) => {
-              const semSubjects = sem.subjects || [];
-              const semSgpa = sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—';
+              const summary = summaries.find((x) => x.semesterNumber === Number(sem.semesterNumber));
+              const semSubjects = summary ? summary.subjects : sem.subjects || [];
+              const semSgpa = summary?.historicalSgpa != null ? summary.historicalSgpa.toFixed(2) : sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—';
+              const adjustedSgpa = summary?.adjustedSgpa;
+              const examPeriod = summary?.examinationPeriod || sem.examinationPeriod;
               return (
                 <div key={sIdx} className="academic-report-semester border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                   {/* Semester Bar */}
@@ -276,10 +295,18 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                       <span className="text-xs px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 font-extrabold font-mono text-amber-800 dark:text-amber-300">
                         SGPA: {semSgpa}
                       </span>
+                      {adjustedSgpa != null && adjustedSgpa.toFixed(2) !== semSgpa && (
+                        <span className="text-xs px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 font-extrabold font-mono text-emerald-800 dark:text-emerald-300">
+                          Adjusted SGPA: {adjustedSgpa.toFixed(2)}
+                        </span>
+                      )}
+                      {examPeriod && (
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{examPeriod}</span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 font-mono">
-                      <span>Credits Earned: {sem.totalCreditsEarned} / {sem.totalCreditsRegistered}</span>
+                      <span>Credits Earned: {summary ? summary.creditsEarned : sem.totalCreditsEarned} / {summary ? summary.creditsRegistered : sem.totalCreditsRegistered}</span>
                       <span>Regulation: R-{sem.regulationYear || regulation}</span>
                     </div>
                   </div>

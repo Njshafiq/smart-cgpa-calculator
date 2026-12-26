@@ -22,6 +22,8 @@ export interface GuestSemester {
   universityName?: string;
   institutionName?: string;
   departmentName?: string;
+  studentName?: string;
+  registerNumber?: string;
   degree?: string;
   academicYear?: string;
   examinationPeriod?: string;

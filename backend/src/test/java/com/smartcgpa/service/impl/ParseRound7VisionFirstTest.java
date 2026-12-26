@@ -165,7 +165,8 @@ class ParseRound7VisionFirstTest {
     private static final String PRINTED_PROBE = "ANNA UNIVERSITY\nSemester 1\nSubject Grade\n"
             + "HS3152 Professional English B+\nMA3151 Matrices and Calculus C\n"
             + "PH3151 Engineering Physics B+\nCY3151 Engineering Chemistry B+\n"
-            + "GE3151 Problem Solving and Python Programming B";
+            + "GE3151 Problem Solving and Python Programming B\n"
+            + "CS3151 Programming in C A";
     private static final String HANDWRITTEN_PROBE = "ere, Honitoge oof Tomile GE 2152! ME it Dy thon fohonatos";
 
     @Test

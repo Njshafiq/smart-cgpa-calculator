@@ -83,10 +83,34 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         initKeys();
     }
 
+    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+    /**
+     * A blank/quoted/"models/"-prefixed GEMINI_MODEL from the host env
+     * otherwise builds ".../models/:generateContent" (or a quoted model
+     * name) and every call 404s. Normalize to a bare model id, falling
+     * back to the default when unset/blank.
+     */
+    public static String sanitizeModelName(String model) {
+        if (model == null) return DEFAULT_MODEL;
+        String cleaned = model.trim().replaceAll("^['\"]+|['\"]+$", "").trim();
+        if (cleaned.startsWith("models/")) {
+            cleaned = cleaned.substring("models/".length()).trim();
+        }
+        return cleaned.isBlank() ? DEFAULT_MODEL : cleaned;
+    }
+
+    /** Strip whitespace/surrounding quotes pasted into GEMINI_API_KEY. */
+    public static String sanitizeApiKey(String key) {
+        if (key == null) return "";
+        return key.trim().replaceAll("^['\"]+|['\"]+$", "").trim();
+    }
+
     private void initKeys() {
+        this.modelName = sanitizeModelName(this.modelName);
         if (apiKey != null && !apiKey.isBlank()) {
             this.apiKeys = Arrays.stream(apiKey.split(","))
-                    .map(String::trim)
+                    .map(GeminiVisionProvider::sanitizeApiKey)
                     .filter(k -> !k.isBlank())
                     .toList();
             this.configured = !this.apiKeys.isEmpty();
@@ -343,6 +367,13 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         if (statusCode == 401 || statusCode == 403) {
             circuitBreaker.recordFailure();
             return errorResult("Gemini API authentication failed (HTTP " + statusCode + "). Check GEMINI_API_KEY.");
+        }
+        if (statusCode == 400) {
+            // Bad request (malformed payload / unsupported image / invalid
+            // key format): distinct from auth/quota/model so logs and the
+            // user warning do not collapse into a generic failure.
+            circuitBreaker.recordFailure();
+            return errorResult("Gemini API bad request (HTTP 400).");
         }
         if (statusCode == 404) {
             // Distinct from auth/quota: almost always a wrong GEMINI_MODEL.

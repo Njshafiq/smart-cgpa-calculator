@@ -92,13 +92,13 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
                     <td className="py-2 px-4 font-mono font-bold text-blue-700 dark:text-blue-300">A</td>
                     <td className="py-2 px-4 font-mono font-bold">8</td>
                     <td className="py-2 px-4 text-slate-700 dark:text-slate-300">Very Good</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021 & R-2017</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">All regulations</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-amber-600 dark:text-amber-400">B+</td>
                     <td className="py-2 px-4 font-mono font-bold">7</td>
                     <td className="py-2 px-4 text-slate-700 dark:text-slate-300" >Good</td>
-                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">R-2021</td>
+                    <td className="py-2 px-4 text-slate-500 dark:text-slate-400">All regulations</td>
                   </tr>
                   <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
                     <td className="py-2 px-4 font-mono font-bold text-violet-600 dark:text-violet-400">B</td>

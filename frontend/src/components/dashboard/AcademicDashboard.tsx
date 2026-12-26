@@ -342,7 +342,8 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
               </div>
 
               {semesters.map((sem, sIdx) => {
-                const sgpaVal = Number(sem.sgpa || 0);
+                const summary = auditResult.semesterSummaries?.find((x) => x.semesterNumber === Number(sem.semesterNumber));
+                const sgpaVal = Number(summary?.historicalSgpa ?? sem.sgpa ?? 0);
                 const heightPercent = Math.max(5, Math.min(100, (sgpaVal / 10) * 100));
                 return (
                   <div
@@ -351,8 +352,8 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                   >
                     {/* Tooltip on Hover */}
                     <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1 pointer-events-none whitespace-nowrap z-20 shadow-md">
-                      <p className="font-bold font-mono">SGPA: {sem.sgpa != null ? sgpaVal.toFixed(2) : '—'}</p>
-                      <p className="text-[10px] text-slate-300 dark:text-slate-600">Credits: {sem.totalCreditsEarned}</p>
+                      <p className="font-bold font-mono">SGPA: {sgpaVal ? sgpaVal.toFixed(2) : '—'}{summary?.adjustedSgpa != null && summary.adjustedSgpa.toFixed(2) !== sgpaVal.toFixed(2) ? ` (Adjusted ${summary.adjustedSgpa.toFixed(2)})` : ''}</p>
+                      <p className="text-[10px] text-slate-300 dark:text-slate-600">Credits: {summary ? summary.creditsEarned : sem.totalCreditsEarned}</p>
                     </div>
 
                     {/* Bar */}
@@ -534,7 +535,10 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            {semesters.map((sem, idx) => (
+            {semesters.map((sem, idx) => {
+              const summary = auditResult.semesterSummaries?.find((x) => x.semesterNumber === Number(sem.semesterNumber));
+              const displaySubjects = summary ? summary.subjects : sem.subjects;
+              return (
               <div
                 key={idx}
                 className="border border-slate-200/90 dark:border-slate-700 rounded-2xl overflow-hidden shadow-2xs transition-all"
@@ -558,10 +562,15 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                       Semester {sem.semesterNumber}
                     </span>
                     <span className="text-xs px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-extrabold font-mono shadow-2xs">
-                      SGPA: {sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—'}
+                      SGPA: {summary?.historicalSgpa != null ? summary.historicalSgpa.toFixed(2) : sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—'}
                     </span>
+                    {summary?.adjustedSgpa != null && summary.historicalSgpa != null && summary.adjustedSgpa.toFixed(2) !== summary.historicalSgpa.toFixed(2) && (
+                      <span className="text-xs px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-extrabold font-mono shadow-2xs">
+                        Adjusted: {summary.adjustedSgpa.toFixed(2)}
+                      </span>
+                    )}
                     <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono">
-                      Credits: {sem.totalCreditsEarned} / {sem.totalCreditsRegistered}
+                      Credits: {summary ? summary.creditsEarned : sem.totalCreditsEarned} / {summary ? summary.creditsRegistered : sem.totalCreditsRegistered}
                     </span>
                     {sem.hasArrears && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300">
@@ -590,10 +599,10 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                   </div>
                 </div>
 
-                {expandedSem === idx && sem.subjects && (
+                {expandedSem === idx && displaySubjects && (
                   <div className="p-4 sm:p-5 space-y-3 border-t border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {sem.subjects.map((sub: any, sIdx: number) => (
+                      {displaySubjects.map((sub: any, sIdx: number) => (
                         <div
                           key={sIdx}
                           className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800"
@@ -611,7 +620,8 @@ export const AcademicDashboard: React.FC<AcademicDashboardProps> = ({
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
