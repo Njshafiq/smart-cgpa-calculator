@@ -56,7 +56,9 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   const [fileQueue, setFileQueue] = useState<UploadedMarksheetResult[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const [useAiExtraction, setUseAiExtraction] = useState(true);
+  // Default OFF: AI Vision must never be pre-enabled while consent is
+  // unchecked. The student opts in, then grants consent.
+  const [useAiExtraction, setUseAiExtraction] = useState(false);
   const [aiConsentGranted, setAiConsentGranted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,8 +88,14 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      addFilesToQueue(Array.from(e.target.files));
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    // Always clear the input value: browsers fire no change event when the
+    // user re-selects the same file, so after a consent block (or a removed
+    // / failed file) picking that same marksheet again silently did
+    // nothing. Resetting here makes every selection a fresh change event.
+    e.target.value = '';
+    if (files.length > 0) {
+      addFilesToQueue(files);
     }
   };
 
@@ -518,7 +526,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
               <span>
-                Queue Status: {completedItems.length} of {fileQueue.length} files parsed
+                <span role="status" aria-live="polite">Queue Status: {completedItems.length} of {fileQueue.length} files parsed{pendingCount > 0 ? ' — server busy/waking retries run automatically; use Retry if a file errors' : ''}</span>
               </span>
               {pendingCount > 0 && (
                 <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
@@ -576,7 +584,7 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                           {item.status === 'uploading' && item.statusMessage && (
                             <>
                               <span>•</span>
-                              <span className="text-amber-600 dark:text-amber-400 truncate max-w-xs" role="status">{item.statusMessage}</span>
+                              <span className="text-amber-700 dark:text-amber-300 font-semibold break-words" role="status" aria-live="polite">{item.statusMessage}</span>
                             </>
                           )}
                         </div>

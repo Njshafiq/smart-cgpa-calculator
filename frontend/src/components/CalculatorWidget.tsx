@@ -108,6 +108,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   const validSubjects = subjects.filter(
     (s) => s.subjectCode.trim() && s.subjectName.trim() && s.credits > 0 && s.grade
   );
+  const hasIncompleteRow = subjects.length > 0 && validSubjects.length < subjects.length;
   const canSave = validSubjects.length > 0 && validSubjects.length === subjects.length;
 
   const handleSaveToHistory = async () => {
@@ -161,6 +162,9 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
         }
       }
 
+      // Clear the form so saving the next semester cannot copy this
+      // semester's subjects into it (cumulative duplication).
+      setSubjects([]);
       if (onSemesterSaved) {
         onSemesterSaved();
       }
@@ -337,7 +341,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                   result.hasArrears ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'
                 }`}
               >
-                {subjects.length === 0 ? 'No subjects yet' : result.hasArrears ? `Only ${result.arrearsCount} remaining` : 'All Clear! Semma da 🎉'}
+                {subjects.length === 0 ? 'No subjects yet' : hasIncompleteRow ? 'Incomplete' : result.hasArrears ? `Only ${result.arrearsCount} remaining` : 'All Clear! Semma da 🎉'}
               </span>
             </div>
 
@@ -346,7 +350,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                 result.hasArrears ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
               }`}
             >
-              {subjects.length === 0 ? 'Add your subjects below' : result.hasArrears ? 'You can do it 💪' : 'Every subject cleared. You got it!'}
+              {subjects.length === 0 ? 'Add your subjects below' : hasIncompleteRow ? 'Fill code, name, credits and grade for every subject' : result.hasArrears ? 'You can do it 💪' : 'Every subject cleared. You got it!'}
             </span>
           </div>
         </div>

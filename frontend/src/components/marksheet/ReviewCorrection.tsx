@@ -629,6 +629,8 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         totalCreditsEarned: calculated.totalCreditsEarned,
         universityName: effectiveUniversity,
         institutionName,
+        studentName,
+        registerNumber,
         departmentName: department,
         degree,
         academicYear,
@@ -817,7 +819,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const isPdf = extractionData.fileType === 'application/pdf';
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden space-y-6 p-6">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden space-y-6 p-3 sm:p-6 w-full max-w-full min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 gap-3">
         <div>
@@ -831,7 +833,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             Extract academic information first, verify university and curriculum second, and calculate GPA deterministically.
           </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <button
             onClick={() => setShowEvidencePanel(!showEvidencePanel)}
             className={`text-xs font-semibold px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition ${
@@ -846,6 +848,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           <div className="flex items-center space-x-2">
             <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Semester:</span>
             <select
+              aria-label="Semester number"
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(parseInt(e.target.value))}
               className="text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
@@ -884,6 +887,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               University
             </label>
             <select
+              aria-label="University"
               value={selectedUniversity}
               onChange={(e) => {
                 setSelectedUniversity(e.target.value);
@@ -902,6 +906,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             {selectedUniversity === 'Other / Autonomous Institution' && (
               <input
                 type="text"
+                aria-label="Custom university or institution name"
                 placeholder="Enter university or institution name"
                 value={customUniversity}
                 onChange={(e) => setCustomUniversity(e.target.value)}
@@ -916,6 +921,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             </label>
             <input
               type="text"
+              aria-label="College or institution"
               placeholder="e.g. College of Engineering"
               value={institutionName}
               onChange={(e) => setInstitutionName(e.target.value)}
@@ -929,6 +935,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             </label>
             {isAnnaUniv ? (
               <select
+                aria-label="Regulation or grading scale"
                 value={regulation}
                 onChange={(e) => setRegulation(e.target.value)}
                 className="w-full text-xs font-bold border rounded-lg px-2.5 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
@@ -940,6 +947,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             ) : (
               <input
                 type="text"
+                aria-label="Regulation or grading scale"
                 placeholder="e.g. Standard 10-Point Scale"
                 value={regulation}
                 onChange={(e) => setRegulation(e.target.value)}
@@ -950,11 +958,12 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         </div>
 
         {showMetadata && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-700">
             <div>
               <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Student Name</label>
               <input
                 type="text"
+                aria-label="Student name"
                 value={studentName}
                 placeholder="Optional"
                 onChange={(e) => setStudentName(e.target.value)}
@@ -965,6 +974,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               <label className="text-[10px] uppercase font-semibold text-slate-500 dark:text-slate-400 block">Register / Roll No</label>
               <input
                 type="text"
+                aria-label="Register or roll number"
                 value={registerNumber}
                 placeholder="Optional"
                 onChange={(e) => setRegisterNumber(e.target.value)}
@@ -976,6 +986,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               <div className="flex gap-1 mt-0.5">
                 <input
                   type="text"
+                  aria-label="Degree"
                   value={degree}
                   placeholder="Degree"
                   onChange={(e) => setDegree(e.target.value)}
@@ -983,10 +994,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                 />
                 <input
                   type="text"
+                  aria-label="Department or branch"
                   value={department}
                   placeholder="Department / Branch"
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="flex-1 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="flex-1 min-w-0 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
               </div>
             </div>
@@ -995,17 +1007,19 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               <div className="flex gap-1 mt-0.5">
                 <input
                   type="text"
+                  aria-label="Examination period"
                   value={examinationPeriod}
                   placeholder="Period"
                   onChange={(e) => setExaminationPeriod(e.target.value)}
-                  className="flex-1 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="flex-1 min-w-0 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
                 <input
                   type="text"
+                  aria-label="Academic year"
                   value={academicYear}
                   placeholder="Year"
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-20 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+                  className="w-20 shrink-0 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
               </div>
             </div>
@@ -1049,11 +1063,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       )}
 
       {/* Main 3-Column Review Grid (Left: Original Document, Center: Extracted Subjects, Right: Curriculum Evidence) */}
-      <div className={`grid gap-5 ${fileUrl && showEvidencePanel ? 'lg:grid-cols-12' : showEvidencePanel ? 'lg:grid-cols-12' : 'grid-cols-1'}`}>
+      <div className={`grid grid-cols-1 gap-5 min-w-0 ${fileUrl && showEvidencePanel ? 'lg:grid-cols-12' : showEvidencePanel ? 'lg:grid-cols-12' : ''}`}>
 
         {/* PANEL 1 (LEFT): Original Uploaded Document Preview */}
         {fileUrl && (
-          <div className="lg:col-span-4 space-y-2 flex flex-col bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 shadow-xs">
+          <div className="lg:col-span-4 space-y-2 flex flex-col min-w-0 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 shadow-xs">
             <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center space-x-1.5 font-bold">
                 <FileText className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -1100,7 +1114,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         )}
 
         {/* PANEL 2 (CENTER): Extracted Subjects Table */}
-        <div className={`space-y-3 flex flex-col ${fileUrl && showEvidencePanel ? 'lg:col-span-5' : fileUrl ? 'lg:col-span-8' : showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
+        <div className={`space-y-3 flex flex-col min-w-0 ${fileUrl && showEvidencePanel ? 'lg:col-span-5' : fileUrl ? 'lg:col-span-8' : showEvidencePanel ? 'lg:col-span-7' : 'col-span-1'}`}>
           <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center space-x-2">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
@@ -1113,8 +1127,8 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
             <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Click row to inspect evidence</span>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs bg-white dark:bg-slate-900">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto max-w-full border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs bg-white dark:bg-slate-900">
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="bg-slate-50/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <tr>
                   {/* Delete first so it is visible on mobile without
@@ -1171,6 +1185,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                         >
                           <input
                             type="text"
+                            aria-label={`Subject code for row ${idx + 1}${sub.subjectName ? ` — ${sub.subjectName}` : ''}`}
                             value={sub.subjectCode}
                             onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
                             className="w-20 px-1.5 py-1 text-xs font-mono font-bold border rounded bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
@@ -1182,6 +1197,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                           <div className="relative flex-1">
                             <input
                               type="text"
+                              aria-label={`Subject name for row ${idx + 1}${sub.subjectCode ? ` (${sub.subjectCode})` : ''}`}
                               value={sub.subjectName}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -1203,7 +1219,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                             />
                             {/* Autocomplete Suggestions Dropdown */}
                             {showAutocomplete && autocompleteIndex === idx && (
-                              <div className="absolute left-0 top-full mt-1 w-80 max-h-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                              <div className="absolute left-0 top-full mt-1 w-[min(20rem,80vw)] max-h-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                                 {autocompleteLoading ? (
                                   <div className="p-3 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
                                     <div className="animate-spin w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full" />
@@ -1261,6 +1277,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       <td className="py-2.5 px-2.5 space-y-1">
                         <div className="flex items-center gap-1">
                           <input
+                            aria-label={`Credits for ${sub.subjectCode || `row ${idx + 1}`}${sub.subjectName ? ` — ${sub.subjectName}` : ''}`}
                             type="number"
                             step="0.5"
                             min="0"
@@ -1307,6 +1324,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                       <td className="py-2.5 px-2">
                         <input
                           type="text"
+                          aria-label={`Grade for ${sub.subjectCode || `row ${idx + 1}`}${sub.subjectName ? ` — ${sub.subjectName}` : ''}`}
                           value={sub.grade}
                           onChange={(e) => updateSubject(idx, 'grade', e.target.value.toUpperCase())}
                           className="w-11 px-1 py-1 text-xs border rounded bg-white dark:bg-slate-900 font-black text-center text-slate-800 dark:text-slate-200"
@@ -1355,7 +1373,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
 
         {/* PANEL 3 (RIGHT): Official Curriculum Evidence */}
         {showEvidencePanel && (
-          <div className={`space-y-3 flex flex-col ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} border-l border-slate-200 dark:border-slate-700 pl-0 lg:pl-4`}>
+          <div className={`space-y-3 flex flex-col min-w-0 ${fileUrl ? 'lg:col-span-3' : 'lg:col-span-5'} lg:border-l border-slate-200 dark:border-slate-700 pl-0 lg:pl-4`}>
             <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center space-x-1.5">
                 <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -1572,8 +1590,8 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         </div>
       )}
 
-      <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center space-x-6 text-sm">
+      <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 min-w-0">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm min-w-0">
           <div>
             <span className="text-xs text-slate-500 dark:text-slate-400 block">Calculated SGPA</span>
             <span className="text-2xl font-black text-amber-700 dark:text-amber-300">{calculated.gpa !== null ? calculated.gpa.toFixed(2) : '—'}</span>
@@ -1596,17 +1614,17 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={saving || hasMissingCredits}
-            className="inline-flex items-center space-x-2 px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex flex-1 sm:flex-none items-center justify-center space-x-2 px-5 py-2.5 text-xs font-bold text-white bg-amber-800 hover:bg-amber-900 dark:bg-amber-800 dark:hover:bg-amber-700 rounded-lg shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed min-w-0"
           >
             <Save className="w-4 h-4" />
             <span>

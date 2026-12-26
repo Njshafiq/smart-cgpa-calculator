@@ -217,9 +217,21 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                 r.extractionWarnings(), r.timedOut());
     }
 
+    /**
+     * Only clean results are cacheable. A result carrying warnings
+     * (quota/circuit/incomplete OCR) must not be cached: Retry with the
+     * same file otherwise returned the same OCR-only result for 30
+     * minutes and Gemini was never actually retried.
+     */
+    static boolean isCacheableResult(ExtractionResultDto result) {
+        return result != null && !result.timedOut()
+                && result.subjects() != null && !result.subjects().isEmpty()
+                && (result.extractionWarnings() == null
+                    || result.extractionWarnings().isEmpty());
+    }
+
     private void cacheResult(String key, ExtractionResultDto result) {
-        if (key == null || result == null || result.timedOut()
-                || result.subjects() == null || result.subjects().isEmpty()) {
+        if (key == null || !isCacheableResult(result)) {
             return;
         }
         resultCache.put(key, new CachedResult(result, System.currentTimeMillis()));
@@ -406,7 +418,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     /** "ocr-accept" (probe text good enough), "ocr" (printed, full OCR), or "vision". */
     static String routeForProbe(String text) {
         int[] sc = probeScores(text);
-        if (sc[0] >= 3) return "ocr-accept";
+        // Accept the 800px probe text as final only when it already shows
+        // a full typical semester (>=6 codes). Accepting at >=3 silently
+        // dropped subjects the downscaled probe missed (printed 6-subject
+        // sheet returned 4/6 with no full OCR ever running); below 6 the
+        // printed route still avoids Gemini but runs full-resolution OCR.
+        if (sc[0] >= 6) return "ocr-accept";
         // Printed sheets often OCR-misread one code letter (CS->C), so
         // 2 codes, or academic keywords + readable words, still = printed.
         if (sc[0] >= 2 || (sc[1] >= 3 && sc[2] >= 15) || (sc[0] >= 1 && sc[1] >= 2)) return "ocr";
@@ -480,6 +497,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     + "please tap Retry and verify manually.";
             case "no-image" -> "AI Vision could not run because no readable page image was available; "
                     + "please verify manually.";
+            // Deliberate printed-sheet routing (Gemini reserved for
+            // handwriting) must not be reported as Gemini being down:
+            // reason "available" previously fell into the default below
+            // and produced a false "currently unavailable" warning.
+            case "available", "printed-route" -> "AI Vision was not used for this printed sheet, "
+                    + "so only OCR was used. Please verify no subjects are missing before saving.";
             default -> "AI Vision is currently unavailable, so only OCR was used; please verify manually.";
         };
     }
@@ -503,6 +526,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         }
         if (m.contains("not configured")) return "not-configured";
         if (m.contains("404") || m.contains("model not found")) return "model-404";
+        if (m.contains("400") || m.contains("bad request")) return "bad-request";
         if (m.contains("circuit")) return "circuit-open";
         if (m.contains("timed out") || m.contains("timeout")) return "timeout";
         if (m.contains("parse") && m.contains("response")) return "bad-response";
@@ -520,6 +544,8 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     + "please verify manually.";
             case "model-404" -> "AI Vision model was not found on the server, so only OCR was used; "
                     + "please verify manually.";
+            case "bad-request" -> "AI Vision rejected the image request, so only OCR was used. "
+                    + "Please tap Retry with a smaller, clearer image and verify manually.";
             case "server-5xx" -> "AI Vision service returned a server error, so only OCR was used. "
                     + "Please tap Retry and verify manually.";
             case "timeout" -> "AI Vision timed out, so only OCR was used. "
@@ -543,20 +569,20 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     // Pattern 1: Classical 4-token with explicit credits, e.g. "CS3351 Digital Principles 4.0 A+"
     private static final Pattern SUBJECT_LINE_PATTERN = Pattern.compile(
-            "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(.+?)\\s+([0-9](?:\\.[0-9])?)\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U)(?:$|\\s)",
+            "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(.+?)\\s+([0-9](?:\\.[0-9])?)\\s+(O|S|A\\+|A|B\\+|B|C\\+|C|RA|SA|W|U)(?:$|\\s)",
             Pattern.CASE_INSENSITIVE
     );
 
     // Pattern 2: Anna University provisional table row:
     // e.g. "03 CS3352 Data Science B+ Pass" or "1 CCS341 Data Warehousing B+ Pass" or "CCS341 Data Warehousing B+ Pass"
     private static final Pattern ANNA_UNIV_ROW_WITH_SEM_PATTERN = Pattern.compile(
-            "^(\\d+)\\s+(\\d+)\\s+([A-Za-z0-9]{5,7})\\s+(.+?)\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U|P|S|D|E|F|AB|BE|AE|BT|AT|OO)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
+            "^(\\d+)\\s+(\\d+)\\s+([A-Za-z0-9]{5,7})\\s+(.+?)\\s+(O|S|A\\+|A|B\\+|B|C\\+|C|RA|SA|W|U|P|D|E|F|AB|BE|AE|BT|AT|OO)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
             Pattern.CASE_INSENSITIVE
     );
 
     // Fallback pattern without explicit semester column (e.g. S.No + Code + Name + Grade + Pass)
     private static final Pattern ANNA_UNIV_ROW_PATTERN = Pattern.compile(
-            "^(?:([0-9]{1,2})\\s+)?([A-Za-z0-9]{5,7})\\s+(.+?)\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U|P|S|D|E|F|AB|BE|AE|BT|AT|OO)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
+            "^(?:([0-9]{1,2})\\s+)?([A-Za-z0-9]{5,7})\\s+(.+?)\\s+(O|S|A\\+|A|B\\+|B|C\\+|C|RA|SA|W|U|P|D|E|F|AB|BE|AE|BT|AT|OO)\\s+(?:Pass|Fail|RA|Cleared|Completed|PASS|FAIL)\\b",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -576,11 +602,12 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
     // Pattern 3: Short 2-token: "CS3351 A+" or "CS3351 B+ PASS"
     private static final Pattern SHORT_SUBJECT_PATTERN = Pattern.compile(
-            "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(O|A\\+|A|B\\+|B|C|RA|SA|W|U)(?:$|\\s)",
+            "(?:^|\\s)([A-Z]{2,4}\\d{3,4})\\s+(O|S|A\\+|A|B\\+|B|C\\+|C|RA|SA|W|U)(?:$|\\s)",
             Pattern.CASE_INSENSITIVE
     );
 
-    private static final Pattern REGISTER_NO_PATTERN = Pattern.compile("(?i)(?:Register\\s*(?:No\\.?)?\\s*[:\\.]?\\s*)?(\\d{11,12})\\b");
+    private static final Pattern REGISTER_NO_PATTERN = Pattern.compile("(?i)Register\\s*(?:No\\.?|Number)?\\s*[:\\.]?\\s*(\\d+)");
+    private static final Pattern UNLABELLED_REGISTER_NO_PATTERN = Pattern.compile("(?<!\\d)(\\d{11,12})(?!\\d)");
     private static final Pattern STUDENT_NAME_PATTERN = Pattern.compile("(?i)Name\\s*[:\\.]?\\s*([A-Za-z\\s\\.]+?)(?:\\r?\\n|Program|Batch|Register|$)");
 
     public MarksheetExtractionServiceImpl(
@@ -969,9 +996,11 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             timeoutCount, tTesseract, remainingMs(deadlineMs));
                     tPrep = Math.max(0, (System.currentTimeMillis() - tImg0) - tTesseract);
                     rawText = orientResult.ocrText();
-                    if (printedRoute && probeText != null
-                            && probeText.length() > (rawText == null ? 0 : rawText.length())) {
-                        rawText = probeText;
+                    if (printedRoute) {
+                        // Pick the text showing more distinct subject codes,
+                        // not merely the longer one: a longer 800px probe
+                        // previously replaced fuller OCR text (and its rows).
+                        rawText = chooseOcrText(rawText, probeText);
                     }
                     // JPEG encode only when Vision may actually run: round 1
                     // paid a full-size PNG encode on every parse. JPEG at
@@ -1024,22 +1053,14 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         log.info("[PARSE][reqId={}] stage=parse-start rawTextChars={} ocrTimeouts={} remainingMs={}",
                 requestId, rawText.length(), timeoutCount, remainingMs(deadlineMs));
 
-        // 1. Extract Register Number
-        String registerNumber = null;
-        Matcher regMatcher = REGISTER_NO_PATTERN.matcher(rawText);
-        if (regMatcher.find()) {
-            registerNumber = regMatcher.group(1);
-        }
+        // 1. Extract Register Number (never truncated: a 13-digit run is
+        // rejected whole instead of dropping its first digit, and an
+        // all-zero placeholder is not a register number)
+        String registerNumber = extractRegisterNumber(rawText);
 
-        // 2. Extract Student Name
-        String studentName = null;
-        Matcher nameMatcher = STUDENT_NAME_PATTERN.matcher(rawText);
-        if (nameMatcher.find()) {
-            String candidate = nameMatcher.group(1).trim();
-            if (!candidate.isEmpty()) {
-                studentName = candidate;
-            }
-        }
+        // 2. Extract Student Name (skip table-header matches such as
+        // "Subject Name Credits Grade" -> "Credits Grade")
+        String studentName = extractStudentName(rawText);
 
         // 3. Extract University & Institution metadata
         String detectedUniv = com.smartcgpa.service.extractor.AcademicDocumentDetector.detectUniversityName(rawText);
@@ -1080,7 +1101,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             if (detectedRegulation == null) detectedRegulation = visionFirstObs.detectedRegulation();
             if (detectedAcadYear == null) detectedAcadYear = visionFirstObs.detectedAcademicYear();
             if (detectedExamPeriod == null) detectedExamPeriod = visionFirstObs.detectedExaminationPeriod();
-            if (registerNumber == null) registerNumber = visionFirstObs.detectedRegisterNumber();
+            if (registerNumber == null) registerNumber = sanitizeRegisterNumber(visionFirstObs.detectedRegisterNumber());
             if (studentName == null) studentName = sanitizeStudentName(visionFirstObs.detectedStudentName());
             isAnnaUniv = detectedUniv != null && detectedUniv.toLowerCase(Locale.ROOT).contains("anna");
         }
@@ -1170,7 +1191,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                     boolean repeatCode = isRepeatCode(extractedSubjects, normalizedCode);
                     boolean nameMismatch = AcademicDataResolverImpl.namesClearlyMismatch(rawName, finalName);
-                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? "2021" : null);
+                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? effectiveRegForExtraction : null);
                     String confirmReason = credits == null ? "Credits not found; student verification required" : eval.reason();
                     if (repeatCode) confirmReason = appendReason(confirmReason, "Repeat subject code " + normalizedCode + " in another section or with a different grade; kept as a separate observation, please confirm");
                     if (nameMismatch) confirmReason = appendReason(confirmReason, "Extracted name '" + rawName + "' does not match curriculum name '" + finalName + "' for code " + normalizedCode + "; please confirm");
@@ -1248,7 +1269,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                     boolean repeatCode = isRepeatCode(extractedSubjects, normalizedCode);
                     boolean nameMismatch = AcademicDataResolverImpl.namesClearlyMismatch(rawName, finalName);
-                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? "2021" : null);
+                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(normalizedCode, normalizedGrade, credits, checkAnnaCurriculum ? effectiveRegForExtraction : null);
                     String confirmReason = credits == null ? "Credits not found; student verification required" : eval.reason();
                     if (repeatCode) confirmReason = appendReason(confirmReason, "Repeat subject code " + normalizedCode + " in another section or with a different grade; kept as a separate observation, please confirm");
                     if (nameMismatch) confirmReason = appendReason(confirmReason, "Extracted name '" + rawName + "' does not match curriculum name '" + finalName + "' for code " + normalizedCode + "; please confirm");
@@ -1319,7 +1340,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                         discrepancy = true;
                         discrepancyReason = appendReason(discrepancyReason, "Repeat subject code " + code + " in another section or with a different grade; kept as a separate observation, please confirm");
                     }
-                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(code, grade, credits, checkAnnaCurriculum ? "2021" : null);
+                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(code, grade, credits, checkAnnaCurriculum ? effectiveRegForExtraction : null);
                     extractedSubjects.add(new ExtractedSubjectDto(
                             code,
                             name,
@@ -1374,7 +1395,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
                     boolean repeatCode = isRepeatCode(extractedSubjects, code);
                     boolean nameMismatch = false;
-                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(code, grade, credits, checkAnnaCurriculum ? "2021" : null);
+                    ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(code, grade, credits, checkAnnaCurriculum ? effectiveRegForExtraction : null);
                     String confirmReason = credits == null ? "Credits not found; student verification required" : eval.reason();
                     if (repeatCode) confirmReason = appendReason(confirmReason, "Repeat subject code " + code + " in another section or with a different grade; kept as a separate observation, please confirm");
                     extractedSubjects.add(new ExtractedSubjectDto(
@@ -1401,12 +1422,34 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             }
         }
 
-        // Fallback Router: If standard patterns yield no usable rows,
-        // invoke the generic layout-agnostic parser to reconstruct rows from rawText
-        if (extractedSubjects.isEmpty()) {
+        // Fallback Router: if standard patterns yield no usable rows, OR
+        // the text shows more distinct subject codes than rows parsed
+        // (rows dropped by a pattern mismatch), invoke the generic
+        // layout-agnostic parser. Previously it ran only when empty, so
+        // a 4/6 partial parse never got the second parser's rows.
+        boolean genericSupplementNeeded = extractedSubjects.isEmpty()
+                || distinctSubjectCodes(rawText).size() > codedSubjectCount(extractedSubjects);
+        if (genericSupplementNeeded) {
             GenericLayoutAgnosticExtractor genericExtractor = new GenericLayoutAgnosticExtractor(curriculumLookupService, confidenceEvaluator, fileStorageService);
             ExtractionResultDto fallbackResult = genericExtractor.parseRawText(rawText, null);
-            extractedSubjects.addAll(fallbackResult.subjects());
+            if (extractedSubjects.isEmpty()) {
+                extractedSubjects.addAll(fallbackResult.subjects());
+            } else {
+                // Supplement only: add coded rows whose code is not already
+                // present, so existing rows/arrear repeats are untouched.
+                Set<String> presentCodes = new HashSet<>();
+                for (ExtractedSubjectDto existing : extractedSubjects) {
+                    if (existing.subjectCode() != null) {
+                        presentCodes.add(existing.subjectCode().trim().toUpperCase(Locale.ROOT));
+                    }
+                }
+                for (ExtractedSubjectDto candidate : fallbackResult.subjects()) {
+                    if (hasValidSubjectCode(candidate)
+                            && presentCodes.add(candidate.subjectCode().trim().toUpperCase(Locale.ROOT))) {
+                        extractedSubjects.add(candidate);
+                    }
+                }
+            }
             if (fallbackResult.semesterNumber() != null && !semesterDetected) {
                 semesterNumber = fallbackResult.semesterNumber();
             }
@@ -1448,22 +1491,33 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         // warning + [PARSE] log with a distinct reason -- never silent.
         boolean hasAcademicSignals = com.smartcgpa.service.extractor.AcademicDocumentDetector.hasAcademicSignals(rawText);
         BigDecimal currentConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
+        // Known-missing rows: the OCR text itself shows more distinct
+        // subject codes than rows parsed. That is proof of incompleteness
+        // (unlike merely having <6 subjects, which can be a real semester),
+        // so it counts as poor OCR and overrides printed no-Gemini routing.
+        boolean knownMissingRows = distinctSubjectCodes(rawText).size() > codedSubjectCount(extractedSubjects);
         boolean ocrPoor = !visionFirstAccepted && (extractedSubjects.isEmpty()
                 || extractedSubjects.size() < 4
                 || currentConfidence.compareTo(BigDecimal.valueOf(0.75)) < 0
                 || extractedSubjects.stream().allMatch(ExtractedSubjectDto::needsConfirmation)
+                || knownMissingRows
                 || (hasAcademicSignals && extractedSubjects.size() < 6));
         String visionDetail = aiConsent ? visionAvailabilityDetail() : "no-consent";
         boolean visionAvailable = "available".equals(visionDetail);
+        boolean printedRouteBlocksVision = printedRoute && extractedSubjects.size() >= 3 && !knownMissingRows;
         boolean shouldTriggerVision = ocrPoor && aiConsent && visionAvailable && !visionFirstAttempted
-                && !(printedRoute && extractedSubjects.size() >= 3);
+                && !printedRouteBlocksVision;
 
         log.info("[PARSE][reqId={}] stage=parse-end subjects={} elapsedMs={} remainingMs={} ocrPoor={} visionTriggered={} visionDetail={}",
                 requestId, extractedSubjects.size(), System.currentTimeMillis() - tParse0,
                 remainingMs(deadlineMs), ocrPoor, shouldTriggerVision, visionDetail);
 
         if (ocrPoor && !shouldTriggerVision && !visionFirstAttempted) {
-            String reason = !aiConsent ? "no-consent" : visionDetail;
+            // Printed routing deliberately skipped an AVAILABLE provider:
+            // report that, not "unavailable" (visionDetail="available"
+            // previously fell through to the generic unavailable warning).
+            String reason = !aiConsent ? "no-consent"
+                    : (printedRouteBlocksVision && visionAvailable) ? "printed-route" : visionDetail;
             addWarningOnce(extractionWarnings, visionSkipWarning(reason));
             log.warn("[PARSE][reqId={}] stage=vision-skipped reason={} subjects={} remainingMs={}",
                     requestId, reason, extractedSubjects.size(), remainingMs(deadlineMs));
@@ -1570,7 +1624,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                             requestId, pageIndex, beforeMerge, extractedSubjects.size());
 
                     if (visionObs.detectedRegisterNumber() != null && registerNumber == null) {
-                        registerNumber = visionObs.detectedRegisterNumber();
+                        registerNumber = sanitizeRegisterNumber(visionObs.detectedRegisterNumber());
                     }
                     if (visionObs.detectedStudentName() != null && studentName == null) {
                         studentName = sanitizeStudentName(visionObs.detectedStudentName());
@@ -1626,10 +1680,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
 
         // Header-fragment sanitization (name 'of Subject', degree 'ME').
         studentName = sanitizeStudentName(studentName);
+        registerNumber = sanitizeRegisterNumber(registerNumber);
         detectedDegree = sanitizeDegree(detectedDegree);
 
         boolean isAcademicDocument = hasAcademicSignals || !extractedSubjects.isEmpty();
-        BigDecimal overallConfidence = confidenceEvaluator.computeOverallConfidence(extractedSubjects);
+        // Mean per-subject confidence alone reported 1.00 for a 4/6 OCR-only
+        // result with warnings: it measures parsed-row quality, not
+        // completeness. Cap it below the review threshold whenever the
+        // result carries warnings or rows needing confirmation.
+        BigDecimal overallConfidence = capOverallConfidence(
+                confidenceEvaluator.computeOverallConfidence(extractedSubjects),
+                !extractionWarnings.isEmpty(),
+                extractedSubjects.stream().anyMatch(ExtractedSubjectDto::needsConfirmation));
         boolean needsManualReview = extractedSubjects.isEmpty()
                 || !extractionWarnings.isEmpty()
                 || extractedSubjects.stream().anyMatch(ExtractedSubjectDto::needsConfirmation)
@@ -1921,7 +1983,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     }
 
     private boolean isValidGrade(String grade) {
-        return grade != null && grade.matches("^(O|A\\+|A|B\\+|B|C|RA|SA|W|U)$");
+        return grade != null && grade.matches("^(O|S|A\\+|A|B\\+|B|C\\+|C|RA|SA|W|U)$");
     }
 
     // --- Dedupe / merge helpers (F3, F4, F7) ---
@@ -2034,9 +2096,18 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return before - subjects.size();
     }
 
+    /** Table-header words that are never part of a person's name. */
+    private static final Set<String> NAME_HEADER_TOKENS = Set.of(
+            "credit", "credits", "grade", "grades", "subject", "subjects",
+            "code", "codes", "marks", "title", "course", "courses",
+            "result", "results", "pass", "fail", "status", "semester",
+            "register", "university", "department", "program", "programme",
+            "batch", "student", "name", "examination", "total", "internal",
+            "external", "counsellor", "counselor", "degree", "branch");
+
     /**
      * Sanitizes a student name: header fragments OCR/Vision sometimes
-     * return ('of Subject', 'Name of the Student', 'Name of Subject')
+     * return ('of Subject', 'Name of the Student', 'Credits Grade')
      * become null instead of being shown/saved as a person.
      */
     static String sanitizeStudentName(String name) {
@@ -2046,13 +2117,120 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (lower.contains("of subject") || lower.contains("name of")
                 || lower.contains("subject name") || lower.contains("student name")
-                || lower.contains("register") || lower.contains("semester")
-                || lower.contains("counsellor") || lower.contains("counselor")
-                || lower.contains("degree") || lower.contains("branch")
                 || trimmed.matches(".*\\d.*")) {
             return null;
         }
+        // Header fragments such as "Credits Grade" (from the column header
+        // "Subject Name Credits Grade") contain header tokens; a real name
+        // never does. Previously only a few phrases were blocked, so
+        // "Credits Grade" was returned as the student name.
+        for (String token : lower.split("[^a-z]+")) {
+            if (NAME_HEADER_TOKENS.contains(token)) {
+                return null;
+            }
+        }
         return trimmed;
+    }
+
+    /** First plausible "Name: ..." match, skipping table-header matches. */
+    static String extractStudentName(String rawText) {
+        if (rawText == null || rawText.isBlank()) return null;
+        Matcher matcher = STUDENT_NAME_PATTERN.matcher(rawText);
+        while (matcher.find()) {
+            String candidate = sanitizeStudentName(matcher.group(1));
+            if (candidate != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A register number is kept whole or not at all: 11-12 digits, not an
+     * all-same-digit placeholder (e.g. twelve zeros). Alphanumeric IDs
+     * (other universities' USNs) pass through uppercased. Anything else
+     * (including a 13-digit run) becomes null for manual entry instead of
+     * a silently truncated value.
+     */
+    static String sanitizeRegisterNumber(String registerNumber) {
+        if (registerNumber == null) return null;
+        String trimmed = registerNumber.trim().replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+        if (trimmed.isEmpty()) return null;
+        if (trimmed.matches("\\d+")) {
+            if (trimmed.length() < 11 || trimmed.length() > 12) return null;
+            if (trimmed.chars().distinct().count() == 1) return null;
+            return trimmed;
+        }
+        return trimmed.matches("[A-Z0-9]{6,20}") && trimmed.matches(".*\\d.*")
+                ? trimmed : null;
+    }
+
+    /** Labelled register number first (full digit run), else a bounded 11-12 digit run. */
+    static String extractRegisterNumber(String rawText) {
+        if (rawText == null || rawText.isBlank()) return null;
+        Matcher labelled = REGISTER_NO_PATTERN.matcher(rawText);
+        while (labelled.find()) {
+            String candidate = sanitizeRegisterNumber(labelled.group(1));
+            if (candidate != null) {
+                return candidate;
+            }
+            // A labelled but invalid/placeholder value must not fall back
+            // to some other number elsewhere on the sheet.
+            return null;
+        }
+        Matcher unlabelled = UNLABELLED_REGISTER_NO_PATTERN.matcher(rawText);
+        while (unlabelled.find()) {
+            String candidate = sanitizeRegisterNumber(unlabelled.group(1));
+            if (candidate != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static final Pattern DISTINCT_CODE_PATTERN = Pattern.compile("\\b[A-Za-z]{2,4}\\d{3,4}\\b");
+
+    /** Distinct subject-code-looking tokens in OCR text (uppercased). */
+    static Set<String> distinctSubjectCodes(String text) {
+        Set<String> codes = new HashSet<>();
+        if (text == null || text.isBlank()) return codes;
+        Matcher matcher = DISTINCT_CODE_PATTERN.matcher(text);
+        while (matcher.find()) {
+            codes.add(matcher.group().toUpperCase(Locale.ROOT));
+        }
+        return codes;
+    }
+
+    static long codedSubjectCount(List<ExtractedSubjectDto> subjects) {
+        if (subjects == null) return 0;
+        return subjects.stream().filter(MarksheetExtractionServiceImpl::hasValidSubjectCode).count();
+    }
+
+    /** OCR text showing more distinct subject codes wins; ties go to the longer text. */
+    static String chooseOcrText(String fullText, String probeText) {
+        if (probeText == null || probeText.isBlank()) return fullText == null ? "" : fullText;
+        if (fullText == null || fullText.isBlank()) return probeText;
+        int fullCodes = distinctSubjectCodes(fullText).size();
+        int probeCodes = distinctSubjectCodes(probeText).size();
+        if (probeCodes != fullCodes) {
+            return probeCodes > fullCodes ? probeText : fullText;
+        }
+        return probeText.length() > fullText.length() ? probeText : fullText;
+    }
+
+    /**
+     * Overall confidence must not read 1.00 when the extraction itself
+     * flagged warnings or rows needing confirmation: cap at 0.84 (just
+     * below the 0.85 manual-review threshold) in those cases.
+     */
+    static BigDecimal capOverallConfidence(BigDecimal base, boolean hasWarnings,
+                                           boolean anyNeedsConfirmation) {
+        if (base == null) return BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        if ((hasWarnings || anyNeedsConfirmation)
+                && base.compareTo(BigDecimal.valueOf(0.84)) > 0) {
+            return BigDecimal.valueOf(0.84).setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+        return base;
     }
 
     private static final Set<String> KNOWN_DEGREES = Set.of(

@@ -14,6 +14,11 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -32,6 +37,17 @@ public class EmailServiceImpl implements EmailService {
     @Value("${spring.mail.host:}")
     private String mailHost;
 
+    // Brevo HTTPS API (port 443): Render free tier blocks outbound SMTP,
+    // so OTP delivery in production goes through Brevo when configured.
+    @Value("${BREVO_API_KEY:}")
+    private String brevoApiKey;
+
+    @Value("${BREVO_SENDER_EMAIL:}")
+    private String brevoSenderEmail;
+
+    @Value("${BREVO_SENDER_NAME:Smart CGPA}")
+    private String brevoSenderName;
+
     public EmailServiceImpl(@Autowired(required = false) JavaMailSender mailSender,
                             Environment environment) {
         this.mailSender = mailSender;
@@ -42,9 +58,12 @@ public class EmailServiceImpl implements EmailService {
     void warnIfMailUnconfigured() {
         // Mail is optional for startup: the app must boot (and serve extraction)
         // even without SMTP. Only password-reset delivery degrades.
-        if (mailSender == null || mailHost == null || mailHost.isBlank()) {
-            log.warn("SMTP is not configured (SPRING_MAIL_HOST/SPRING_MAIL_USERNAME/SPRING_MAIL_PASSWORD); "
-                    + "password-reset emails cannot be delivered. The rest of the application is unaffected.");
+        boolean brevoConfigured = brevoApiKey != null && !brevoApiKey.isBlank()
+                && brevoSenderEmail != null && !brevoSenderEmail.isBlank();
+        if (!brevoConfigured && (mailSender == null || mailHost == null || mailHost.isBlank())) {
+            log.warn("No email transport configured (set BREVO_API_KEY + BREVO_SENDER_EMAIL, "
+                    + "or SPRING_MAIL_HOST/USERNAME/PASSWORD); password-reset emails cannot be delivered. "
+                    + "The rest of the application is unaffected.");
         }
     }
 
@@ -64,6 +83,13 @@ public class EmailServiceImpl implements EmailService {
         boolean devProfile = isDevelopmentEnvironment();
         if (devProfile && devMode) {
             log.info("[LOCAL DEV ONLY] Password reset OTP for {} is: {} (Expires in 10 minutes)", toEmail, otp);
+        }
+
+        // Preferred transport: Brevo HTTPS API (works where SMTP ports are blocked).
+        if (brevoApiKey != null && !brevoApiKey.isBlank()
+                && brevoSenderEmail != null && !brevoSenderEmail.isBlank()) {
+            sendViaBrevo(toEmail, otp, devProfile, devMode);
+            return;
         }
 
         // Production failure handling: do not silently ignore missing SMTP configuration
@@ -97,5 +123,53 @@ public class EmailServiceImpl implements EmailService {
             log.error("Failed to deliver password reset email to {}: {}", toEmail, e.getMessage());
             throw new EmailDeliveryException("Failed to deliver password reset email.", e);
         }
+    }
+
+    private void sendViaBrevo(String toEmail, String otp, boolean devProfile, boolean devMode) {
+        String subject = "Your Smart CGPA Password Reset Verification Code";
+        String text = "Hello,\n\n"
+                + "Your password reset verification code is: " + otp + "\n\n"
+                + "This code is valid for exactly 10 minutes and can only be used once.\n\n"
+                + "If you did not initiate this request, you can safely ignore this email.\n\n"
+                + "Smart CGPA Academic Platform";
+        String json = "{\"sender\":{\"name\":\"" + jsonEscape(brevoSenderName)
+                + "\",\"email\":\"" + jsonEscape(brevoSenderEmail)
+                + "\"},\"to\":[{\"email\":\"" + jsonEscape(toEmail)
+                + "\"}],\"subject\":\"" + jsonEscape(subject)
+                + "\",\"textContent\":\"" + jsonEscape(text) + "\"}";
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("api-key", brevoApiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            HttpResponse<String> response = HttpClient.newHttpClient()
+                    .send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("Password reset OTP email dispatched via Brevo to {}", toEmail);
+                return;
+            }
+            log.error("Brevo rejected OTP email to {}: HTTP {}", toEmail, response.statusCode());
+            if (devProfile && devMode) return;
+            throw new EmailDeliveryException("Failed to deliver password reset email.");
+        } catch (EmailDeliveryException e) {
+            throw e;
+        } catch (Exception e) {
+            if (devProfile && devMode) {
+                log.warn("Brevo dispatch failed in local dev mode: {}", e.getMessage());
+                return;
+            }
+            log.error("Failed to deliver password reset email via Brevo to {}: {}", toEmail, e.getMessage());
+            throw new EmailDeliveryException("Failed to deliver password reset email.", e);
+        }
+    }
+
+    private static String jsonEscape(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
     }
 }

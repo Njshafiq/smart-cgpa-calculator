@@ -29,16 +29,23 @@ public class VisionCircuitBreaker {
     private volatile Instant openedAt = Instant.MIN;
 
     private int failureThreshold = 3;
-    private Duration cooldownDuration = Duration.ofSeconds(15);
-    private Duration quotaCooldownDuration = Duration.ofSeconds(30);
+    private final Duration cooldownDuration;
+    private final Duration quotaCooldownDuration;
+    // Cooldown of the current OPEN episode. Previously tripOpen overwrote
+    // cooldownDuration itself, so after one 429 every later failure also
+    // used the quota cooldown (and vice versa the distinction was lost).
+    private volatile Duration openedCooldown;
 
-    public VisionCircuitBreaker() {}
+    public VisionCircuitBreaker() {
+        this(3, Duration.ofSeconds(15), Duration.ofSeconds(60));
+    }
 
     /** Constructor for testing with custom thresholds. */
     public VisionCircuitBreaker(int failureThreshold, Duration cooldownDuration, Duration quotaCooldownDuration) {
         this.failureThreshold = failureThreshold;
         this.cooldownDuration = cooldownDuration;
         this.quotaCooldownDuration = quotaCooldownDuration;
+        this.openedCooldown = cooldownDuration;
     }
 
     /**
@@ -50,7 +57,7 @@ public class VisionCircuitBreaker {
             return true;
         }
         if (current == State.OPEN) {
-            if (Instant.now().isAfter(openedAt.plus(cooldownDuration))) {
+            if (Instant.now().isAfter(openedAt.plus(openedCooldown))) {
                 if (state.compareAndSet(State.OPEN, State.HALF_OPEN)) {
                     log.info("Vision circuit breaker transitioning to HALF_OPEN (cooldown elapsed)");
                 }
@@ -94,7 +101,7 @@ public class VisionCircuitBreaker {
 
     public State getState() {
         // Re-evaluate in case cooldown has elapsed
-        if (state.get() == State.OPEN && Instant.now().isAfter(openedAt.plus(cooldownDuration))) {
+        if (state.get() == State.OPEN && Instant.now().isAfter(openedAt.plus(openedCooldown))) {
             state.compareAndSet(State.OPEN, State.HALF_OPEN);
         }
         return state.get();
@@ -109,10 +116,11 @@ public class VisionCircuitBreaker {
         state.set(State.CLOSED);
         consecutiveFailures.set(0);
         openedAt = Instant.MIN;
+        openedCooldown = cooldownDuration;
     }
 
     private void tripOpen(Duration withCooldown) {
-        this.cooldownDuration = withCooldown;
+        this.openedCooldown = withCooldown;
         openedAt = Instant.now();
         state.set(State.OPEN);
         log.warn("Vision circuit breaker OPEN after {} consecutive failures. Cooldown: {}",

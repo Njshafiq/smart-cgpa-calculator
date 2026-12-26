@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { SubjectBadge } from '../common/SubjectBadge';
 import { BacklogAuditResult } from '../../utils/backlogTracker';
 import {
@@ -30,6 +31,17 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
 }) => {
   const reportRef = useRef<HTMLDivElement>(null);
 
+  // Print isolation: while the report is open, mark <body> so print CSS can
+  // display:none the whole app (the report itself is portalled to <body>).
+  // The old visibility:hidden trick left the hidden app occupying layout
+  // height, which paginated into blank pages, and ancestors with
+  // backdrop-filter/overflow could offset or clip the absolute report.
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.classList.add('academic-report-open');
+    return () => document.body.classList.remove('academic-report-open');
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -37,13 +49,23 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
   };
 
   // Extract student and institution metadata from user profile or semester records
-  const firstSem = semesters[0] || {};
-  const studentName = currentUser?.fullName || 'Guest Student';
-  const registerNumber = currentUser?.registerNumber || firstSem.registerNumber || 'Guest Session (Local)';
-  const degree = currentUser?.degree || firstSem.degree || 'B.E. / B.Tech';
-  const department = currentUser?.department || firstSem.departmentName || 'Engineering & Technology';
-  const college = currentUser?.college || firstSem.institutionName || 'Anna University Affiliated / Autonomous Institution';
-  const regulation = currentUser?.regulation || firstSem.regulationYear || firstSem.regulation || '2021';
+  // Metadata may live on any semester record (extraction saves branch /
+  // degree / period per semester), not only the first.
+  const firstWith = (keys: string[]) => {
+    for (const sem of semesters) {
+      for (const k of keys) {
+        if (sem?.[k]) return sem[k];
+      }
+    }
+    return undefined;
+  };
+  const studentName = currentUser?.fullName || firstWith(['studentName']) || 'Guest Student';
+  const registerNumber = currentUser?.registerNumber || firstWith(['registerNumber']) || 'Guest Session (Local)';
+  const degree = currentUser?.degree || firstWith(['degree']) || 'B.E. / B.Tech';
+  const department = currentUser?.department || firstWith(['departmentName', 'department', 'branch']) || 'Engineering & Technology';
+  const college = currentUser?.college || firstWith(['institutionName', 'college']) || 'Anna University Affiliated / Autonomous Institution';
+  const regulation = currentUser?.regulation || firstWith(['regulationYear', 'regulation']) || '2021';
+  const summaries = auditResult.semesterSummaries || [];
   const generatedDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -52,14 +74,15 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
     minute: '2-digit',
   });
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
+      id="academic-report-print-root"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
+      <div className="academic-report-card bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
         {/* Top Modal Controls (Hidden in Print) */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 print:hidden">
           <div className="flex items-center space-x-2.5">
@@ -97,12 +120,12 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
         </div>
 
         {/* Report Printable Body */}
-        <div ref={reportRef} className="p-6 sm:p-10 overflow-y-auto space-y-8 print:p-0 print:overflow-visible">
+        <div ref={reportRef} className="academic-report-body p-6 sm:p-10 overflow-y-auto space-y-8 print:p-0 print:overflow-visible">
           {/* Header & Watermark */}
           <div className="border-b-2 border-slate-900 pb-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center font-bold">
+                <div className="academic-report-logo w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center font-bold shrink-0">
                   <GraduationCap className="w-7 h-7" />
                 </div>
                 <div>
@@ -125,7 +148,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
           </div>
 
           {/* Student Profile Card */}
-          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+          <div className="academic-report-profile bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-0.5">
                 Student Name
@@ -172,7 +195,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
           </div>
 
           {/* Executive Performance Summary Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="academic-report-metrics grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-amber-50/50 dark:bg-amber-950/40">
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 block mb-1">
                 Cumulative CGPA
@@ -237,7 +260,13 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                 </span>
               </div>
               <span className="text-[10px] block mt-1">
-                {auditResult.clearedCount > 0 ? `${auditResult.clearedCount} Arrear(s) Cleared` : 'Zero Active Arrears'}
+                {auditResult.pendingCount > 0
+                  ? auditResult.clearedCount > 0
+                    ? `${auditResult.clearedCount} Arrear(s) Cleared`
+                    : 'Active backlog — clear to raise CGPA'
+                  : auditResult.clearedCount > 0
+                    ? `${auditResult.clearedCount} Arrear(s) Cleared`
+                    : 'Zero Active Arrears'}
               </span>
             </div>
           </div>
@@ -250,12 +279,15 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
             </h2>
 
             {semesters.map((sem, sIdx) => {
-              const semSubjects = sem.subjects || [];
-              const semSgpa = sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—';
+              const summary = summaries.find((x) => x.semesterNumber === Number(sem.semesterNumber));
+              const semSubjects = summary ? summary.subjects : sem.subjects || [];
+              const semSgpa = summary?.historicalSgpa != null ? summary.historicalSgpa.toFixed(2) : sem.sgpa != null ? Number(sem.sgpa).toFixed(2) : '—';
+              const adjustedSgpa = summary?.adjustedSgpa;
+              const examPeriod = summary?.examinationPeriod || sem.examinationPeriod;
               return (
-                <div key={sIdx} className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden page-break-inside-avoid">
+                <div key={sIdx} className="academic-report-semester border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                   {/* Semester Bar */}
-                  <div className="px-4 py-3 bg-slate-100 dark:bg-slate-800 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">
+                  <div className="academic-report-semester-head px-4 py-3 bg-slate-100 dark:bg-slate-800 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">
                     <div className="flex items-center gap-3">
                       <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                         Semester {sem.semesterNumber}
@@ -263,26 +295,41 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                       <span className="text-xs px-2.5 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/50 font-extrabold font-mono text-amber-800 dark:text-amber-300">
                         SGPA: {semSgpa}
                       </span>
+                      {adjustedSgpa != null && adjustedSgpa.toFixed(2) !== semSgpa && (
+                        <span className="text-xs px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 font-extrabold font-mono text-emerald-800 dark:text-emerald-300">
+                          Adjusted SGPA: {adjustedSgpa.toFixed(2)}
+                        </span>
+                      )}
+                      {examPeriod && (
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{examPeriod}</span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 font-mono">
-                      <span>Credits Earned: {sem.totalCreditsEarned} / {sem.totalCreditsRegistered}</span>
+                      <span>Credits Earned: {summary ? summary.creditsEarned : sem.totalCreditsEarned} / {summary ? summary.creditsRegistered : sem.totalCreditsRegistered}</span>
                       <span>Regulation: R-{sem.regulationYear || regulation}</span>
                     </div>
                   </div>
 
                   {/* Course Records Table */}
-                  <table className="w-full text-left text-xs border-collapse">
+                  <table className="academic-report-table w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-50 dark:bg-slate-800/70 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
                         <th className="py-2 px-3 w-28">Subject Code</th>
                         <th className="py-2 px-3">Official Subject Title (Rule D-21)</th>
-                        <th className="py-2 px-3 text-center w-16">Credits</th>
+                        <th className="py-2 px-2 text-center w-[76px]">Credits</th>
                         <th className="py-2 px-3 text-center w-16">Grade</th>
-                        <th className="py-2 px-3 text-right w-24">Status</th>
+                        <th className="py-2 px-3 text-right w-[84px]">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                      {semSubjects.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="py-3 px-3 text-slate-500 dark:text-slate-400">
+                            No subjects recorded for this semester.
+                          </td>
+                        </tr>
+                      )}
                       {semSubjects.map((sub: any, cIdx: number) => {
                         const isFail = ['RA', 'U', 'SA', 'W', 'WD', 'WC', 'AB', 'FAIL'].includes((sub.grade || '').toUpperCase());
                         return (
@@ -291,14 +338,14 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                               {sub.subjectCode}
                             </td>
                             <td className="py-2 px-3 text-slate-800 dark:text-slate-200 font-medium">
-                              {sub.subjectName}
+                              {sub.subjectName || sub.subjectCode || '—'}
                             </td>
                             <td className="py-2 px-3 text-center font-mono font-bold text-slate-700 dark:text-slate-300">
-                              {Number(sub.credits).toFixed(1)}
+                              {Number.isFinite(Number(sub.credits)) ? Number(sub.credits).toFixed(1) : '—'}
                             </td>
                             <td className="py-2 px-3 text-center font-mono font-bold">
                               <span
-                                className={`px-2 py-0.5 rounded text-[11px] ${
+                                className={`academic-report-pill ${isFail ? 'academic-report-pill-fail' : ''} px-2 py-0.5 rounded text-[11px] ${
                                   isFail
                                     ? 'bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
@@ -325,7 +372,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
           </div>
 
           {/* Backlog & Retake Audit Section */}
-          <div className="space-y-3 page-break-inside-avoid">
+          <div className="academic-report-backlog space-y-3">
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
               <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Smart Backlog & Retake Tracking Audit</span>
@@ -337,15 +384,15 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                 <span>Exemplary Record: Zero arrears recorded across all logged semesters.</span>
               </div>
             ) : (
-              <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs border-collapse">
+              <div className="academic-report-semester border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                <table className="academic-report-table w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-800/70 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
-                      <th className="py-2 px-3">Subject Code & Name</th>
-                      <th className="py-2 px-3 text-center">Initial Attempt</th>
-                      <th className="py-2 px-3 text-center">Latest / Clearance</th>
-                      <th className="py-2 px-3 text-center">Attempts</th>
-                      <th className="py-2 px-3 text-right">Standing</th>
+                      <th className="py-2 px-3 w-[36%]">Subject Code & Name</th>
+                      <th className="py-2 px-3 text-center w-[16%]">Initial Attempt</th>
+                      <th className="py-2 px-3 text-center w-[18%]">Latest / Clearance</th>
+                      <th className="py-2 px-3 text-center w-[12%]">Attempts</th>
+                      <th className="py-2 px-3 text-right w-[18%]">Standing</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
@@ -373,11 +420,11 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           {b.isCleared ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
+                            <span className="academic-report-pill academic-report-pill-ok px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
                               Cleared
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300">
+                            <span className="academic-report-pill academic-report-pill-fail px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300 whitespace-nowrap">
                               Active Backlog
                             </span>
                           )}
@@ -401,6 +448,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

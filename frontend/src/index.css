@@ -373,3 +373,116 @@ html:not(.dark) .bg-emerald-50, html:not(.dark) .bg-emerald-50\/60 {
   background-color: rgba(255,255,255,.05) !important;
   backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
 }
+
+/* ===== PDF export / print: Academic Report only (2026-12-26) =====
+   Shafiq: "generate panna pdf la details lam miss aagthu". Root causes:
+   (1) production window.print() captured the whole glass app behind a
+       max-h-[92vh] overflow-hidden modal, so only one screenful printed;
+   (2) the visibility:hidden isolation left the hidden app occupying layout
+       height (blank pages) under ancestors whose backdrop-filter/overflow
+       could offset/clip the absolutely-positioned report;
+   (3) break-inside:avoid + overflow:hidden on each whole semester table
+       pushed/clipped tall semesters, SubjectBadge truncated long names,
+       and the transparent-glass overrides stripped borders/fills so
+       sections looked missing, especially from the dark theme.
+   Fix: the modal is portalled to <body> and adds .academic-report-open;
+   print display:none's everything else, lays the report out as a normal
+   flowing A4 document, forces light colours, and lets tables split
+   across pages with repeating headers. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body {
+    background: #ffffff !important; background-image: none !important;
+    height: auto !important; overflow: visible !important;
+  }
+  /* Only the report prints: no nav, dashboard, footer or modal chrome. */
+  body.academic-report-open > *:not(#academic-report-print-root) {
+    display: none !important;
+  }
+  #academic-report-print-root {
+    position: static !important; display: block !important;
+    width: 100% !important; height: auto !important; max-height: none !important;
+    padding: 0 !important; margin: 0 !important; overflow: visible !important;
+    background: #ffffff !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .academic-report-card {
+    display: block !important; max-width: none !important; width: 100% !important;
+    height: auto !important; max-height: none !important; overflow: visible !important;
+    border: none !important; border-radius: 0 !important; box-shadow: none !important;
+    background: #ffffff !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important; text-shadow: none !important;
+  }
+  .academic-report-body {
+    overflow: visible !important; height: auto !important; max-height: none !important;
+    padding: 0 !important;
+  }
+  .academic-report-body > * + * { margin-top: 18px !important; }
+
+  /* Forced light, readable colours even when the app is in dark theme.
+     The glass passes make fills transparent and borders near-white;
+     restore real borders/fills so no section looks blank. */
+  #academic-report-print-root * {
+    color: #0f172a !important; text-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    box-shadow: none !important; border-color: #cbd5e1 !important;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  #academic-report-print-root .academic-report-profile,
+  #academic-report-print-root .academic-report-semester-head,
+  #academic-report-print-root thead tr { background: #f1f5f9 !important; }
+  #academic-report-print-root .academic-report-metrics > div { background: #f8fafc !important; }
+  #academic-report-print-root .academic-report-logo { background: #d97706 !important; }
+  #academic-report-print-root .academic-report-logo,
+  #academic-report-print-root .academic-report-logo * { color: #ffffff !important; }
+  #academic-report-print-root .academic-report-pill {
+    background: #f1f5f9 !important; border: 1px solid #cbd5e1 !important;
+    white-space: nowrap !important;
+  }
+  #academic-report-print-root .academic-report-pill-fail { background: #ffe4e6 !important; }
+  #academic-report-print-root .academic-report-pill-ok { background: #d1fae5 !important; }
+
+  /* Print type sizes (screen readability pass forces 13px minimums that
+     wrap/clip table headers on A4). */
+  #academic-report-print-root { font-size: 12px !important; }
+  #academic-report-print-root .text-xs { font-size: 11px !important; line-height: 1.4 !important; }
+  #academic-report-print-root .text-\[10px\],
+  #academic-report-print-root .text-\[11px\] { font-size: 10px !important; line-height: 1.35 !important; }
+  #academic-report-print-root .text-3xl { font-size: 24px !important; }
+  #academic-report-print-root .text-2xl { font-size: 20px !important; }
+
+  /* Full-width profile/metrics regardless of the phone viewport the
+     print was started from. */
+  #academic-report-print-root .academic-report-profile {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  #academic-report-print-root .academic-report-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  /* Tables: every subject prints. Fixed layout + wrapping so long
+     subject names never push columns off the page; names un-truncated. */
+  #academic-report-print-root .academic-report-semester {
+    overflow: visible !important; break-inside: auto; page-break-inside: auto;
+  }
+  #academic-report-print-root .academic-report-table {
+    width: 100% !important; table-layout: fixed !important;
+    break-inside: auto; page-break-inside: auto;
+  }
+  #academic-report-print-root thead { display: table-header-group; }
+  #academic-report-print-root tr { break-inside: avoid; page-break-inside: avoid; }
+  #academic-report-print-root th, #academic-report-print-root td {
+    overflow-wrap: break-word; word-break: break-word; vertical-align: top;
+  }
+  #academic-report-print-root .truncate {
+    white-space: normal !important; overflow: visible !important;
+    text-overflow: clip !important; max-width: none !important;
+  }
+  #academic-report-print-root h1, #academic-report-print-root h2,
+  #academic-report-print-root .academic-report-semester-head {
+    break-after: avoid; page-break-after: avoid;
+  }
+  #academic-report-print-root .page-break-inside-avoid {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+}
