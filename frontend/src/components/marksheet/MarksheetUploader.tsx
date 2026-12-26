@@ -86,8 +86,14 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      addFilesToQueue(Array.from(e.target.files));
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    // Always clear the input value: browsers fire no change event when the
+    // user re-selects the same file, so after a consent block (or a removed
+    // / failed file) picking that same marksheet again silently did
+    // nothing. Resetting here makes every selection a fresh change event.
+    e.target.value = '';
+    if (files.length > 0) {
+      addFilesToQueue(files);
     }
   };
 
