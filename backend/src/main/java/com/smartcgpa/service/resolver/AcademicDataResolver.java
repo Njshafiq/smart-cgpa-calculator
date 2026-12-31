@@ -34,17 +34,17 @@ public interface AcademicDataResolver {
             Integer semester
     ) {
         public static ResolutionContext defaultContext() {
-            return new ResolutionContext("Anna University", "2021", "CSE", null);
+            return new ResolutionContext("Anna University", null, null, null);
         }
 
         public static ResolutionContext of(String regulationYear) {
-            return new ResolutionContext("Anna University", regulationYear != null ? regulationYear : "2021", "CSE", null);
+            return new ResolutionContext("Anna University", regulationYear, null, null);
         }
 
         public static ResolutionContext of(String university, String regulationYear, String department, Integer semester) {
             return new ResolutionContext(
                     university != null ? university : "Anna University",
-                    regulationYear != null ? regulationYear : "2021",
+                    regulationYear,
                     department,
                     semester
             );

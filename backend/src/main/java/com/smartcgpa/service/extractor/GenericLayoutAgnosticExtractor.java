@@ -65,11 +65,17 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
         String detectedUniv = AcademicDocumentDetector.detectUniversityName(rawText);
         String detectedInst = AcademicDocumentDetector.detectInstitutionName(rawText);
         String detectedDept = AcademicDocumentDetector.detectDepartment(rawText);
+        String detectedRegulation = AcademicDocumentDetector.detectRegulation(rawText);
         String detectedDegree = AcademicDocumentDetector.detectDegree(rawText);
         String detectedAcadYear = AcademicDocumentDetector.detectAcademicYear(rawText);
         String detectedExamPeriod = AcademicDocumentDetector.detectExaminationPeriod(rawText);
         boolean isExplicitOtherUniv = (detectedUniv != null && !detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
         boolean checkAnnaCurriculum = !isExplicitOtherUniv;
+        if (detectedRegulation == null && checkAnnaCurriculum) {
+            // Anna University marksheet with no regulation printed: assume
+            // the current Regulation 2021. Department is never assumed.
+            detectedRegulation = "2021";
+        }
         boolean isAnnaUniv = (detectedUniv != null && detectedUniv.toLowerCase(Locale.ROOT).contains("anna"));
 
         String[] lines = rawText.split("\\r?\\n");
@@ -97,7 +103,7 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
 
                 if (!originalCode.isEmpty()) {
                     if (checkAnnaCurriculum) {
-                        CurriculumCodeSnapper.SnappedResult snap = CurriculumCodeSnapper.snap(originalCode, curriculumLookupService, "2021");
+                        CurriculumCodeSnapper.SnappedResult snap = CurriculumCodeSnapper.snap(originalCode, curriculumLookupService, detectedRegulation, detectedDept);
                         finalCode = snap.resolvedCode();
                         needsConfirmation = snap.wasSnapped();
                         reason = snap.wasSnapped() ? "Code corrected from OCR text ('" + originalCode + "'); please confirm" : "";
@@ -116,7 +122,7 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                 } else {
                     // Handwritten row where code was empty but subjectName is present
                     if (checkAnnaCurriculum) {
-                        Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName("2021", subjectName);
+                        Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName(detectedRegulation, detectedDept, subjectName);
                         if (nameMatch.isPresent()) {
                             finalCode = nameMatch.get().subjectCode();
                             String exactKey = exactRowKey(finalCode, row.grade(), inArrearSection,
@@ -143,7 +149,7 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
 
                 CreditSource creditSource;
                 if (checkAnnaCurriculum && !finalCode.isEmpty()) {
-                    Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", finalCode);
+                    Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(detectedRegulation, detectedDept, finalCode);
                     if (lookup.isPresent()) {
                         if (com.smartcgpa.service.resolver.impl.AcademicDataResolverImpl
                                 .namesClearlyMismatch(subjectName, lookup.get().subjectName())) {
@@ -183,7 +189,7 @@ public class GenericLayoutAgnosticExtractor implements DocumentExtractor {
                     }
                 }
 
-                ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, row.grade(), credits, checkAnnaCurriculum ? "2021" : null);
+                ConfidenceEvaluator.EvaluationResult eval = confidenceEvaluator.evaluateSubject(finalCode, row.grade(), credits, checkAnnaCurriculum ? detectedRegulation : null);
                 boolean finalConfirmation = needsConfirmation || eval.needsConfirmation() || credits == null;
                 String finalReason = reason.isEmpty() ? eval.reason() : reason;
 

@@ -15,15 +15,33 @@ public class CurriculumCodeSnapper {
      * within edit distance 1 (or 2 for 6+ char codes), treating OCR confusion pairs
      * (S/5, 0/O, 1/I, 8/B, C/G) as distance-0/low-cost substitutions.
      */
-    public static SnappedResult snap(String rawCode, CurriculumLookupService lookupService, String regulation) {
+    public static SnappedResult snap(String rawCode, CurriculumLookupService lookupService, String regulation, String department) {
         if (rawCode == null) return new SnappedResult("", "", false);
         String code = rawCode.trim().toUpperCase(Locale.ROOT);
 
         // 1. Direct match check
-        if (lookupService.lookupSubject(regulation, code).isPresent()) {
+        if (lookupService.lookupSubject(regulation, department, code).isPresent()) {
             return new SnappedResult(rawCode, code, false);
         }
-        for (String c : KnownCurriculumCodes.ALL_CODES) {
+        // Candidate codes come from the student's own department catalog;
+        // the legacy known-code list is CSE-centric and is only used when
+        // the department is unknown or CSE, never for another department.
+        String dept = CurriculumLookupService.normalizeDepartment(department);
+        java.util.List<String> candidates = new java.util.ArrayList<>();
+        if (regulation != null) {
+            for (CurriculumLookupService.SubjectInfo info
+                    : lookupService.getAllSubjects(regulation, department)) {
+                candidates.add(info.subjectCode());
+            }
+        }
+        if (dept == null || "CSE".equals(dept)) {
+            for (String c : KnownCurriculumCodes.ALL_CODES) {
+                if (!candidates.contains(c)) {
+                    candidates.add(c);
+                }
+            }
+        }
+        for (String c : candidates) {
             if (c.equalsIgnoreCase(code)) {
                 return new SnappedResult(rawCode, c, false);
             }
@@ -38,7 +56,7 @@ public class CurriculumCodeSnapper {
 
         // Candidate check across common prefix codes
         // If lookupService has the key or we test standard code variations
-        for (String candidate : KnownCurriculumCodes.ALL_CODES) {
+        for (String candidate : candidates) {
             int maxDist = candidate.length() >= 6 ? 2 : 1;
             int dist = weightedDistance(code, candidate);
             if (dist <= maxDist || normalizeConfusion(candidate).equals(normalizedQuery)) {

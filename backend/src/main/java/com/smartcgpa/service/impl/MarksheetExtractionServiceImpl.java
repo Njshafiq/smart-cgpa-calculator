@@ -1175,7 +1175,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     Integer originalSemester = rowSem; // explicit Semester column takes precedence
 
                     if (checkAnnaCurriculum) {
-                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
+                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(effectiveRegForExtraction, detectedDept, normalizedCode);
                         if (lookup.isPresent()) {
                             finalName = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();
@@ -1253,7 +1253,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     }
 
                     if (checkAnnaCurriculum) {
-                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", normalizedCode);
+                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(effectiveRegForExtraction, detectedDept, normalizedCode);
                         if (lookup.isPresent()) {
                             finalName = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();
@@ -1313,7 +1313,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     Integer originalSemester = inArrearSection ? null : semesterNumber;
 
                     if (checkAnnaCurriculum) {
-                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
+                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(effectiveRegForExtraction, detectedDept, code);
                         if (lookup.isPresent()) {
                             if (AcademicDataResolverImpl.namesClearlyMismatch(name, lookup.get().subjectName())) {
                                 discrepancy = true;
@@ -1379,7 +1379,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     Integer originalSemester = inArrearSection ? null : semesterNumber;
 
                     if (checkAnnaCurriculum) {
-                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject("2021", code);
+                        Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(effectiveRegForExtraction, detectedDept, code);
                         if (lookup.isPresent()) {
                             name = lookup.get().subjectName();
                             credits = lookup.get().defaultCredits();

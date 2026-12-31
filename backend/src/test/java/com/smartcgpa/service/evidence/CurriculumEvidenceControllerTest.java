@@ -102,7 +102,7 @@ class CurriculumEvidenceControllerTest {
                 "CS3551", "Distributed Computing", BigDecimal.valueOf(3.0), true, "PCC", 5, "CSE"
         );
 
-        when(lookupService.getAllSubjects("2021")).thenReturn(java.util.List.of(sub1, sub2));
+        when(lookupService.getAllSubjects("2021", "CSE")).thenReturn(java.util.List.of(sub1, sub2));
 
         var response = searchController.searchSubjects("2021", "CSE", "Data Science");
         assertEquals(HttpStatus.OK, response.getStatusCode());

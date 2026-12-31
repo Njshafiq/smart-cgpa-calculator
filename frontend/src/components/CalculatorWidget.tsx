@@ -3,6 +3,7 @@ import { SubjectCalculationItem, calculateSgpa, GRADES_BY_REGULATION } from '../
 import { guestStorage } from '../services/storage/guestStorage';
 import { authService } from '../services/authService';
 import { apiUrl } from '../config/api';
+import { DEPARTMENTS } from '../utils/departments';
 import {
   Plus,
   Trash2,
@@ -27,6 +28,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
 }) => {
   const [regulation, setRegulation] = useState<'2025' | '2021' | '2017'>('2021');
   const [semesterNumber, setSemesterNumber] = useState<number>(1);
+  const [department, setDepartment] = useState('');
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -124,6 +126,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
       semesterNumber,
       regulationYear: regulation,
       regulation,
+      department: department || undefined,
       sgpa: result.gpa,
       totalCreditsRegistered: result.totalCreditsRegistered,
       totalCreditsEarned: result.totalCreditsEarned,
@@ -216,6 +219,20 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                 <option key={num} value={num}>
                   Semester {num}
                 </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <select
+              aria-label="Department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              className="text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            >
+              <option value="">Department</option>
+              {DEPARTMENTS.map((d) => (
+                <option key={d.code} value={d.code}>{d.label}</option>
               ))}
             </select>
           </div>

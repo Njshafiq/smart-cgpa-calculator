@@ -36,7 +36,7 @@ public class CurriculumEvidenceController {
     public ResponseEntity<CurriculumEvidenceDto> getEvidence(
             @RequestParam(required = false, defaultValue = "Anna University") String university,
             @RequestParam(required = false, defaultValue = "2021") String regulation,
-            @RequestParam(required = false, defaultValue = "CSE") String department,
+            @RequestParam(required = false) String department,
             @RequestParam String subjectCode,
             @RequestParam(required = false) Integer semester
     ) {
@@ -59,7 +59,7 @@ public class CurriculumEvidenceController {
         }
 
         String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
-        Collection<CurriculumLookupService.SubjectInfo> all = curriculumLookupService.getAllSubjects(regulation);
+        Collection<CurriculumLookupService.SubjectInfo> all = curriculumLookupService.getAllSubjects(regulation, department);
 
         List<SubjectSearchResultDto> matches = all.stream()
                 .filter(s -> {
