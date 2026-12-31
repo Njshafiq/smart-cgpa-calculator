@@ -25,6 +25,11 @@ export function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
+  const openAuth = (mode: 'login' | 'register') => {
+    setAuthInitialMode(mode);
+    setShowAuthModal(true);
+  };
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [activeTab, setActiveTab] = useState<'calculator' | 'dashboard'>('calculator');
   const [extractedData, setExtractedData] = useState<any | null>(null);
@@ -118,8 +123,10 @@ export function App() {
         <header className="sticky top-3 z-40 glass-bar mx-3 sm:mx-6 rounded-[28px] shadow-xl shadow-black/20 transition-all">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 md:h-[4.5rem] py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2">
             {/* Logo & Brand Title */}
-            <div
-              className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 md:flex-none"
+            <button
+              type="button"
+              aria-label="Smart CGPA home — go to Calculator"
+              className="flex items-center gap-2 sm:gap-3 cursor-pointer min-w-0 flex-1 md:flex-none text-left rounded-2xl min-h-[44px]"
               onClick={() => {
                 setActiveTab('calculator');
                 setExtractedData(null);
@@ -141,7 +148,7 @@ export function App() {
                   Anna University Academic Intelligence & CGPA Engine
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Center Navigation Tabs (Phase 1 Simplified: Calculator, History & Analytics) */}
             <nav
@@ -154,7 +161,7 @@ export function App() {
                   setActiveTab('calculator');
                   setExtractedData(null);
                 }}
-                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'calculator'
                     ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -170,7 +177,7 @@ export function App() {
                   setActiveTab('dashboard');
                   setExtractedData(null);
                 }}
-                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                className={`flex-1 md:flex-none justify-center whitespace-nowrap px-3 sm:px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                   activeTab === 'dashboard'
                     ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -188,7 +195,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowGuideModal(true)}
-                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition border border-slate-200/80 dark:border-slate-700"
                 title="View Anna University Grading System and Regulations"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -205,7 +212,7 @@ export function App() {
                     type="button"
                     onClick={handleLogout}
                     aria-label="Sign out of account"
-                    className="p-2 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 transition border border-transparent hover:border-rose-100 dark:hover:border-rose-900"
+                    className="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 transition border border-transparent hover:border-rose-100 dark:hover:border-rose-900"
                     title="Sign Out"
                   >
                     <LogOut className="w-4 h-4" />
@@ -219,8 +226,15 @@ export function App() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setShowAuthModal(true)}
-                    className="px-4 sm:px-5 py-2 bg-[#F2B544] hover:bg-amber-300 text-[#0f2a43] text-xs font-extrabold whitespace-nowrap shrink-0 rounded-full shadow-2xs transition-all"
+                    onClick={() => openAuth('register')}
+                    className="hidden sm:inline-flex items-center px-4 py-2.5 min-h-[40px] text-xs font-extrabold whitespace-nowrap shrink-0 rounded-full border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+                  >
+                    Register
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuth('login')}
+                    className="px-4 sm:px-5 py-2.5 min-h-[40px] bg-[#F2B544] hover:bg-amber-300 text-[#0f2a43] text-xs font-extrabold whitespace-nowrap shrink-0 rounded-full shadow-2xs transition-all"
                   >
                     Sign In
                   </button>
@@ -239,7 +253,7 @@ export function App() {
                 setActiveTab('calculator');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2.5 min-h-[44px] text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'calculator'
                   ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
@@ -254,7 +268,7 @@ export function App() {
                 setActiveTab('dashboard');
                 setExtractedData(null);
               }}
-              className={`flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2.5 min-h-[44px] text-center rounded-full flex items-center justify-center gap-1.5 ${
                 activeTab === 'dashboard'
                   ? 'text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900'
                   : 'text-slate-600 dark:text-slate-400'
@@ -267,7 +281,7 @@ export function App() {
               type="button"
               onClick={() => setShowGuideModal(true)}
               aria-label="View Grading Guide"
-              className="flex-1 py-1.5 text-center rounded-full flex items-center justify-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
+              className="flex-1 py-2.5 min-h-[44px] text-center rounded-full flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>Guide</span>
@@ -278,7 +292,7 @@ export function App() {
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-9 pb-32 md:pb-9 space-y-6 sm:space-y-7 z-10">
           <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             <ol className="flex flex-wrap items-center gap-1.5">
-              <li><button type="button" className="hover:text-amber-600 dark:hover:text-amber-300" onClick={() => { setActiveTab('calculator'); setExtractedData(null); }}>Home</button></li>
+              <li><button type="button" className="hover:text-amber-700 dark:hover:text-amber-300 min-h-[40px] px-2 -ml-2 rounded-lg" onClick={() => { setActiveTab('calculator'); setExtractedData(null); }}>Home</button></li>
               <li aria-hidden="true">/</li>
               <li aria-current={extractedData ? undefined : 'page'} className={!extractedData ? 'text-slate-900 dark:text-slate-100' : ''}>{activeTab === 'dashboard' ? 'History & Analytics' : 'Calculator'}</li>
               {extractedData && (<><li aria-hidden="true">/</li><li aria-current="page" className="text-slate-900 dark:text-slate-100">Review subjects</li></>)}
@@ -453,13 +467,14 @@ export function App() {
               Smart CGPA Academic Platform • Anna University Regulations 2025, 2021 & 2017
             </p>
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Deterministic Half-Up GPA Calculation Engine • Multimodal Document OCR • Rule D-21 Verified
+              Deterministic Half-Up GPA Calculation Engine • Multimodal Document OCR
             </p>
           </div>
         </footer>
 
         {/* Authentication Modal */}
         <AuthModal
+          initialMode={authInitialMode}
           isOpen={showAuthModal}
           onClose={() => setShowAuthModal(false)}
           onSuccess={() => {

@@ -375,6 +375,47 @@ export function serverBusyFinalMessage(status: number | null): string {
   return `Server is busy${detail} — your file was not processed yet. Please tap Retry in a moment.`;
 }
 
+/** "about 30 seconds" / "about 2 minutes" for a Retry-After wait, or null. */
+export function retryAfterGuidance(retryAfterMs: number | null | undefined): string | null {
+  if (retryAfterMs === null || retryAfterMs === undefined || !Number.isFinite(retryAfterMs) || retryAfterMs <= 0) {
+    return null;
+  }
+  const seconds = Math.ceil(retryAfterMs / 1000);
+  if (seconds < 90) return `about ${seconds} second${seconds === 1 ? '' : 's'}`;
+  const minutes = Math.ceil(seconds / 60);
+  return `about ${minutes} minute${minutes === 1 ? '' : 's'}`;
+}
+
+/**
+ * Friendly rate-limit (429) message in simple words: the server's own
+ * message when it sent one, plus when to retry (Retry-After when exposed).
+ * Never a raw status code.
+ */
+export function friendlyRateLimitMessage(
+  serverMessage?: string | null,
+  retryAfterMs?: number | null,
+  fallback = 'Too many requests right now — the server needs a short break.'
+): string {
+  const base = serverMessage?.trim() ? serverMessage.trim() : fallback;
+  const wait = retryAfterGuidance(retryAfterMs);
+  return wait
+    ? `${base} Please wait ${wait} and try again.`
+    : `${base} Please wait a little and try again.`;
+}
+
+/** Reads a 429 response (server message + Retry-After) into a friendly message. */
+export async function rateLimitMessageFromResponse(res: Response): Promise<string> {
+  let serverMessage: string | null = null;
+  try {
+    const err = await res.clone().json();
+    serverMessage = err?.detail || err?.message || null;
+  } catch {
+    serverMessage = null;
+  }
+  const retryAfterMs = parseRetryAfterMs(res.headers?.get?.('Retry-After'));
+  return friendlyRateLimitMessage(serverMessage, retryAfterMs);
+}
+
 interface RetryPlan {
   /** Wake-retry delays, or null when wake failures must not be retried. */
   wakeDelaysMs: readonly number[] | null;

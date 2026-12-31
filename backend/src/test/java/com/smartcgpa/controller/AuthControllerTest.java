@@ -239,9 +239,9 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("Forgot Password: IP rate limiter enforces 429 Too Many Requests after 10 requests")
+    @DisplayName("Forgot Password: IP rate limiter enforces 429 Too Many Requests after 20 requests in a minute")
     void shouldReturn429WhenIpRateLimitExceeded() throws Exception {
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 20; i++) {
             mockMvc.perform(post("/api/auth/forgot-password")
                             .contentType(MediaType.APPLICATION_JSON)
                             .with(request -> {
@@ -252,14 +252,15 @@ class AuthControllerTest {
                     .andExpect(status().isOk());
         }
 
-        // 11th request from same IP must be rejected with 429 Too Many Requests
+        // 21st request from same IP within the minute must be rejected
+        // with 429 (interceptor burst cap; sustained cap is 30/10 min)
         mockMvc.perform(post("/api/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(request -> {
                             request.setRemoteAddr("10.0.0.1");
                             return request;
                         })
-                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("probe10@annauniv.edu"))))
+                        .content(objectMapper.writeValueAsString(new ForgotPasswordRequest("probe20@annauniv.edu"))))
                 .andExpect(status().isTooManyRequests());
     }
 

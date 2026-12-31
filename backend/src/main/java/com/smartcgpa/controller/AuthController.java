@@ -39,8 +39,12 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
+                                              HttpServletRequest httpRequest) {
+        // Client IP scopes the failed-login cooldown to this account from
+        // this connection only (see LoginAttemptLimiter).
+        String clientIp = clientIpResolver.resolveClientIp(httpRequest);
+        AuthResponse response = authService.login(request, clientIp);
         return ResponseEntity.ok(response);
     }
 
@@ -62,6 +66,8 @@ public class AuthController {
             passwordResetService.requestPasswordReset(request);
         } catch (RateLimitException e) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header(org.springframework.http.HttpHeaders.RETRY_AFTER,
+                            String.valueOf(e.getRetryAfterSeconds()))
                     .body(java.util.Map.of("message", e.getMessage()));
         } catch (IllegalArgumentException ignored) {
             // Mitigate account enumeration: do not disclose if email is registered

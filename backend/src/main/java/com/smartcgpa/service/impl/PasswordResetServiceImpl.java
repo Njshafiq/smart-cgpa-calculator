@@ -217,9 +217,14 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new IllegalArgumentException("Invalid verification code. " + remaining + " attempts remaining.");
         }
 
-        // Update password with BCrypt in the same atomic transaction
+        // Update password with BCrypt in the same atomic transaction.
+        // Bumping the token version invalidates every JWT issued before
+        // this reset (JwtAuthFilter rejects a stale "tv" claim), so a
+        // stolen/old session cannot survive a password change. Signing
+        // in with the new password issues a token at the new version.
         UserEntity user = resetToken.getUser();
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
 
         // Mark OTP as consumed

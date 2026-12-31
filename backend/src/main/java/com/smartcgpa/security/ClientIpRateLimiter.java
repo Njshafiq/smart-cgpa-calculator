@@ -15,7 +15,11 @@ import java.util.Map;
 public class ClientIpRateLimiter {
 
     public static final int DEFAULT_MAX_CAPACITY = 10_000;
-    private static final int PWD_RESET_MAX_REQUESTS = 10;
+    // Sustained forgot-password cap per IP. Generous on purpose: a whole
+    // college-WiFi NAT shares one address, and each account is already
+    // protected by its own cooldown/attempt limits in the reset service.
+    // The interceptor adds a 20/minute burst cap on top of this.
+    private static final int PWD_RESET_MAX_REQUESTS = 30;
     private static final long PWD_RESET_WINDOW_SECONDS = 600; // 10 minutes
 
     private final int maxCapacity;
@@ -40,7 +44,7 @@ public class ClientIpRateLimiter {
                 "pwd_reset:" + (ipAddress == null || ipAddress.isBlank() ? "UNKNOWN_IP" : ipAddress.trim()),
                 PWD_RESET_MAX_REQUESTS,
                 PWD_RESET_WINDOW_SECONDS,
-                "Too many password reset requests from this IP address. Please try again later."
+                "Too many password reset requests from this connection. Please wait a few minutes and try again."
         );
     }
 
@@ -93,8 +97,10 @@ public class ClientIpRateLimiter {
         while (iterator.hasNext()) {
             Map.Entry<String, Deque<Instant>> entry = iterator.next();
             Deque<Instant> deque = entry.getValue();
-            // Remove timestamps older than 10 minutes (longest standard window)
-            Instant oldestRetainable = now.minusSeconds(600);
+            // Remove timestamps older than 1 hour (the longest window in
+            // use: the hourly extraction caps). Purging sooner would
+            // silently forgive hourly-bucket history under memory pressure.
+            Instant oldestRetainable = now.minusSeconds(3600);
             while (!deque.isEmpty() && deque.peekFirst().isBefore(oldestRetainable)) {
                 deque.pollFirst();
             }

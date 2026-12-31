@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldCheck, Award, Info, BookOpen } from 'lucide-react';
+import { useModalFocus } from './useModalFocus';
 
 interface RegulationGuideModalProps {
   isOpen: boolean;
@@ -10,16 +11,19 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  // Escape closes, Tab is trapped, focus returns to the opener.
+  const dialogRef = useModalFocus<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="reg-guide-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-700 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="modal-glass rounded-3xl border border-slate-200/90 dark:border-slate-700 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-800/70">
           <div className="flex items-center gap-3">
@@ -38,7 +42,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close guide"
-            className="p-1.5 rounded-xl text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -65,7 +69,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
               <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Grade Point Scale Comparison</span>
             </h4>
-            <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
+            <div className="border border-slate-300 dark:border-slate-600 rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/70 text-[11px] font-bold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 uppercase tracking-wider">
@@ -156,7 +160,7 @@ export const RegulationGuideModal: React.FC<RegulationGuideModalProps> = ({
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors shadow-xs"
+            className="px-5 py-2.5 min-h-[44px] text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors shadow-xs"
           >
             Got It
           </button>

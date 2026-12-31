@@ -374,15 +374,16 @@ class PasswordResetServiceTest {
     void shouldEnforceIpRateLimiting() {
         String testIp = "192.168.1.100";
 
-        // 10 requests allowed
-        for (int i = 0; i < 10; i++) {
+        // 30 requests allowed per 10 minutes (generous for a shared
+        // college-WiFi address; per-account limits protect each account)
+        for (int i = 0; i < 30; i++) {
             assertDoesNotThrow(() -> clientIpRateLimiter.checkIpRateLimit(testIp));
         }
 
-        // 11th request throws RateLimitException
+        // 31st request throws RateLimitException
         RateLimitException ex = assertThrows(RateLimitException.class, () ->
                 clientIpRateLimiter.checkIpRateLimit(testIp));
-        assertTrue(ex.getMessage().contains("Too many password reset requests from this IP address"));
+        assertTrue(ex.getMessage().contains("Too many password reset requests from this connection"));
     }
 
     @Test

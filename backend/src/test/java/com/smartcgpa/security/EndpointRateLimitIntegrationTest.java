@@ -35,21 +35,27 @@ class EndpointRateLimitIntegrationTest {
     @Autowired
     private ClientIpRateLimiter clientIpRateLimiter;
 
+    @Autowired
+    private LoginAttemptLimiter loginAttemptLimiter;
+
     @BeforeEach
     void setUp() {
         clientIpRateLimiter.reset();
+        loginAttemptLimiter.reset();
     }
 
     @Test
     @DisplayName("POST /api/auth/login should be rate-limited after 30 requests per minute (college WiFi)")
     void shouldRateLimitLoginEndpoint() throws Exception {
-        LoginRequest request = new LoginRequest("teststudent@annauniv.edu", "Password123!");
-        String requestJson = objectMapper.writeValueAsString(request);
-
         String testIp = "198.51.100.1";
 
-        // Make 30 requests (all processed without 429, even if 401 BadCredentials)
+        // Make 30 requests (all processed without 429, even if 401
+        // BadCredentials). A different account each time models many
+        // students behind one college-WiFi address: the per-(account, IP)
+        // failed-login cooldown must not turn into a per-IP lockout.
         for (int i = 0; i < 30; i++) {
+            String requestJson = objectMapper.writeValueAsString(
+                    new LoginRequest("student" + i + "@annauniv.edu", "Password123!"));
             mockMvc.perform(post("/api/auth/login")
                             .with(req -> {
                                 req.setRemoteAddr(testIp);
@@ -59,6 +65,8 @@ class EndpointRateLimitIntegrationTest {
                             .content(requestJson))
                     .andExpect(status().is(org.hamcrest.Matchers.not(429)));
         }
+        String requestJson = objectMapper.writeValueAsString(
+                new LoginRequest("student31@annauniv.edu", "Password123!"));
 
         // 31st request must receive HTTP 429 Too Many Requests
         mockMvc.perform(post("/api/auth/login")
@@ -178,7 +186,7 @@ class EndpointRateLimitIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"))
-                .andExpect(jsonPath("$.detail").value("Too many guest marksheet extraction attempts. Please try again later."));
+                .andExpect(jsonPath("$.detail").value(EndpointRateLimitInterceptor.EXTRACTION_LIMIT_MESSAGE));
 
         // ...but a different client behind the same college-WiFi IP is not.
         mockMvc.perform(multipart("/api/marksheet/parse-guest")

@@ -1,5 +1,7 @@
 package com.smartcgpa.security;
 
+import com.smartcgpa.entity.UserEntity;
+import com.smartcgpa.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,15 +15,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtUtils jwtUtils) {
+    public JwtAuthFilter(JwtUtils jwtUtils, UserRepository userRepository) {
         this.jwtUtils = jwtUtils;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -31,7 +36,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         try {
             String jwt = parseJwt(request);
             if (jwt != null) {
-                if (jwtUtils.validateToken(jwt)) {
+                if (jwtUtils.validateToken(jwt) && tokenVersionMatchesUser(jwt)) {
                     UUID userId = jwtUtils.getUserIdFromToken(jwt);
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userId.toString(), null, Collections.emptyList());
@@ -50,6 +55,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * A token is only honoured while its "tv" claim still equals the
+     * user's stored token version. A password reset increments the stored
+     * version, so every token issued before the reset (including one an
+     * attacker may hold) is rejected here; signing in again with the new
+     * password issues a token at the new version. Legacy tokens without a
+     * "tv" claim count as version 0, matching the database default, so
+     * existing sessions are not cut off by the upgrade itself.
+     *
+     * This costs one indexed user lookup per authenticated request --
+     * the price of being able to revoke stateless tokens at all.
+     */
+    private boolean tokenVersionMatchesUser(String jwt) {
+        UUID userId = jwtUtils.getUserIdFromToken(jwt);
+        Optional<UserEntity> user = userRepository.findById(userId);
+        return user.isPresent()
+                && user.get().getTokenVersion() == jwtUtils.getTokenVersionFromToken(jwt);
+    }
+
     private String parseJwt(HttpServletRequest request) {
         String headerAuth = request.getHeader("Authorization");
         if (StringUtils.hasText(headerAuth) && headerAuth.startsWith("Bearer ")) {
@@ -58,5 +82,3 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         return null;
     }
 }
-
-
