@@ -114,6 +114,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
     private int ocrConcurrent = 1;
 
     private volatile Semaphore admissionSemaphore;
+    private volatile Semaphore guestAdmissionSemaphore;
     private volatile Semaphore parseSemaphore;
     private volatile Semaphore ocrSemaphore;
 
@@ -122,12 +123,31 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             synchronized (this) {
                 if (admissionSemaphore == null) {
                     int concurrent = Math.max(1, maxConcurrentParses);
+                    int totalAdmission = concurrent + Math.max(0, queueCapacity);
                     parseSemaphore = new Semaphore(concurrent, true);
                     ocrSemaphore = new Semaphore(Math.max(1, ocrConcurrent), true);
-                    admissionSemaphore = new Semaphore(concurrent + Math.max(0, queueCapacity), true);
+                    admissionSemaphore = new Semaphore(totalAdmission, true);
+                    guestAdmissionSemaphore = new Semaphore(guestAdmissionCap(totalAdmission), true);
                 }
             }
         }
+    }
+
+    /**
+     * Queue fairness: guests may hold at most this many admission slots,
+     * so a guest flood can never fill the whole queue and starve
+     * logged-in students -- at least a quarter of the slots (up to 4, one
+     * full parse wave at the default 4+16) are always left for them.
+     * Small configurations (total &lt; 8, e.g. tests or a tiny instance)
+     * keep the old behaviour: reserving slots there would leave guests
+     * almost nothing, and guest mode must keep working.
+     */
+    static int guestAdmissionCap(int totalAdmission) {
+        if (totalAdmission < 8) {
+            return Math.max(1, totalAdmission);
+        }
+        int reservedForAuthenticated = Math.min(4, totalAdmission / 4);
+        return totalAdmission - reservedForAuthenticated;
     }
 
     /** Test hook: set concurrency limits before first use. */
@@ -137,20 +157,39 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         this.ocrConcurrent = ocrConcurrent;
         synchronized (this) {
             admissionSemaphore = null;
+            guestAdmissionSemaphore = null;
             parseSemaphore = null;
             ocrSemaphore = null;
         }
     }
 
-    /** Admission check BEFORE storage: false = busy, nothing persisted. */
-    private boolean tryAdmit() {
+    /**
+     * Admission check BEFORE storage: false = busy, nothing persisted.
+     * Guests must also take a guest slot (see {@link #guestAdmissionCap});
+     * if the overall queue is full after taking one, the guest slot is
+     * handed back so it is never leaked.
+     */
+    private boolean tryAdmit(boolean guest) {
         initSemaphores();
-        return admissionSemaphore.tryAcquire();
+        if (guest && !guestAdmissionSemaphore.tryAcquire()) {
+            return false;
+        }
+        if (!admissionSemaphore.tryAcquire()) {
+            if (guest) {
+                guestAdmissionSemaphore.release();
+            }
+            return false;
+        }
+        return true;
     }
 
-    private void releaseAdmission() {
+    private void releaseAdmission(boolean guest) {
         Semaphore sem = admissionSemaphore;
         if (sem != null) sem.release();
+        if (guest) {
+            Semaphore guestSem = guestAdmissionSemaphore;
+            if (guestSem != null) guestSem.release();
+        }
     }
 
     /**
@@ -679,7 +718,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         boolean cacheHit = cachedResult(cacheKey, null) != null;
         // Admission BEFORE file/DB storage: a busy rejection leaves no
         // orphan file or upload row, so frontend auto-retry is safe.
-        boolean admitted = cacheHit || tryAdmit();
+        boolean admitted = cacheHit || tryAdmit(false);
         if (!admitted) {
             log.warn("[PARSE][reqId={}] stage=admission-busy mode=authenticated", reqId);
             return partialTimedOutResult(null,
@@ -742,7 +781,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
         return result;
         } finally {
             if (!cacheHit) {
-                releaseAdmission();
+                releaseAdmission(false);
             }
         }
     }
@@ -765,7 +804,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
                     reqId, cached.subjects().size());
             return cached;
         }
-        if (!tryAdmit()) {
+        if (!tryAdmit(true)) {
             log.warn("[PARSE][reqId={}] stage=admission-busy mode=guest", reqId);
             return partialTimedOutResult(null,
                     "Server is busy parsing other marksheets right now. Please wait a few seconds and tap Retry.");
@@ -785,7 +824,7 @@ public class MarksheetExtractionServiceImpl implements MarksheetExtractionServic
             fileStorageService.deleteFile(stored.storagePath());
         }
         } finally {
-            releaseAdmission();
+            releaseAdmission(true);
         }
     }
 

@@ -1,5 +1,5 @@
 import { AuthResponse, LoginRequest, RegisterRequest } from '../types/auth';
-import { apiUrl } from '../config/api';
+import { apiUrl, rateLimitMessageFromResponse } from '../config/api';
 
 const TOKEN_KEY = 'smart_cgpa_auth_token';
 const USER_KEY = 'smart_cgpa_user_data';
@@ -54,8 +54,10 @@ export const authService = {
       body: JSON.stringify(req),
     });
     if (!res.ok) {
+      if (res.status === 429) throw new Error(await rateLimitMessageFromResponse(res));
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Registration failed');
+      // Show the server's message as returned (e.g. duplicate email).
+      throw new Error(err.detail || err.message || 'Registration failed');
     }
     const data: AuthResponse = await res.json();
     this.setSession(data);
@@ -69,8 +71,9 @@ export const authService = {
       body: JSON.stringify(req),
     });
     if (!res.ok) {
+      if (res.status === 429) throw new Error(await rateLimitMessageFromResponse(res));
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Invalid email or password');
+      throw new Error(err.detail || err.message || 'Invalid email or password');
     }
     const data: AuthResponse = await res.json();
     this.setSession(data);
@@ -84,6 +87,7 @@ export const authService = {
       body: JSON.stringify({ idToken }),
     });
     if (!res.ok) {
+      if (res.status === 429) throw new Error(await rateLimitMessageFromResponse(res));
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || err.message || 'Google authentication failed');
     }
@@ -98,6 +102,7 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
     });
+    if (res.status === 429) throw new Error(await rateLimitMessageFromResponse(res));
     const text = await res.text();
     if (!res.ok) {
       let errMsg = text;
@@ -122,6 +127,7 @@ export const authService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, newPassword, email }),
     });
+    if (res.status === 429) throw new Error(await rateLimitMessageFromResponse(res));
     const text = await res.text();
     if (!res.ok) {
       let errMsg = text;

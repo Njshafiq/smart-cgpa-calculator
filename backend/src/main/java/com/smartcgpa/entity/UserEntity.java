@@ -42,6 +42,16 @@ public class UserEntity {
     @Column(name = "register_number")
     private String registerNumber;
 
+    /**
+     * Session-token version. JWTs carry it as the "tv" claim; a password
+     * reset increments it so every token issued before the reset stops
+     * working. Legacy tokens without a "tv" claim count as version 0, and
+     * existing rows default to 0, so nobody is logged out by this change
+     * itself -- only by an actual password reset.
+     */
+    @Column(name = "token_version", nullable = false, columnDefinition = "INTEGER NOT NULL DEFAULT 0")
+    private int tokenVersion = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -83,6 +93,8 @@ public class UserEntity {
     public void setAdmissionYear(Integer admissionYear) { this.admissionYear = admissionYear; }
     public String getRegisterNumber() { return registerNumber; }
     public void setRegisterNumber(String registerNumber) { this.registerNumber = registerNumber; }
+    public int getTokenVersion() { return tokenVersion; }
+    public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

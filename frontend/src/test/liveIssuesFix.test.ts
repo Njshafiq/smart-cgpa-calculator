@@ -70,9 +70,12 @@ check('report metadata searched across semesters', report.includes("firstWith(['
 check('report shows exam period', report.includes('examPeriod'));
 
 const auth = read('../components/AuthModal.tsx');
-check('auth dialog traps Tab', auth.includes("e.key !== 'Tab'") && auth.includes('lastEl.focus()'));
-check('auth dialog Escape closes', auth.includes("e.key === 'Escape'"));
-check('auth dialog restores focus', auth.includes('previouslyFocusedRef.current?.focus'));
+const modalHook = read('../components/common/useModalFocus.ts');
+const guideModal = read('../components/common/RegulationGuideModal.tsx');
+check('auth dialog traps Tab', auth.includes('useModalFocus') && modalHook.includes('modalKeyAction') && modalHook.includes('items[items.length - 1].focus()'));
+check('auth dialog Escape closes', modalHook.includes("action === 'close'"));
+check('auth dialog restores focus', modalHook.includes('previouslyFocusedRef.current?.focus'));
+check('grading guide Escape/trap via same hook', guideModal.includes('useModalFocus'));
 
 const review = read('../components/marksheet/ReviewCorrection.tsx');
 for (const label of ['Subject code for row', 'Subject name for row', 'Credits for', 'Grade for', 'Department or branch', 'Examination period', 'Academic year']) {

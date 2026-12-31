@@ -47,14 +47,19 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         // Vercel Preview deployments of this frontend get a unique
-        // *.vercel.app origin per branch; allow only this project's
-        // preview hostnames so uploads work from previews too.
+        // *.vercel.app origin per branch. The pattern is pinned to this
+        // project's team scope (…-team-nj3.vercel.app): a bare
+        // smart-cgpa-calculator-frontend-*.vercel.app pattern would also
+        // match a same-named project under someone else's Vercel team.
         config.setAllowedOriginPatterns(List.of(
-                "https://smart-cgpa-calculator-frontend-*.vercel.app"));
+                "https://smart-cgpa-calculator-frontend-*-team-nj3.vercel.app"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Client-Id"));
         config.setExposedHeaders(List.of("Retry-After"));
-        config.setAllowCredentials(true);
+        // Auth is a Bearer token in the Authorization header; no cookies
+        // are set or read anywhere (verified by grep over backend and
+        // frontend), so credentialed CORS is not needed and stays off.
+        config.setAllowCredentials(false);
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

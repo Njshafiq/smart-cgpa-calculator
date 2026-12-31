@@ -23,6 +23,7 @@ import {
   isBusyPartialResult,
   isParseTimeoutError,
   isServerWakeFailure,
+  rateLimitMessageFromResponse,
   serverBusyFinalMessage,
   serverWakeFinalMessage,
   SERVER_BUSY_MESSAGE,
@@ -269,26 +270,27 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
         if (fallbackRes.ok) {
           res = fallbackRes;
         } else if (fallbackRes.status === 429) {
-          // Busy retries already exhausted inside postGuest.
-          throw new Error(serverBusyFinalMessage(fallbackRes.status));
+          // Busy retries already exhausted inside postGuest. Show the
+          // server's own message + when to retry, not a raw status code.
+          throw new Error(await rateLimitMessageFromResponse(fallbackRes));
         } else if (isServerWakeFailure(fallbackRes.status)) {
           throw new Error(serverWakeFinalMessage(fallbackRes.status));
         } else {
           const err = await fallbackRes.json().catch(() => ({}));
-          throw new Error(err.detail || err.message || `Server returned ${fallbackRes.status}`);
+          throw new Error(err.detail || err.message || 'Something went wrong on the server. Please tap Retry in a moment.');
         }
       }
 
       if (!res.ok) {
         if (res.status === 429) {
           // Busy retries already exhausted; offer the manual Retry button.
-          throw new Error(serverBusyFinalMessage(res.status));
+          throw new Error(await rateLimitMessageFromResponse(res));
         }
         if (isServerWakeFailure(res.status)) {
           throw new Error(serverWakeFinalMessage(res.status));
         }
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || err.message || `Server returned ${res.status}`);
+        throw new Error(err.detail || err.message || 'Something went wrong on the server. Please tap Retry in a moment.');
       }
 
       stageTimers.forEach(clearTimeout);

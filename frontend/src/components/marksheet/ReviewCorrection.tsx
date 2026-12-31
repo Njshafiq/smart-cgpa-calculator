@@ -1120,9 +1120,11 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
                 Extracted Subjects ({subjects.length})
               </span>
-              <span className="text-[10px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-200 dark:border-amber-800">
-                Rule D-21 Verified
-              </span>
+              {regulation === '2021' && (
+                <span className="text-[10px] bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-200 dark:border-amber-800">
+                  Rule D-21 Verified
+                </span>
+              )}
             </div>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Click row to inspect evidence</span>
           </div>

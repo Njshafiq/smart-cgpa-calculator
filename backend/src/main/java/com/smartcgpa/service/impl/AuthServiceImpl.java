@@ -7,6 +7,7 @@ import com.smartcgpa.dto.RegisterRequest;
 import com.smartcgpa.entity.UserEntity;
 import com.smartcgpa.repository.UserRepository;
 import com.smartcgpa.security.JwtUtils;
+import com.smartcgpa.security.LoginAttemptLimiter;
 import com.smartcgpa.security.google.GoogleTokenVerifier;
 import com.smartcgpa.security.google.GoogleUserClaims;
 import com.smartcgpa.service.AuthService;
@@ -25,15 +26,18 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     public AuthServiceImpl(UserRepository userRepository,
                            PasswordEncoder passwordEncoder,
                            JwtUtils jwtUtils,
-                           GoogleTokenVerifier googleTokenVerifier) {
+                           GoogleTokenVerifier googleTokenVerifier,
+                           LoginAttemptLimiter loginAttemptLimiter) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtils = jwtUtils;
         this.googleTokenVerifier = googleTokenVerifier;
+        this.loginAttemptLimiter = loginAttemptLimiter;
     }
 
     @Override
@@ -43,7 +47,8 @@ public class AuthServiceImpl implements AuthService {
         // IgnoreCase so a legacy mixed-case row also blocks a duplicate:
         // 'Foo@x.edu' and 'foo@x.edu' must be one account, not two.
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new IllegalArgumentException("Email already in use: " + email);
+            throw new IllegalArgumentException("An account with this email is already in use. "
+                    + "Please sign in instead, or use \"Forgot password\" if you don't remember your password.");
         }
 
         UserEntity user = new UserEntity();
@@ -58,7 +63,7 @@ public class AuthServiceImpl implements AuthService {
         user.setRegisterNumber(request.registerNumber());
 
         UserEntity saved = userRepository.save(user);
-        String token = jwtUtils.generateToken(saved.getId(), saved.getEmail());
+        String token = jwtUtils.generateToken(saved.getId(), saved.getEmail(), saved.getTokenVersion());
 
         return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getFullName());
     }
@@ -66,14 +71,29 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = findByNormalizedEmail(normalizeEmail(request.email()))
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        return login(request, null);
+    }
 
-        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+    @Override
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request, String clientIp) {
+        String email = normalizeEmail(request.email());
+        // Progressive temporary cooldown per (account, IP) pair after
+        // repeated failures; throws a friendly 429 with Retry-After.
+        // The generic invalid-credentials message below is unchanged, and
+        // failures count for unknown emails too, so nothing here reveals
+        // whether the account exists.
+        loginAttemptLimiter.checkNotInCooldown(email, clientIp);
+
+        UserEntity user = findByNormalizedEmail(email).orElse(null);
+        if (user == null || user.getPasswordHash() == null
+                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            loginAttemptLimiter.recordFailure(email, clientIp);
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        String token = jwtUtils.generateToken(user.getId(), user.getEmail());
+        loginAttemptLimiter.recordSuccess(email, clientIp);
+        String token = jwtUtils.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         return new AuthResponse(token, user.getId(), user.getEmail(), user.getFullName());
     }
 
@@ -103,7 +123,7 @@ public class AuthServiceImpl implements AuthService {
                 user.setFullName(claims.name());
             }
             UserEntity saved = userRepository.save(user);
-            String token = jwtUtils.generateToken(saved.getId(), saved.getEmail());
+            String token = jwtUtils.generateToken(saved.getId(), saved.getEmail(), saved.getTokenVersion());
             return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getFullName());
         }
 
@@ -127,7 +147,7 @@ public class AuthServiceImpl implements AuthService {
                 existingUser.setFullName(claims.name());
             }
             UserEntity saved = userRepository.save(existingUser);
-            String token = jwtUtils.generateToken(saved.getId(), saved.getEmail());
+            String token = jwtUtils.generateToken(saved.getId(), saved.getEmail(), saved.getTokenVersion());
             return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getFullName());
         }
 
@@ -139,7 +159,7 @@ public class AuthServiceImpl implements AuthService {
         newUser.setPasswordHash(null);
 
         UserEntity saved = userRepository.save(newUser);
-        String token = jwtUtils.generateToken(saved.getId(), saved.getEmail());
+        String token = jwtUtils.generateToken(saved.getId(), saved.getEmail(), saved.getTokenVersion());
         return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getFullName());
     }
 

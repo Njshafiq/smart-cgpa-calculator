@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { SubjectBadge } from '../common/SubjectBadge';
+import { useModalFocus } from '../common/useModalFocus';
 import { BacklogAuditResult } from '../../utils/backlogTracker';
 import {
   Printer,
@@ -30,6 +31,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
   isGuest = false,
 }) => {
   const reportRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useModalFocus<HTMLDivElement>(isOpen, onClose);
 
   // Print isolation: while the report is open, mark <body> so print CSS can
   // display:none the whole app (the report itself is portalled to <body>).
@@ -76,13 +78,14 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
 
   return createPortal(
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
       id="academic-report-print-root"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/70 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="academic-report-card bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
+      <div className="academic-report-card modal-glass rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
         {/* Top Modal Controls (Hidden in Print) */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 print:hidden">
           <div className="flex items-center space-x-2.5">
@@ -103,7 +106,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5"
+              className="px-4 py-2.5 min-h-[44px] bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Save as PDF</span>
@@ -112,7 +115,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close report dialog"
-              className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+              className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -233,7 +236,7 @@ export const AcademicReportModal: React.FC<AcademicReportModalProps> = ({
                 <span className="text-3xl font-black text-slate-900 dark:text-slate-100 font-mono">
                   {auditResult.totalCreditsEarned}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">/ {auditResult.totalCreditsRegistered} Reg.</span>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">of {auditResult.totalCreditsRegistered} registered credits</span>
               </div>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-1 font-medium">
                 Earned Degree Credits

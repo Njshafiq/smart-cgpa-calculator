@@ -486,3 +486,72 @@ html:not(.dark) .bg-emerald-50, html:not(.dark) .bg-emerald-50\/60 {
     break-inside: avoid; page-break-inside: avoid;
   }
 }
+
+/* ===== Pass 5 (2026-12-31): modal glass + readable labels =====
+   Modals sit over a dark backdrop, so the pass-4 clear fill
+   (rgba(255,255,255,.20)) turned the light-theme Sign-in/Register and
+   Grading Guide panels into opaque-looking dark-grey blocks with dark
+   labels on grey. Modal panels keep transparent glass (blur + glossy
+   highlight, backdrop still shows through) but with a steadier fill, and
+   fields/labels inside get explicit readable colours in both themes. */
+.modal-glass {
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+}
+html:not(.dark) .modal-glass {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.38) 34%, rgba(255,255,255,.52)),
+    rgba(255,255,255,.66) !important;
+  border: 1.5px solid rgba(255,255,255,.9);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), 0 18px 48px rgba(15,42,67,.28);
+  color: #0f2a43;
+}
+.dark .modal-glass {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.05) 34%, rgba(255,255,255,.10)),
+    rgba(10,25,47,.58) !important;
+  border: 1.5px solid rgba(255,255,255,.45);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.55), 0 18px 48px rgba(0,0,0,.45);
+  color: #f8fafc;
+}
+/* Inner divisions inside a modal: transparent glass, never dark blocks */
+html:not(.dark) .modal-glass .bg-slate-50, html:not(.dark) .modal-glass .bg-slate-50\/60,
+html:not(.dark) .modal-glass .bg-slate-100, html:not(.dark) .modal-glass .bg-white {
+  background-color: rgba(255,255,255,.55) !important;
+}
+.dark .modal-glass .dark\:bg-slate-800, .dark .modal-glass .dark\:bg-slate-800\/70,
+.dark .modal-glass .dark\:bg-slate-900 {
+  background: rgba(255,255,255,.08) !important;
+}
+/* Fields and labels inside modals: clearly visible in both themes */
+html:not(.dark) .modal-glass label { color: #1e293b !important; }
+.dark .modal-glass label { color: #f1f5f9 !important; }
+html:not(.dark) .modal-glass input, html:not(.dark) .modal-glass select {
+  background-color: rgba(255,255,255,.82) !important;
+  color: #0f2a43 !important;
+}
+.dark .modal-glass input, .dark .modal-glass select {
+  background-color: rgba(255,255,255,.12) !important;
+  color: #ffffff !important;
+}
+html:not(.dark) .modal-glass ::placeholder { color: #475569 !important; opacity: 1; }
+.dark .modal-glass ::placeholder { color: #cbd5e1 !important; opacity: 1; }
+
+/* Disabled buttons must LOOK disabled (the old .82 opacity made the
+   disabled Save button look enabled). Text stays readable via weight. */
+button:disabled {
+  opacity: .45 !important;
+  cursor: not-allowed !important;
+  filter: saturate(.55);
+}
+
+/* Print/PDF export stays plain white even with modal glass (pass 5). */
+@media print {
+  .modal-glass.academic-report-card {
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

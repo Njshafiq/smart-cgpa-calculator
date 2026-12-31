@@ -422,3 +422,110 @@ export function groupArrearsByOriginalSemester<T extends { originalSemester?: nu
   }
   return byOrigSem;
 }
+
+/** True when `grade` is a real grade letter under `regulation`. */
+export function isGradeValidForRegulation(regulation: string, grade: string): boolean {
+  if (!grade) return false;
+  return (GRADES_BY_REGULATION[regulation] || []).includes(grade.trim().toUpperCase());
+}
+
+/**
+ * Grade-letter equivalents when the student switches regulation mid-entry.
+ * Only unambiguous renames are mapped (same meaning/points): the top grade
+ * O<->S, the fail grade RA<->U, withdrawn W/WD<->WC, and R-2025 C+ (6 pts)
+ * to B (6 pts in R-2021/R-2017). Anything else with no equivalent (e.g. C
+ * under R-2017, which has no C) is cleared so the student picks again —
+ * never silently kept, because an invalid letter would be counted as an
+ * arrear while the grade dropdown shows blank.
+ */
+const GRADE_EQUIVALENTS: Record<string, Record<string, string>> = {
+  '2025': { O: 'S', RA: 'U', W: 'WC', WD: 'WC' },
+  '2021': { S: 'O', 'C+': 'B', W: 'WD', WC: 'WD' },
+  '2017': { S: 'O', 'C+': 'B', U: 'RA', WD: 'W', WC: 'W' },
+};
+
+export interface RegulationSwitchResult {
+  subjects: SubjectCalculationItem[];
+  /** Plain-language notes about every grade that changed or was cleared. */
+  notices: string[];
+}
+
+export function remapSubjectsForRegulation(
+  subjects: SubjectCalculationItem[],
+  fromRegulation: string,
+  toRegulation: string
+): RegulationSwitchResult {
+  if (fromRegulation === toRegulation) return { subjects: [...subjects], notices: [] };
+  const notices: string[] = [];
+  const mapped = subjects.map((sub) => {
+    const grade = (sub.grade || '').trim().toUpperCase();
+    if (!grade || isGradeValidForRegulation(toRegulation, grade)) return { ...sub };
+    const label = sub.subjectCode.trim() || sub.subjectName.trim() || 'a subject';
+    const equivalent = GRADE_EQUIVALENTS[toRegulation]?.[grade];
+    if (equivalent) {
+      notices.push(`${label}: grade ${grade} is called ${equivalent} in R-${toRegulation}, so it was changed to ${equivalent}.`);
+      return { ...sub, grade: equivalent };
+    }
+    notices.push(`${label}: grade ${grade} is not used in R-${toRegulation}, so it was cleared — please pick the grade again.`);
+    return { ...sub, grade: '' };
+  });
+  return { subjects: mapped, notices };
+}
+
+/** A calculator row is complete only with code, full name, credits and a grade valid for the regulation. */
+export function isCompleteCalculatorSubject(regulation: string, sub: SubjectCalculationItem): boolean {
+  return Boolean(
+    sub.subjectCode.trim() &&
+    sub.subjectName.trim() &&
+    sub.credits > 0 &&
+    isGradeValidForRegulation(regulation, sub.grade)
+  );
+}
+
+export function canSaveCalculatorSubjects(regulation: string, subjects: SubjectCalculationItem[]): boolean {
+  return subjects.length > 0 && subjects.every((s) => isCompleteCalculatorSubject(regulation, s));
+}
+
+/**
+ * Unsaved calculator draft (sessionStorage): switching to History and back
+ * unmounts the calculator, so the in-progress entry is kept as a draft and
+ * restored on return. Pure serialize/parse helpers, injectable for tests.
+ */
+export const CALCULATOR_DRAFT_KEY = 'smart-cgpa-calculator-draft-v1';
+
+export interface CalculatorDraft {
+  regulation: '2025' | '2021' | '2017';
+  semesterNumber: number;
+  subjects: SubjectCalculationItem[];
+}
+
+export function serializeCalculatorDraft(draft: CalculatorDraft): string {
+  return JSON.stringify(draft);
+}
+
+export function parseCalculatorDraft(raw: string | null | undefined): CalculatorDraft | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    const regulation = ['2025', '2021', '2017'].includes(data.regulation) ? data.regulation : '2021';
+    const semesterNumber =
+      Number.isInteger(data.semesterNumber) && data.semesterNumber >= 1 && data.semesterNumber <= 8
+        ? data.semesterNumber
+        : 1;
+    if (!Array.isArray(data.subjects)) return null;
+    const subjects = (data.subjects as unknown[])
+      .filter((s): s is Record<string, unknown> => Boolean(s) && typeof s === 'object')
+      .map((s) => ({
+        subjectCode: typeof s.subjectCode === 'string' ? s.subjectCode : '',
+        subjectName: typeof s.subjectName === 'string' ? s.subjectName : '',
+        credits: Number.isFinite(Number(s.credits)) ? Math.max(0, Math.min(10, Number(s.credits))) : 0,
+        // Drop a grade that is not valid for the draft regulation instead of
+        // restoring a blank-looking dropdown that counts as an arrear.
+        grade: typeof s.grade === 'string' && isGradeValidForRegulation(regulation, s.grade) ? s.grade : '',
+      }));
+    return { regulation, semesterNumber, subjects };
+  } catch {
+    return null;
+  }
+}

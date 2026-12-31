@@ -15,6 +15,9 @@ import java.util.UUID;
 @Component
 public class JwtUtils {
 
+    /** Claim carrying the user's session-token version at issue time. */
+    public static final String TOKEN_VERSION_CLAIM = "tv";
+
     private final SecretKey key;
     private final long expirationMs;
 
@@ -32,38 +35,61 @@ public class JwtUtils {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(UUID userId, String email) {
+    /**
+     * Issues a token stamped with the user's current token version. A
+     * password reset bumps the stored version, which invalidates every
+     * token issued before it (checked in {@link JwtAuthFilter}).
+     * Expiry stays 24h by default: short enough to bound a stolen token,
+     * long enough that students are not asked to sign in again mid-day.
+     */
+    public String generateToken(UUID userId, String email, int tokenVersion) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .subject(userId.toString())
                 .claim("email", email)
+                .claim(TOKEN_VERSION_CLAIM, tokenVersion)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
     }
 
+    /** Version-0 token; kept for callers/tests that predate token versioning. */
+    public String generateToken(UUID userId, String email) {
+        return generateToken(userId, email, 0);
+    }
+
     public UUID getUserIdFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return UUID.fromString(claims.getSubject());
+        return UUID.fromString(parseClaims(token).getSubject());
+    }
+
+    /**
+     * Token version stamped in the token. Legacy tokens issued before
+     * token versioning have no "tv" claim and count as version 0, which
+     * matches the database default -- existing sessions survive the
+     * upgrade and are only invalidated by an actual password reset.
+     */
+    public int getTokenVersionFromToken(String token) {
+        Object claim = parseClaims(token).get(TOKEN_VERSION_CLAIM);
+        return claim instanceof Number number ? number.intValue() : 0;
     }
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parser()
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(token);
+            parseClaims(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
     }
-}
 
+    private Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+}

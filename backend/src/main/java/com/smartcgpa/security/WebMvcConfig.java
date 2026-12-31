@@ -20,6 +20,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/auth/login",
                         "/api/auth/register",
                         "/api/auth/google",
+                        "/api/auth/forgot-password",
                         "/api/auth/reset-password",
                         "/api/marksheet/upload",
                         "/api/marksheet/parse-guest"

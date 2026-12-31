@@ -1,5 +1,15 @@
-import React, { useState, useMemo } from 'react';
-import { SubjectCalculationItem, calculateSgpa, GRADES_BY_REGULATION } from '../utils/calculator';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  SubjectCalculationItem,
+  calculateSgpa,
+  GRADES_BY_REGULATION,
+  remapSubjectsForRegulation,
+  isCompleteCalculatorSubject,
+  canSaveCalculatorSubjects,
+  CALCULATOR_DRAFT_KEY,
+  serializeCalculatorDraft,
+  parseCalculatorDraft,
+} from '../utils/calculator';
 import { guestStorage } from '../services/storage/guestStorage';
 import { authService } from '../services/authService';
 import { apiUrl } from '../config/api';
@@ -25,13 +35,47 @@ interface CalculatorWidgetProps {
 export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   onSemesterSaved,
 }) => {
-  const [regulation, setRegulation] = useState<'2025' | '2021' | '2017'>('2021');
-  const [semesterNumber, setSemesterNumber] = useState<number>(1);
+  // Restore the unsaved draft (sessionStorage) so switching to History and
+  // back — which unmounts this widget — never loses in-progress subjects.
+  const [initialDraft] = useState(() => {
+    try {
+      return parseCalculatorDraft(window.sessionStorage.getItem(CALCULATOR_DRAFT_KEY));
+    } catch {
+      return null;
+    }
+  });
+  const [regulation, setRegulation] = useState<'2025' | '2021' | '2017'>(initialDraft?.regulation ?? '2021');
+  const [semesterNumber, setSemesterNumber] = useState<number>(initialDraft?.semesterNumber ?? 1);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [regulationNotice, setRegulationNotice] = useState<string | null>(null);
 
   // Start empty: no dummy/sample subjects. The student adds their own subjects.
-  const [subjects, setSubjects] = useState<SubjectCalculationItem[]>([]);
+  const [subjects, setSubjects] = useState<SubjectCalculationItem[]>(initialDraft?.subjects ?? []);
+
+  // Keep the draft in step with every edit; saving/clearing empties it too.
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        CALCULATOR_DRAFT_KEY,
+        serializeCalculatorDraft({ regulation, semesterNumber, subjects })
+      );
+    } catch {
+      // Storage unavailable (private mode): entry still works in-page.
+    }
+  }, [regulation, semesterNumber, subjects]);
+
+  const handleRegulationChange = (next: '2025' | '2021' | '2017') => {
+    if (next === regulation) return;
+    const { subjects: remapped, notices } = remapSubjectsForRegulation(subjects, regulation, next);
+    setSubjects(remapped);
+    setRegulation(next);
+    setRegulationNotice(
+      notices.length > 0
+        ? `Switched to R-${next}. ${notices.join(' ')}`
+        : null
+    );
+  };
 
   const addSubject = () => {
     setSubjects((prev) => [
@@ -70,10 +114,16 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
   const handleReset = () => {
     setSubjects([]);
     setSaveStatus(null);
+    setRegulationNotice(null);
   };
 
+  // Only complete rows count: an incomplete row (no/invalid grade) must not
+  // be counted as an arrear or inflate registered credits.
   const result = useMemo(() => {
-    return calculateSgpa(regulation, subjects);
+    return calculateSgpa(
+      regulation,
+      subjects.filter((sub) => isCompleteCalculatorSubject(regulation, sub))
+    );
   }, [regulation, subjects]);
 
   const grades = GRADES_BY_REGULATION[regulation];
@@ -105,11 +155,9 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
     }
   };
 
-  const validSubjects = subjects.filter(
-    (s) => s.subjectCode.trim() && s.subjectName.trim() && s.credits > 0 && s.grade
-  );
+  const validSubjects = subjects.filter((s) => isCompleteCalculatorSubject(regulation, s));
   const hasIncompleteRow = subjects.length > 0 && validSubjects.length < subjects.length;
-  const canSave = validSubjects.length > 0 && validSubjects.length === subjects.length;
+  const canSave = canSaveCalculatorSubjects(regulation, subjects);
 
   const handleSaveToHistory = async () => {
     if (!canSave) {
@@ -191,9 +239,11 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Manual SGPA Calculator
               </h2>
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                Rule D-21 Verified
-              </span>
+              {regulation === '2021' && (
+                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  Rule D-21 Verified
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Enter subject codes, full subject names, credits, and grades for instant deterministic SGPA calculation.
@@ -210,7 +260,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               value={semesterNumber}
               onChange={(e) => setSemesterNumber(Number(e.target.value))}
               aria-label="Select Semester Number"
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="px-2.5 py-2 min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
                 <option key={num} value={num}>
@@ -221,11 +271,12 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           </div>
 
           {/* Regulation Toggle */}
-          <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700/80 p-0.5 text-xs font-bold text-slate-600 dark:text-slate-400">
+          <div role="group" aria-label="Regulation" className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700/80 p-0.5 text-xs font-bold text-slate-600 dark:text-slate-400">
             <button
               type="button"
-              onClick={() => setRegulation('2025')}
-              className={`px-3 py-1 rounded-lg transition-all ${
+              onClick={() => handleRegulationChange('2025')}
+              aria-pressed={regulation === '2025'}
+              className={`px-3 py-2 min-h-[40px] rounded-lg transition-all ${
                 regulation === '2025'
                   ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -235,8 +286,9 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             </button>
 <button
               type="button"
-              onClick={() => setRegulation('2021')}
-              className={`px-3 py-1 rounded-lg transition-all ${
+              onClick={() => handleRegulationChange('2021')}
+              aria-pressed={regulation === '2021'}
+              className={`px-3 py-2 min-h-[40px] rounded-lg transition-all ${
                 regulation === '2021'
                   ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -246,8 +298,9 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setRegulation('2017')}
-              className={`px-3 py-1 rounded-lg transition-all ${
+              onClick={() => handleRegulationChange('2017')}
+              aria-pressed={regulation === '2017'}
+              className={`px-3 py-2 min-h-[40px] rounded-lg transition-all ${
                 regulation === '2017'
                   ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 shadow-2xs font-extrabold'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -260,6 +313,23 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
       </div>
 
       <div className="p-6 sm:p-8 space-y-7">
+        {regulationNotice && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <span className="flex-1">{regulationNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRegulationNotice(null)}
+              aria-label="Dismiss regulation change notice"
+              className="shrink-0 w-10 h-10 -my-2 -mr-2 rounded-xl flex items-center justify-center font-bold hover:bg-amber-100 dark:hover:bg-amber-900/50 transition"
+            >
+              ✕
+            </button>
+          </div>
+        )}
         {/* Real-time Summary Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {/* SGPA Metric Card */}
@@ -305,7 +375,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 font-mono">
                 {result.totalCreditsEarned}
               </span>
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 font-mono">/ {result.totalCreditsRegistered} Reg.</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">of {result.totalCreditsRegistered} registered credits</span>
             </div>
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mt-1.5">
               Excludes non-credit subjects
@@ -365,7 +435,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition flex items-center gap-1"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 transition flex items-center gap-1 min-h-[40px] px-2 rounded-xl"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Clear all
             </button>
@@ -395,7 +465,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                       value={sub.subjectCode}
                       onChange={(e) => updateSubject(idx, 'subjectCode', e.target.value)}
                       aria-label={`Subject code for row ${idx + 1}`}
-                      className="w-28 px-2.5 py-1.5 text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-amber-700 dark:text-amber-300 shadow-2xs"
+                      className="w-28 px-2.5 py-2 min-h-[40px] text-xs font-mono font-bold uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-amber-700 dark:text-amber-300 shadow-2xs"
                       placeholder="CODE"
                     />
                   </div>
@@ -407,7 +477,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     value={sub.subjectName}
                     onChange={(e) => updateSubject(idx, 'subjectName', e.target.value)}
                     aria-label={`Subject full name for row ${idx + 1}`}
-                    className="flex-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-800 dark:text-slate-200 shadow-2xs placeholder:text-slate-400"
+                    className="flex-1 px-3 py-2 min-h-[40px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-800 dark:text-slate-200 shadow-2xs placeholder:text-slate-400"
                     placeholder="Full Subject Title (Rule D-21 required)"
                   />
                 </div>
@@ -420,7 +490,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                       type="button"
                       onClick={() => adjustCredits(idx, -0.5)}
                       aria-label={`Decrease credits for ${sub.subjectCode}`}
-                      className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
+                      className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
                     >
                       -
                     </button>
@@ -431,7 +501,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                       type="button"
                       onClick={() => adjustCredits(idx, 0.5)}
                       aria-label={`Increase credits for ${sub.subjectCode}`}
-                      className="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
+                      className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center transition"
                     >
                       +
                     </button>
@@ -442,7 +512,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     value={sub.grade}
                     onChange={(e) => updateSubject(idx, 'grade', e.target.value)}
                     aria-label={`Grade for ${sub.subjectCode}`}
-                    className={`px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 transition ${getGradeColor(
+                    className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs sm:text-sm font-bold shadow-2xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 transition ${getGradeColor(
                       sub.grade
                     )}`}
                   >
@@ -461,7 +531,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
                     type="button"
                     onClick={() => removeSubject(idx)}
                     aria-label={`Remove subject ${sub.subjectCode}`}
-                    className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-20 transition"
+                    className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -477,7 +547,7 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
           <button
             type="button"
             onClick={addSubject}
-            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 rounded-xl transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 rounded-xl transition flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" /> {subjects.length === 0 ? 'Add your first subject' : 'Add another subject'}
           </button>
@@ -490,11 +560,18 @@ export const CalculatorWidget: React.FC<CalculatorWidgetProps> = ({
               </span>
             )}
 
+            {!canSave && subjects.length > 0 && (
+              <span id="calculator-save-hint" className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                Fill code, name, credits and grade for every subject to save.
+              </span>
+            )}
             <button
               type="button"
               onClick={handleSaveToHistory}
               disabled={isSaving || !canSave}
-              className="w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-amber-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-disabled={isSaving || !canSave}
+              aria-describedby={!canSave && subjects.length > 0 ? 'calculator-save-hint' : undefined}
+              className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs transition flex items-center justify-center gap-2 hover:shadow-amber-200 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Saving...' : `Save Semester ${semesterNumber} to History`}</span>

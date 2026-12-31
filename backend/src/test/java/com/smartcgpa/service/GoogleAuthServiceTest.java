@@ -6,6 +6,7 @@ import com.smartcgpa.entity.UserEntity;
 import com.smartcgpa.exception.InvalidGoogleTokenException;
 import com.smartcgpa.repository.UserRepository;
 import com.smartcgpa.security.JwtUtils;
+import com.smartcgpa.security.LoginAttemptLimiter;
 import com.smartcgpa.security.google.GoogleTokenVerifier;
 import com.smartcgpa.security.google.GoogleUserClaims;
 import com.smartcgpa.service.impl.AuthServiceImpl;
@@ -44,7 +45,7 @@ class GoogleAuthServiceTest {
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
         jwtUtils = new JwtUtils("404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970", 3600000);
-        authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtUtils, googleTokenVerifier);
+        authService = new AuthServiceImpl(userRepository, passwordEncoder, jwtUtils, googleTokenVerifier, new LoginAttemptLimiter());
     }
 
     @Test
