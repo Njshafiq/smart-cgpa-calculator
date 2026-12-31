@@ -61,11 +61,12 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         boolean isExplicitOtherUniv = (university != null && !university.isBlank() && !university.toLowerCase(Locale.ROOT).contains("anna"));
         boolean checkAnnaCurriculum = !isExplicitOtherUniv;
         String regulation = (context != null && context.regulationYear() != null && !context.regulationYear().isBlank())
-                ? context.regulationYear().trim() : (checkAnnaCurriculum ? "2021" : null);
+                ? context.regulationYear().trim() : null;
+        String department = context != null ? context.department() : null;
 
         if (code.isEmpty()) {
             if (checkAnnaCurriculum && regulation != null && extracted.subjectName() != null && !extracted.subjectName().isBlank()) {
-                Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName(regulation, extracted.subjectName());
+                Optional<CurriculumLookupService.SubjectInfo> nameMatch = curriculumLookupService.lookupSubjectByName(regulation, department, extracted.subjectName());
                 if (nameMatch.isPresent()) {
                     code = nameMatch.get().subjectCode();
                 }
@@ -113,7 +114,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         // Perform verified curriculum matching when Anna University is active (not explicitly another university)
         if (checkAnnaCurriculum && regulation != null) {
             // 1. Exact Curriculum Lookup
-            Optional<CurriculumLookupService.SubjectInfo> exactMatch = curriculumLookupService.lookupSubject(regulation, code);
+            Optional<CurriculumLookupService.SubjectInfo> exactMatch = curriculumLookupService.lookupSubject(regulation, department, code);
 
             if (exactMatch.isPresent()) {
                 CurriculumLookupService.SubjectInfo official = exactMatch.get();
@@ -142,7 +143,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                 boolean foundInEvidence = false;
                 if (evidenceRepository != null) {
                     String uni = university != null ? university : "Anna University";
-                    String dept = (context != null && context.department() != null) ? context.department() : "CSE";
+                    String dept = department;
                     Integer sem = context != null ? context.semester() : null;
                     Optional<CurriculumEvidenceDto> pdfEvidence = evidenceRepository.findEvidence(uni, regulation, dept, code, sem);
                     if (pdfEvidence.isPresent()) {
@@ -170,7 +171,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
                 if (!foundInEvidence) {
                     // 2. Fuzzy candidates
-                    List<String> candidates = findFuzzyCandidates(code, regulation);
+                    List<String> candidates = findFuzzyCandidates(code, regulation, department);
 
                     if (candidates.size() > 1) {
                         finalCode = code;
@@ -181,7 +182,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
                     } else if (candidates.size() == 1) {
                         String suggestedCode = candidates.get(0);
                         finalCode = suggestedCode;
-                        Optional<CurriculumLookupService.SubjectInfo> suggestedInfo = curriculumLookupService.lookupSubject(regulation, suggestedCode);
+                        Optional<CurriculumLookupService.SubjectInfo> suggestedInfo = curriculumLookupService.lookupSubject(regulation, department, suggestedCode);
                         if (suggestedInfo.isPresent()) {
                             finalName = suggestedInfo.get().subjectName();
                             if (finalCredits == null) {
@@ -237,7 +238,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
         Integer resolvedSemester = extracted.originalSemester();
         Boolean isArrear = extracted.isArrear();
         if (Boolean.TRUE.equals(isArrear) && resolvedSemester == null && checkAnnaCurriculum && regulation != null) {
-            Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(regulation, finalCode);
+            Optional<CurriculumLookupService.SubjectInfo> lookup = curriculumLookupService.lookupSubject(regulation, department, finalCode);
             if (lookup.isPresent() && lookup.get().semester() != null) {
                 resolvedSemester = lookup.get().semester();
             }
@@ -245,7 +246,7 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
         if (checkAnnaCurriculum && evidence == null && evidenceRepository != null && (creditSource == CreditSource.VERIFIED || creditSource == CreditSource.EXTRACTED)) {
             String uni = university != null ? university : "Anna University";
-            String dept = context != null && context.department() != null ? context.department() : "CSE";
+            String dept = department;
             Integer sem = (resolvedSemester != null) ? resolvedSemester : (context != null ? context.semester() : null);
             Optional<CurriculumEvidenceDto> found = evidenceRepository.findEvidence(uni, regulation, dept, finalCode, sem);
             if (found.isPresent()) {
@@ -372,11 +373,11 @@ public class AcademicDataResolverImpl implements AcademicDataResolver {
 
     // --- Fuzzy candidate detection ---
 
-    private List<String> findFuzzyCandidates(String code, String regulation) {
+    private List<String> findFuzzyCandidates(String code, String regulation, String department) {
         List<String> matches = new ArrayList<>();
         Set<String> allCandidates = new LinkedHashSet<>(Arrays.asList(KNOWN_CURRICULUM_CODES));
         if (curriculumLookupService != null) {
-            for (CurriculumLookupService.SubjectInfo info : curriculumLookupService.getAllSubjects(regulation)) {
+            for (CurriculumLookupService.SubjectInfo info : curriculumLookupService.getAllSubjects(regulation, department)) {
                 allCandidates.add(info.subjectCode());
             }
         }

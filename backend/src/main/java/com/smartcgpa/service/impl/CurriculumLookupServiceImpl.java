@@ -15,7 +15,10 @@ import java.util.*;
 public class CurriculumLookupServiceImpl implements CurriculumLookupService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+    // key: regulation:department:code
     private final Map<String, SubjectInfo> curriculumCache = new HashMap<>();
+    private final List<SubjectInfo> allEntries = new ArrayList<>();
+    private final List<String> entryRegulations = new ArrayList<>();
 
     record CurriculumEntry(String regulation, String department, int semester, String subjectCode, String subjectName, double credits, String category) {}
 
@@ -27,8 +30,7 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
                 try (InputStream is = resource.getInputStream()) {
                     List<CurriculumEntry> entries = objectMapper.readValue(is, new TypeReference<List<CurriculumEntry>>() {});
                     for (CurriculumEntry entry : entries) {
-                        String key = makeKey(entry.regulation(), entry.subjectCode());
-                        curriculumCache.put(key, new SubjectInfo(
+                        SubjectInfo info = new SubjectInfo(
                                 entry.subjectCode(),
                                 entry.subjectName(),
                                 BigDecimal.valueOf(entry.credits()),
@@ -36,68 +38,134 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
                                 entry.category(),
                                 entry.semester(),
                                 entry.department()
-                        ));
+                        );
+                        curriculumCache.put(makeKey(entry.regulation(), entry.department(), entry.subjectCode()), info);
+                        allEntries.add(info);
+                        entryRegulations.add(entry.regulation() != null ? entry.regulation().trim() : "");
                     }
                 }
             }
         } catch (Exception e) {
-            // fallback
+            // fallback: no curriculum correction rather than wrong correction
         }
     }
 
-    private String makeKey(String regulation, String subjectCode) {
-        String reg = regulation != null ? regulation.trim() : "2021";
+    private String makeKey(String regulation, String department, String subjectCode) {
+        String reg = regulation != null ? regulation.trim() : "";
+        String dept = department != null ? department.trim().toUpperCase(Locale.ROOT) : "";
         String code = subjectCode != null ? subjectCode.replaceAll("\\s+", "").toUpperCase(Locale.ROOT) : "";
-        return reg + ":" + code;
+        return reg + ":" + dept + ":" + code;
     }
 
     @Override
-    public Optional<SubjectInfo> lookupSubject(String regulationYear, String subjectCode) {
-        String key = makeKey(regulationYear, subjectCode);
-        return Optional.ofNullable(curriculumCache.get(key));
+    public Optional<SubjectInfo> lookupSubject(String regulationYear, String department, String subjectCode) {
+        if (regulationYear == null || regulationYear.isBlank() || subjectCode == null || subjectCode.isBlank()) {
+            return Optional.empty();
+        }
+        String dept = CurriculumLookupService.normalizeDepartment(department);
+        if (dept != null) {
+            return Optional.ofNullable(curriculumCache.get(makeKey(regulationYear, dept, subjectCode)));
+        }
+        // Unknown department: only a code every department agrees on
+        // (same name and credits) may be used for correction.
+        String reg = regulationYear.trim();
+        String code = subjectCode.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        SubjectInfo agreed = null;
+        for (int i = 0; i < allEntries.size(); i++) {
+            SubjectInfo info = allEntries.get(i);
+            if (!entryRegulations.get(i).equals(reg) || !info.subjectCode().equalsIgnoreCase(code)) {
+                continue;
+            }
+            if (agreed == null) {
+                agreed = info;
+            } else if (!agreed.subjectName().equalsIgnoreCase(info.subjectName())
+                    || agreed.defaultCredits().compareTo(info.defaultCredits()) != 0) {
+                return Optional.empty();
+            }
+        }
+        return Optional.ofNullable(agreed);
     }
 
     @Override
-    public Optional<SubjectInfo> lookupSubjectByName(String regulationYear, String subjectName) {
-        if (subjectName == null || subjectName.isBlank()) {
+    public Optional<SubjectInfo> lookupSubjectByName(String regulationYear, String department, String subjectName) {
+        if (regulationYear == null || regulationYear.isBlank()
+                || subjectName == null || subjectName.isBlank()) {
             return Optional.empty();
         }
         String cleanTarget = cleanName(subjectName);
         if (cleanTarget.length() < 3) {
             return Optional.empty();
         }
-
-        String reg = regulationYear != null ? regulationYear.trim() : "2021";
+        String reg = regulationYear.trim();
+        String dept = CurriculumLookupService.normalizeDepartment(department);
         SubjectInfo bestMatch = null;
         int bestScore = 0;
+        Set<String> bestCodes = new HashSet<>();
 
-        for (Map.Entry<String, SubjectInfo> entry : curriculumCache.entrySet()) {
-            if (entry.getKey().startsWith(reg + ":")) {
-                SubjectInfo info = entry.getValue();
-                String cleanInfo = cleanName(info.subjectName());
-                if (cleanInfo.equals(cleanTarget)) {
-                    return Optional.of(info); // Exact match
+        for (int i = 0; i < allEntries.size(); i++) {
+            if (!entryRegulations.get(i).equals(reg)) {
+                continue;
+            }
+            SubjectInfo info = allEntries.get(i);
+            if (dept != null && !dept.equals(info.department())) {
+                continue;
+            }
+            String cleanInfo = cleanName(info.subjectName());
+            if (cleanInfo.equals(cleanTarget)) {
+                if (dept != null) {
+                    return Optional.of(info);
                 }
-                if (cleanInfo.contains(cleanTarget) || cleanTarget.contains(cleanInfo)) {
-                    int score = Math.min(cleanInfo.length(), cleanTarget.length());
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestMatch = info;
-                    }
+                // Unknown department: exact name must map to one code only.
+                if (bestMatch != null && !bestMatch.subjectCode().equals(info.subjectCode())) {
+                    return Optional.empty();
+                }
+                bestMatch = info;
+                bestScore = Integer.MAX_VALUE;
+                continue;
+            }
+            if (bestScore == Integer.MAX_VALUE) {
+                continue;
+            }
+            if (cleanInfo.contains(cleanTarget) || cleanTarget.contains(cleanInfo)) {
+                int score = Math.min(cleanInfo.length(), cleanTarget.length());
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMatch = info;
+                    bestCodes.clear();
+                    bestCodes.add(info.subjectCode());
+                } else if (score == bestScore && bestMatch != null
+                        && !bestMatch.subjectCode().equals(info.subjectCode())) {
+                    bestCodes.add(info.subjectCode());
                 }
             }
+        }
+        if (dept == null && bestCodes.size() > 1) {
+            return Optional.empty();
         }
         return Optional.ofNullable(bestMatch);
     }
 
     @Override
-    public Collection<SubjectInfo> getAllSubjects(String regulationYear) {
-        String reg = regulationYear != null ? regulationYear.trim() : "2021";
+    public Collection<SubjectInfo> getAllSubjects(String regulationYear, String department) {
+        if (regulationYear == null || regulationYear.isBlank()) {
+            return List.of();
+        }
+        String reg = regulationYear.trim();
+        String dept = CurriculumLookupService.normalizeDepartment(department);
+        // A named but unknown department gets nothing, not another department.
+        if (department != null && !department.isBlank() && dept == null) {
+            return List.of();
+        }
         List<SubjectInfo> results = new ArrayList<>();
-        for (Map.Entry<String, SubjectInfo> entry : curriculumCache.entrySet()) {
-            if (entry.getKey().startsWith(reg + ":")) {
-                results.add(entry.getValue());
+        for (int i = 0; i < allEntries.size(); i++) {
+            SubjectInfo info = allEntries.get(i);
+            if (!entryRegulations.get(i).equals(reg)) {
+                continue;
             }
+            if (dept != null && !dept.equals(info.department())) {
+                continue;
+            }
+            results.add(info);
         }
         return results;
     }
@@ -111,10 +179,14 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
         if (university == null || !university.toLowerCase(Locale.ROOT).contains("anna")) {
             return false;
         }
-        if (!"2021".equals(regulationYear) && !"2017".equals(regulationYear)) {
+        String dept = CurriculumLookupService.normalizeDepartment(department);
+        if (dept == null) {
             return false;
         }
-        return department != null && department.toUpperCase(Locale.ROOT).contains("CSE");
+        if ("2021".equals(regulationYear)) {
+            return SUPPORTED_DEPARTMENTS.contains(dept);
+        }
+        // Regulation 2017 data currently covers CSE only.
+        return "2017".equals(regulationYear) && "CSE".equals(dept);
     }
 }
-

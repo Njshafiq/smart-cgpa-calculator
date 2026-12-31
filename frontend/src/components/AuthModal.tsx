@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { authService } from '../services/authService';
+import { DEPARTMENTS } from '../utils/departments';
 import { GraduationCap, ShieldCheck, Lock, Mail, User, KeyRound, ArrowLeft, CheckCircle2, AlertCircle, Clock, RotateCcw } from 'lucide-react';
 
 interface AuthModalProps {
@@ -447,12 +448,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                       onChange={(e) => setDepartment(e.target.value)}
                       className="w-full text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs"
                     >
-                      <option value="Computer Science and Engineering">CSE</option>
-                      <option value="Information Technology">IT</option>
-                      <option value="Electronics and Communication Engineering">ECE</option>
-                      <option value="Electrical and Electronics Engineering">EEE</option>
-                      <option value="Mechanical Engineering">Mechanical</option>
-                      <option value="Civil Engineering">Civil</option>
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d.code} value={d.fullName}>{d.label}</option>
+                      ))}
                     </select>
                   </div>
 
