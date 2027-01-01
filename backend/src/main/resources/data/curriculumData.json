@@ -1,5 +1,4865 @@
 [
   {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "BE8251",
+    "subjectName": "Basic Electrical and Electronics",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "CE8211",
+    "subjectName": "Computer Aided Building Drawing",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "GE8292",
+    "subjectName": "Engineering Engineering Mechanics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "PH8201",
+    "subjectName": "Physics For Civil Engineering",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8301",
+    "subjectName": "Strength of Materials I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8302",
+    "subjectName": "Fluid Mechanics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8311",
+    "subjectName": "Construction Materials Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8351",
+    "subjectName": "Surveying",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8361",
+    "subjectName": "Surveying Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8391",
+    "subjectName": "Construction Materials",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE8392",
+    "subjectName": "Engineering Geology",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "HS8381",
+    "subjectName": "Interpersonal Skills/Listening & Speaking",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "MA8353",
+    "subjectName": "Transforms and Partial Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8401",
+    "subjectName": "Construction Techniques and",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8402",
+    "subjectName": "Practices Strength of Materials II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8403",
+    "subjectName": "Applied Hydraulic Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8404",
+    "subjectName": "Concrete Technology",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8461",
+    "subjectName": "Hydraulic Engineering Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8481",
+    "subjectName": "Strength of Materials Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE8491",
+    "subjectName": "Soil Mechanics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "HS8461",
+    "subjectName": "Advanced Reading and Writing",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "MA8491",
+    "subjectName": "Numerical Methods",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8501",
+    "subjectName": "Design of Reinforced Cement",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8502",
+    "subjectName": "Concrete Elements Structural Analysis I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8511",
+    "subjectName": "Soil Mechanics Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8512",
+    "subjectName": "Water and Waste Water Analysis",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8513",
+    "subjectName": "Survey Camp (2 weeks –During IV",
+    "credits": 2,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "CE8591",
+    "subjectName": "Foundation Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "EN8491",
+    "subjectName": "Water Supply Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GI8012",
+    "subjectName": "Digital Cadastre",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GI8013",
+    "subjectName": "Advanced Surveying",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GI8014",
+    "subjectName": "Geographic Information System",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GI8015",
+    "subjectName": "Geoinformatics Applications for Civil Engineers",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 5,
+    "subjectCode": "GI8491",
+    "subjectName": "Total Station and GPS Surveying",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8001",
+    "subjectName": "Ground Improvement Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8002",
+    "subjectName": "Introduction to Soil Dynamics and Machine",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8003",
+    "subjectName": "Foundations Rock Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8004",
+    "subjectName": "Urban Planning and Development",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8005",
+    "subjectName": "Air Pollution and Control Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8601",
+    "subjectName": "Design of Steel Structural Elements",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8602",
+    "subjectName": "Structural Analysis II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8603",
+    "subjectName": "Irrigation Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8604",
+    "subjectName": "Highway Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8611",
+    "subjectName": "Highway Engineering",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "CE8612",
+    "subjectName": "Irrigation and Environmental",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "EN8592",
+    "subjectName": "Wastewater Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 6,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8006",
+    "subjectName": "Pavement Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8007",
+    "subjectName": "Traffic Engineering and Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8008",
+    "subjectName": "Transport and Environment",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8009",
+    "subjectName": "Industrial Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8010",
+    "subjectName": "Environmental and Social Impact Assessment",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8011",
+    "subjectName": "Design of Prestressed Concrete Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8012",
+    "subjectName": "Construction Planning and Scheduling",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8701",
+    "subjectName": "Estimation, Costing and",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8702",
+    "subjectName": "Engineering Railways, Airports, Docks and",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8703",
+    "subjectName": "Engineering Structural Design and Drawing",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8711",
+    "subjectName": "Creative and Innovative Project",
+    "credits": 2,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "CE8712",
+    "subjectName": "Subject Related) Industrial Training (4 weeks During",
+    "credits": 2,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "EN8591",
+    "subjectName": "Municipal Solid Waste Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 7,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8013",
+    "subjectName": "Coastal Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8014",
+    "subjectName": "Participatory Water Resources Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8015",
+    "subjectName": "Integrated Water Resources Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8016",
+    "subjectName": "Groundwater Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8017",
+    "subjectName": "Water Resources Systems Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8018",
+    "subjectName": "Geo-Environmental Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8019",
+    "subjectName": "Computer Aided Design of Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8020",
+    "subjectName": "Maintenance, Repair and Rehabilitation of Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8021",
+    "subjectName": "Structural Dynamics and Earthquake Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8022",
+    "subjectName": "Prefabricated Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8023",
+    "subjectName": "Bridge Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8091",
+    "subjectName": "Hydrology and Water Resources Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "CE8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CIVIL",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "BE8255",
+    "subjectName": "Basic Electrical, Electronics and Measurement Engineering",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "CS8251",
+    "subjectName": "Programming in C",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "CS8261",
+    "subjectName": "C Programming Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "PH8252",
+    "subjectName": "Physics for Information Science",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8351",
+    "subjectName": "Digital Principles and System Design",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8381",
+    "subjectName": "Data Structures Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8382",
+    "subjectName": "Digital Systems Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8383",
+    "subjectName": "Object Oriented Programming Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8391",
+    "subjectName": "Data Structures",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS8392",
+    "subjectName": "Object Oriented Programming",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "EC8395",
+    "subjectName": "Communication Engineering",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "HS8381",
+    "subjectName": "Interpersonal Skills/Listening & Speaking",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "MA8351",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8451",
+    "subjectName": "Design and Analysis of Algorithms",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8461",
+    "subjectName": "Operating Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8481",
+    "subjectName": "Database Management Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8491",
+    "subjectName": "Computer Architecture",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8492",
+    "subjectName": "Database Management Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8493",
+    "subjectName": "Operating Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS8494",
+    "subjectName": "Software Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "HS8461",
+    "subjectName": "Advanced Reading and Writing",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "MA8402",
+    "subjectName": "Probability and Queueing Theory",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "CS8501",
+    "subjectName": "Theory of Computation",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "CS8581",
+    "subjectName": "Networks Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "CS8582",
+    "subjectName": "Object Oriented Analysis and Design Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "CS8591",
+    "subjectName": "Computer Networks",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "CS8592",
+    "subjectName": "Object Oriented Analysis and Design",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "EC8681",
+    "subjectName": "Microprocessors and Microcontrollers Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "EC8691",
+    "subjectName": "Microprocessors and Microcontrollers",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 5,
+    "subjectCode": "MA8551",
+    "subjectName": "Algebra and Number Theory",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8072",
+    "subjectName": "Agile Methodologies",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8075",
+    "subjectName": "Data Warehousing and Data Mining",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8077",
+    "subjectName": "Graph Theory and Applications",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8601",
+    "subjectName": "Mobile Computing",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8602",
+    "subjectName": "Compiler Design",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8603",
+    "subjectName": "Distributed Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8611",
+    "subjectName": "Mini Project",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8651",
+    "subjectName": "Internet Programming",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8661",
+    "subjectName": "Internet Programming Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8662",
+    "subjectName": "Mobile Application Development Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "CS8691",
+    "subjectName": "Artificial Intelligence",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "IT8071",
+    "subjectName": "Digital Signal Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "IT8072",
+    "subjectName": "Embedded Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 6,
+    "subjectCode": "IT8076",
+    "subjectName": "Software Testing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8071",
+    "subjectName": "Development Advanced Topics on Databases",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8073",
+    "subjectName": "C# and .Net Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8079",
+    "subjectName": "Human Computer Interaction",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8081",
+    "subjectName": "Internet of Things",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8082",
+    "subjectName": "Machine Learning Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8083",
+    "subjectName": "Multi-core Architectures and Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8088",
+    "subjectName": "Wireless Adhoc and Sensor Networks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8091",
+    "subjectName": "Big Data Analytics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8092",
+    "subjectName": "Computer Graphics and Multimedia",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8711",
+    "subjectName": "Cloud Computing Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8791",
+    "subjectName": "Cloud Computing",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "CS8792",
+    "subjectName": "Cryptography and Network Security",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "IT8074",
+    "subjectName": "Service Oriented Architecture",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "IT8075",
+    "subjectName": "Software Project Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "IT8761",
+    "subjectName": "Security Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 7,
+    "subjectCode": "MG8591",
+    "subjectName": "Principles of Management",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8001",
+    "subjectName": "Parallel Algorithms",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8074",
+    "subjectName": "Cyber Forensics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8076",
+    "subjectName": "GPU Architecture and Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8078",
+    "subjectName": "Green Computing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8080",
+    "subjectName": "Information Retrieval Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8084",
+    "subjectName": "Natural Language Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8085",
+    "subjectName": "Social Network Analysis",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8086",
+    "subjectName": "Soft Computing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8087",
+    "subjectName": "Software Defined Networks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "CS8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "EC8093",
+    "subjectName": "Digital Image Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "IT8073",
+    "subjectName": "Information Security",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "CSE",
+    "semester": 8,
+    "subjectCode": "IT8077",
+    "subjectName": "Speech Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "BE8254",
+    "subjectName": "Basic Electrical and Instrumentation",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC8251",
+    "subjectName": "Engineering Circuit Analysis",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC8252",
+    "subjectName": "Electronic Devices",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC8261",
+    "subjectName": "Circuits and Devices Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "PH8253",
+    "subjectName": "Physics for Electronics Engineering",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8351",
+    "subjectName": "Electronic Circuits- I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8352",
+    "subjectName": "Signals and Systems",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8361",
+    "subjectName": "Analog and Digital Circuits Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8381",
+    "subjectName": "Fundamentals of Data Structures in C Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8391",
+    "subjectName": "Control Systems Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8392",
+    "subjectName": "Digital Electronics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC8393",
+    "subjectName": "Fundamentals of Data Structures In C",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "HS8381",
+    "subjectName": "Interpersonal Skills/Listening & Speaking",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "MA8352",
+    "subjectName": "Linear Algebra and Partial Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8451",
+    "subjectName": "Electromagnetic Fields",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8452",
+    "subjectName": "Electronic Circuits II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8453",
+    "subjectName": "Linear Integrated Circuits",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8461",
+    "subjectName": "Circuits Design and Simulation Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8462",
+    "subjectName": "Linear Integrated Circuits Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC8491",
+    "subjectName": "Communication Theory",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "MA8451",
+    "subjectName": "Probability and Random Processes",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "CS8392",
+    "subjectName": "Object Oriented Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "CS8493",
+    "subjectName": "Operating Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8073",
+    "subjectName": "Medical Electronics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8074",
+    "subjectName": "Robotics and Automation",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8075",
+    "subjectName": "Nano Technology and Applications",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8501",
+    "subjectName": "Digital Communication",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8551",
+    "subjectName": "Communication Networks",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8552",
+    "subjectName": "Computer Architecture and Organization",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8553",
+    "subjectName": "Discrete-Time Signal Processing",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8561",
+    "subjectName": "Communication Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8562",
+    "subjectName": "Digital Signal Processing Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "EC8563",
+    "subjectName": "Communication Networks Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 5,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "CS8792",
+    "subjectName": "Cryptography and Network Security",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8001",
+    "subjectName": "MEMS and NEMS",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8002",
+    "subjectName": "Multimedia Compression and Communication",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8003",
+    "subjectName": "CMOS Analog IC Design",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8004",
+    "subjectName": "Wireless Networks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8091",
+    "subjectName": "Advanced Digital Signal Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8095",
+    "subjectName": "VLSI Design",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8611",
+    "subjectName": "Technical Seminar",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8651",
+    "subjectName": "Transmission Lines and RF Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8652",
+    "subjectName": "Wireless Communication",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8661",
+    "subjectName": "VLSI Design Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8681",
+    "subjectName": "Microprocessors and Microcontrollers Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "EC8691",
+    "subjectName": "Microprocessors and Microcontrollers",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 6,
+    "subjectCode": "MG8591",
+    "subjectName": "Principles of Management",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "CS8082",
+    "subjectName": "Machine Learning Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8005",
+    "subjectName": "Electronics Packaging and Testing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8006",
+    "subjectName": "Mixed Signal IC Design",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8071",
+    "subjectName": "Cognitive Radio",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8092",
+    "subjectName": "Advanced Wireless Communication",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8701",
+    "subjectName": "Antennas and Microwave Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8702",
+    "subjectName": "Ad hoc and Wireless Sensor Networks",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8711",
+    "subjectName": "Embedded Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8751",
+    "subjectName": "Optical Communication",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8761",
+    "subjectName": "Advanced Communication Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "EC8791",
+    "subjectName": "Embedded and Real Time Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "CS8086",
+    "subjectName": "Soft Computing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8007",
+    "subjectName": "Compatibility Low power SoC Design",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8008",
+    "subjectName": "Photonic Networks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8009",
+    "subjectName": "Compressive Sensing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8010",
+    "subjectName": "Video Analytics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8011",
+    "subjectName": "DSP Architecture and Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8072",
+    "subjectName": "Electro Magnetic Interference and",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8093",
+    "subjectName": "Digital Image Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8094",
+    "subjectName": "Satellite Communication",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "EC8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "ECE",
+    "semester": 8,
+    "subjectCode": "IT8006",
+    "subjectName": "Principles of Speech Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "BE8252",
+    "subjectName": "Basic Civil and Mechanical Engineering",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "EE8251",
+    "subjectName": "Circuit Theory",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "EE8261",
+    "subjectName": "Electric Circuits Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "PH8253",
+    "subjectName": "Physics for Electronics Engineering",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EC8311",
+    "subjectName": "Electronics Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EC8353",
+    "subjectName": "Electron Devices and Circuits",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE8301",
+    "subjectName": "Electrical Machines - I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE8311",
+    "subjectName": "Electrical Machines Laboratory - I",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE8351",
+    "subjectName": "Digital Logic Circuits",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE8391",
+    "subjectName": "Electromagnetic Theory",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "MA8353",
+    "subjectName": "Transforms and Partial Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "ME8792",
+    "subjectName": "Power Plant Engineering",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8401",
+    "subjectName": "Electrical Machines - II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8402",
+    "subjectName": "Transmission and Distribution",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8403",
+    "subjectName": "Measurements and Instrumentation",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8411",
+    "subjectName": "Electrical Machines Laboratory - II",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8412",
+    "subjectName": "Technical Seminar",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8451",
+    "subjectName": "Linear Integrated Circuits and",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE8461",
+    "subjectName": "Linear and Digital Integrated Circuits",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "IC8451",
+    "subjectName": "Applications Control Systems",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "MA8491",
+    "subjectName": "Numerical Methods",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "CS8383",
+    "subjectName": "Object Oriented Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "CS8392",
+    "subjectName": "Object Oriented Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "EE8501",
+    "subjectName": "Power System Analysis",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "EE8511",
+    "subjectName": "Control and Instrumentation",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "EE8551",
+    "subjectName": "Microprocessors and Microcontrollers",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "EE8552",
+    "subjectName": "Power Electronics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "EE8591",
+    "subjectName": "Digital Signal Processing",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 5,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EC8395",
+    "subjectName": "Communication Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8001",
+    "subjectName": "Visual Languages and Applications",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8002",
+    "subjectName": "Design of Electrical Apparatus",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8003",
+    "subjectName": "Power Systems Stability",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8004",
+    "subjectName": "Modern Power Converters",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8005",
+    "subjectName": "Special Electrical Machines",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8006",
+    "subjectName": "Power Quality",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8007",
+    "subjectName": "EHVAC Transmission",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8601",
+    "subjectName": "Solid State Drives",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8602",
+    "subjectName": "Protection and Switchgear",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8611",
+    "subjectName": "Mini Project",
+    "credits": 2,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8661",
+    "subjectName": "Power Electronics and Drives Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8681",
+    "subjectName": "Microprocessors and Microcontrollers",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "EE8691",
+    "subjectName": "Embedded Systems",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "IC8651",
+    "subjectName": "Advanced Control System",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 6,
+    "subjectCode": "RO8591",
+    "subjectName": "Principles of Robotics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "CS8491",
+    "subjectName": "Computer Architecture",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EC8095",
+    "subjectName": "VLSI Design",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8008",
+    "subjectName": "System Identification and Adaptive Control",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8009",
+    "subjectName": "Control of Electrical Drives",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8010",
+    "subjectName": "Power Systems Transients",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8701",
+    "subjectName": "High Voltage Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8702",
+    "subjectName": "Power System Operation and Control",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8703",
+    "subjectName": "Renewable Energy Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8711",
+    "subjectName": "Power System Simulation Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EE8712",
+    "subjectName": "Renewable Energy Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "EI8075",
+    "subjectName": "Fibre Optics and Laser Instrumentation",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "MA8391",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 7,
+    "subjectCode": "MG8491",
+    "subjectName": "Operations Research",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "CS8391",
+    "subjectName": "Data Structures",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8011",
+    "subjectName": "Flexible AC Transmission Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8012",
+    "subjectName": "Soft Computing Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8013",
+    "subjectName": "Power Systems Dynamics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8014",
+    "subjectName": "SMPS and UPS",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8015",
+    "subjectName": "Electric Energy Generation, Utilization and Conservation",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8016",
+    "subjectName": "Energy Management and Auditing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8017",
+    "subjectName": "High Voltage Direct Current Transmission",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8018",
+    "subjectName": "Microcontroller Based System Design",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8019",
+    "subjectName": "Smart Grid",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EE8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "EI8073",
+    "subjectName": "Biomedical Instrumentation",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "EEE",
+    "semester": 8,
+    "subjectCode": "MG8591",
+    "subjectName": "Principles of Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "BE8255",
+    "subjectName": "Basic Electrical, Electronics and Measurement Engineering",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "CS8251",
+    "subjectName": "Programming in C",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "CS8261",
+    "subjectName": "C Programming Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "IT8201",
+    "subjectName": "Information Technology Essentials",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "IT8211",
+    "subjectName": "Information Technology Essentials Laboratory",
+    "credits": 1,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "PH8252",
+    "subjectName": "Physics for Information Science",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8351",
+    "subjectName": "Digital Principles and System Design",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8381",
+    "subjectName": "Data Structures Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8382",
+    "subjectName": "Digital Systems Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8383",
+    "subjectName": "Object Oriented Programming Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8391",
+    "subjectName": "Data Structures",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS8392",
+    "subjectName": "Object Oriented Programming",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "EC8394",
+    "subjectName": "Analog and Digital Communication",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "HS8381",
+    "subjectName": "Interpersonal Skills/Listening & Speaking",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "MA8351",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8451",
+    "subjectName": "Design and Analysis of Algorithms",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8461",
+    "subjectName": "Operating Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8481",
+    "subjectName": "Database Management Systems Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8491",
+    "subjectName": "Computer Architecture",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8492",
+    "subjectName": "Database Management Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS8493",
+    "subjectName": "Operating Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "HS8461",
+    "subjectName": "Advanced Reading and Writing",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "MA8391",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "CS8494",
+    "subjectName": "Software Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "CS8581",
+    "subjectName": "Networks Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "CS8591",
+    "subjectName": "Computer Networks",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "EC8681",
+    "subjectName": "Microprocessors and Microcontrollers Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "EC8691",
+    "subjectName": "Microprocessors and Microcontrollers",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "IT8501",
+    "subjectName": "Web Technology",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "IT8511",
+    "subjectName": "Web Technology Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 5,
+    "subjectCode": "MA8551",
+    "subjectName": "Algebra and Number Theory",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8072",
+    "subjectName": "Agile Methodologies",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8077",
+    "subjectName": "Graph Theory and Applications",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8091",
+    "subjectName": "Big Data Analytics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8092",
+    "subjectName": "Computer Graphics and Multimedia",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8582",
+    "subjectName": "Object Oriented Analysis and Design Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8592",
+    "subjectName": "Object Oriented Analysis and Design",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "CS8662",
+    "subjectName": "Mobile Application Development Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8001",
+    "subjectName": "Information Storage and Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8071",
+    "subjectName": "Digital Signal Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8072",
+    "subjectName": "Embedded Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8076",
+    "subjectName": "Software Testing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8601",
+    "subjectName": "Computational Intelligence",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8602",
+    "subjectName": "Mobile Communication",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 6,
+    "subjectCode": "IT8611",
+    "subjectName": "Mini Project",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8071",
+    "subjectName": "Development Advanced Topics on Databases",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8073",
+    "subjectName": "C# and .Net Programming",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8079",
+    "subjectName": "Human Computer Interaction",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8081",
+    "subjectName": "Internet of Things",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8082",
+    "subjectName": "Machine Learning Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8088",
+    "subjectName": "Wireless Adhoc and Sensor Networks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8791",
+    "subjectName": "Cloud Computing",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "CS8792",
+    "subjectName": "Cryptography and Network Security",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8002",
+    "subjectName": "Web Development Frameworks",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8003",
+    "subjectName": "Formal Languages and Automata Theory",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8074",
+    "subjectName": "Service Oriented Architecture",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8075",
+    "subjectName": "Software Project Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8711",
+    "subjectName": "FOSS and Cloud Computing Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "IT8761",
+    "subjectName": "Security Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 7,
+    "subjectCode": "MG8591",
+    "subjectName": "Principles of Management",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8074",
+    "subjectName": "Cyber Forensics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8078",
+    "subjectName": "Green Computing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8080",
+    "subjectName": "Information Retrieval Techniques",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8084",
+    "subjectName": "Natural Language Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8085",
+    "subjectName": "Social Network Analysis",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "CS8086",
+    "subjectName": "Soft Computing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "EC8093",
+    "subjectName": "Digital Image Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8004",
+    "subjectName": "Network Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8005",
+    "subjectName": "Electronic Commerce",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8073",
+    "subjectName": "Information Security",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8077",
+    "subjectName": "Speech Processing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8078",
+    "subjectName": "Web Design and Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "IT",
+    "semester": 8,
+    "subjectCode": "IT8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "BS8161",
+    "subjectName": "Physics and Chemistry Laboratory",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "CY8151",
+    "subjectName": "Engineering Chemistry",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "GE8151",
+    "subjectName": "Problem Solving and Python Programming",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "GE8152",
+    "subjectName": "Engineering Graphics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "GE8161",
+    "subjectName": "Problem Solving and Python Programming Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "HS8151",
+    "subjectName": "Communicative English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "MA8151",
+    "subjectName": "Engineering Mathematics - I",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "PH8151",
+    "subjectName": "Engineering Physics",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "BE8253",
+    "subjectName": "Basic Electrical, Electronics and Instrumentation",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "BE8261",
+    "subjectName": "Basic Electrical, Electronics and Instrumentation",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "GE8261",
+    "subjectName": "Engineering Practices Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "GE8291",
+    "subjectName": "Environmental Science and Engineering",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "GE8292",
+    "subjectName": "Engineering Engineering Mechanics",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "HS8251",
+    "subjectName": "Technical English",
+    "credits": 4,
+    "category": "HS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "MA8251",
+    "subjectName": "Engineering Mathematics - II",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "PH8251",
+    "subjectName": "Materials Science",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "CE8394",
+    "subjectName": "Fluid Mechanics and Machinery",
+    "credits": 4,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "EE8353",
+    "subjectName": "Electrical Drives and Controls",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "EE8361",
+    "subjectName": "Electrical Engineering Laboratory",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "HS8381",
+    "subjectName": "Interpersonal Skills/Listening & Speaking",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "MA8353",
+    "subjectName": "Transforms and Partial Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME8351",
+    "subjectName": "Manufacturing Technology - I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME8361",
+    "subjectName": "Manufacturing Technology Laboratory - I",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME8381",
+    "subjectName": "Computer Aided Machine Drawing",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME8391",
+    "subjectName": "Engineering Thermodynamics",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "CE8381",
+    "subjectName": "Strength of Materials and Fluid Mechanics and Machinery",
+    "credits": 2,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "CE8395",
+    "subjectName": "Strength of Materials for Mechanical Engineers",
+    "credits": 3,
+    "category": "ES"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "HS8461",
+    "subjectName": "Advanced Reading and Writing",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "MA8452",
+    "subjectName": "Statistics and Numerical Methods",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME8451",
+    "subjectName": "Manufacturing Technology – II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME8462",
+    "subjectName": "Manufacturing Technology Laboratory – II",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME8491",
+    "subjectName": "Engineering Metallurgy",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME8492",
+    "subjectName": "Kinematics of Machinery",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME8493",
+    "subjectName": "Thermal Engineering- I",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8501",
+    "subjectName": "Metrology and Measurements",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8511",
+    "subjectName": "Kinematics and Dynamics Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8512",
+    "subjectName": "Thermal Engineering Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8513",
+    "subjectName": "Metrology and Measurements Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8593",
+    "subjectName": "Design of Machine Elements",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8594",
+    "subjectName": "Dynamics of Machines",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 5,
+    "subjectCode": "ME8595",
+    "subjectName": "Thermal Engineering- II",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "GE8073",
+    "subjectName": "Fundamentals of Nanoscience",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "GE8075",
+    "subjectName": "Intellectual Property Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "HS8581",
+    "subjectName": "Professional Communication",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8091",
+    "subjectName": "Automobile Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8096",
+    "subjectName": "Gas Dynamics and Jet Propulsion",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8651",
+    "subjectName": "Design of Transmission Systems",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8681",
+    "subjectName": "CAD / CAM Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8682",
+    "subjectName": "Design and Fabrication Project",
+    "credits": 2,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8691",
+    "subjectName": "Computer Aided Design and Manufacturing",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8692",
+    "subjectName": "Finite Element Analysis",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8693",
+    "subjectName": "Heat and Mass Transfer",
+    "credits": 4,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "ME8694",
+    "subjectName": "Hydraulics and Pneumatics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 6,
+    "subjectCode": "PR8592",
+    "subjectName": "Welding Technology",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "GE8071",
+    "subjectName": "Disaster Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "GE8072",
+    "subjectName": "Foundation Skills in Integrated Product",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "GE8074",
+    "subjectName": "Human Rights",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "GE8077",
+    "subjectName": "Total Quality Management",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8071",
+    "subjectName": "Refrigeration and Air conditioning",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8072",
+    "subjectName": "Renewable Sources of Energy",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8073",
+    "subjectName": "Unconventional Machining Processes",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8092",
+    "subjectName": "Composite Materials and Mechanics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8093",
+    "subjectName": "Computational Fluid Dynamics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8095",
+    "subjectName": "Design of Jigs, Fixtures and Press Tools",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8097",
+    "subjectName": "Non Destructive Testing and Evaluation",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8098",
+    "subjectName": "Quality Control and Reliability Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8099",
+    "subjectName": "Robotics",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8711",
+    "subjectName": "Simulation and Analysis Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8712",
+    "subjectName": "Technical Seminar",
+    "credits": 1,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8781",
+    "subjectName": "Mechatronics Laboratory",
+    "credits": 2,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8791",
+    "subjectName": "Mechatronics",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8792",
+    "subjectName": "Power Plant Engineering",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "ME8793",
+    "subjectName": "Process Planning and Cost Estimation",
+    "credits": 3,
+    "category": "PC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "MF8071",
+    "subjectName": "Additive Manufacturing",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 7,
+    "subjectCode": "MG8491",
+    "subjectName": "Operations Research",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "EE8091",
+    "subjectName": "Micro Electro Mechanical Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "GE8076",
+    "subjectName": "Professional Ethics in Engineering",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "IE8693",
+    "subjectName": "Production Planning and Control",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "ME8074",
+    "subjectName": "Vibration and Noise Control",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "ME8094",
+    "subjectName": "Computer Integrated Manufacturing Systems",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "ME8811",
+    "subjectName": "Project Work",
+    "credits": 10,
+    "category": "EEC"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "MG8091",
+    "subjectName": "Entrepreneurship Development",
+    "credits": 3,
+    "category": "PE"
+  },
+  {
+    "regulation": "2017",
+    "department": "MECH",
+    "semester": 8,
+    "subjectCode": "MG8591",
+    "subjectName": "Principles of Management",
+    "credits": 3,
+    "category": "HS"
+  },
+  {
     "regulation": "2021",
     "department": "AIML",
     "semester": 1,
@@ -3868,42 +8728,6 @@
     "subjectName": "Project Work/Internship",
     "credits": 10,
     "category": "EEC"
-  },
-  {
-    "regulation": "2017",
-    "department": "CSE",
-    "semester": 1,
-    "subjectCode": "GE8151",
-    "subjectName": "Problem Solving and Python Programming",
-    "credits": 3,
-    "category": null
-  },
-  {
-    "regulation": "2017",
-    "department": "CSE",
-    "semester": 1,
-    "subjectCode": "HS8151",
-    "subjectName": "Communicative English",
-    "credits": 4,
-    "category": null
-  },
-  {
-    "regulation": "2017",
-    "department": "CSE",
-    "semester": 1,
-    "subjectCode": "MA8151",
-    "subjectName": "Engineering Mathematics - I",
-    "credits": 4,
-    "category": null
-  },
-  {
-    "regulation": "2017",
-    "department": "CSE",
-    "semester": 1,
-    "subjectCode": "PH8151",
-    "subjectName": "Engineering Physics",
-    "credits": 3,
-    "category": null
   },
   {
     "regulation": "2021",
@@ -13579,5 +18403,2201 @@
     "subjectName": "Project Work / Internship",
     "credits": 10,
     "category": "EEC"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "CS25C01",
+    "subjectName": "Computer Programming: C",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "CS25C03",
+    "subjectName": "Essentials of Computing",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "CS25C06",
+    "subjectName": "Digital Principles and Computer Organization",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "CS25C07",
+    "subjectName": "Object Oriented Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "EE25C01",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "PH25C03",
+    "subjectName": "Applied Physics (CSIE) – II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "CS25C08",
+    "subjectName": "Data Structures",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "CS25C09",
+    "subjectName": "Java Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "CS25C10",
+    "subjectName": "Object Oriented Software Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "CS25C11",
+    "subjectName": "Operating Systems",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 3,
+    "subjectCode": "MA25C14",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "AD25201",
+    "subjectName": "Python for Data Science",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "CS25C12",
+    "subjectName": "Algorithms",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "CS25C13",
+    "subjectName": "Database Management Systems",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "CS25C15",
+    "subjectName": "Standards in Computer Science",
+    "credits": 1,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "CS25C18",
+    "subjectName": "Compiler Design",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "AIML",
+    "semester": 4,
+    "subjectCode": "MA25C13",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "CE25C01",
+    "subjectName": "Introduction to Civil Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "CS25C02",
+    "subjectName": "Computer Programming: Python",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "ME25C01",
+    "subjectName": "Engineering Drawing",
+    "credits": 4,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "CE25201",
+    "subjectName": "Construction Materials and Technology",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "CY25C02",
+    "subjectName": "Applied Chemistry (CE) – II",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "EE25C01",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "ME25C02",
+    "subjectName": "Engineering Mechanics",
+    "credits": 4,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "PH25C02",
+    "subjectName": "Applied Physics (CE) - II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "AG25C01",
+    "subjectName": "Engineering Geology",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE25301",
+    "subjectName": "Strength of Materials I",
+    "credits": 4,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE25302",
+    "subjectName": "Computer-aided Building Drawing",
+    "credits": 2,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE25C02",
+    "subjectName": "Fluid Mechanics and Machinery",
+    "credits": 4,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE25C03",
+    "subjectName": "Surveying and Geomatics",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "CE25C04",
+    "subjectName": "Surveying and Geomatics Laboratory",
+    "credits": 2,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 3,
+    "subjectCode": "MA25C09",
+    "subjectName": "Computational Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25401",
+    "subjectName": "Strength of Materials II",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25402",
+    "subjectName": "Soil Mechanics",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25403",
+    "subjectName": "Introduction to Standards in Civil Engineering",
+    "credits": 1,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25404",
+    "subjectName": "Design of Reinforced Cement Concrete Elements",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25405",
+    "subjectName": "Highway Engineering",
+    "credits": 4,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25C05",
+    "subjectName": "Water Supply Engineering",
+    "credits": 3,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25C06",
+    "subjectName": "Concrete Technology",
+    "credits": 4,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "CE25C07",
+    "subjectName": "Fluid Mechanics and Machinery Laboratory",
+    "credits": 2,
+    "category": "ES(PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CIVIL",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "CS25C01",
+    "subjectName": "Computer Programming: C",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "CS25C03",
+    "subjectName": "Essentials of Computing",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "CS25C06",
+    "subjectName": "Digital Principles and Computer Organization",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "CS25C07",
+    "subjectName": "Object Oriented Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "EE25C01",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "PH25C03",
+    "subjectName": "Applied Physics (CSIE) – II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS25C08",
+    "subjectName": "Data Structures",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS25C09",
+    "subjectName": "Java Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS25C10",
+    "subjectName": "Object Oriented Software Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "CS25C11",
+    "subjectName": "Operating Systems",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 3,
+    "subjectCode": "MA25C14",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "AD25201",
+    "subjectName": "Python for Data Science",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS25C12",
+    "subjectName": "Algorithms",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS25C13",
+    "subjectName": "Database Management Systems",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS25C14",
+    "subjectName": "Theory of Computation",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "CS25C15",
+    "subjectName": "Standards in Computer Science",
+    "credits": 1,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "CSE",
+    "semester": 4,
+    "subjectCode": "MA25C13",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "CS25C01",
+    "subjectName": "Computer Programming: C",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "EE25C04",
+    "subjectName": "Basic Electronics and Electrical Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "CS25C05",
+    "subjectName": "Data Structures using C++",
+    "credits": 4,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC25C01",
+    "subjectName": "Electron Devices",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC25C02",
+    "subjectName": "Circuits and Network Analysis",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EC25C03",
+    "subjectName": "Devices and Circuits Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C04",
+    "subjectName": "Signals and Systems",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C05",
+    "subjectName": "Electronic Circuits and Analysis",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C06",
+    "subjectName": "Electro Magnetic Fields and Transmission Lines",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C07",
+    "subjectName": "Digital System Design",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C08",
+    "subjectName": "Digital System Design Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EC25C09",
+    "subjectName": "Electronic Circuits Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 3,
+    "subjectCode": "MA25C11",
+    "subjectName": "Probability, Statistical and Random Processes",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25401",
+    "subjectName": "Artificial Intelligence and Machine Learning",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25C10",
+    "subjectName": "Microcontroller and Peripheral Interfacing",
+    "credits": 3,
+    "category": "ES ( PC )"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25C11",
+    "subjectName": "Analog and Digital Communication",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25C12",
+    "subjectName": "Control Systems",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25C13",
+    "subjectName": "Analog and Digital Communication Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EC25C14",
+    "subjectName": "Microcontroller and Peripheral Interfacing Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "ECE",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "CS25C01",
+    "subjectName": "Computer Programming: C",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "EE25C03",
+    "subjectName": "Fundamentals of Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "CS25C04",
+    "subjectName": "Data Structures and Algorithms",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "GE25C01",
+    "subjectName": "Tamils and Technology Basic Civil and Mechanical Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "MA25C03",
+    "subjectName": "Transforms and its Applications",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "ME25C01",
+    "subjectName": "Engineering Drawing",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "PH25C04",
+    "subjectName": "Applied Physics (EE) – II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25301",
+    "subjectName": "Digital Electronics",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25302",
+    "subjectName": "Electric Circuit Analysis",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25303",
+    "subjectName": "Electric Circuit Laboratory",
+    "credits": 1.5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25C05",
+    "subjectName": "Electronic Devices and Circuits",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25C06",
+    "subjectName": "Electronics Laboratory",
+    "credits": 1.5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EE25C10",
+    "subjectName": "Electromagnetic Theory",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 3,
+    "subjectCode": "MA25C10",
+    "subjectName": "Matrices for Engineers",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25401",
+    "subjectName": "Transmission and Distribution",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25402",
+    "subjectName": "DC Machines and Transformers",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25403",
+    "subjectName": "DC Machines and Transformers Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25404",
+    "subjectName": "Linear Integrated Circuits Laboratory",
+    "credits": 2,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25C07",
+    "subjectName": "Distribution Control Systems",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25C08",
+    "subjectName": "Applied Data Science",
+    "credits": 3,
+    "category": "ES (ET)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EE25C09",
+    "subjectName": "Linear Integrated Circuits",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "EEE",
+    "semester": 4,
+    "subjectCode": "MA25C13",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "CS25C01",
+    "subjectName": "Computer Programming: C",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "CS25C03",
+    "subjectName": "Essentials of Computing",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "EE25C01",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "IT25201",
+    "subjectName": "Foundations of Data Science using Python",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "IT25202",
+    "subjectName": "Digital Principles and System Design",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "PH25C03",
+    "subjectName": "Applied Physics (CSIE) – II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS25C07",
+    "subjectName": "Object Oriented Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CS25C08",
+    "subjectName": "Data Structures",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "CW25201",
+    "subjectName": "Computer Organization and Architecture",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "IT25301",
+    "subjectName": "Web Technologies",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 3,
+    "subjectCode": "MA25C14",
+    "subjectName": "Discrete Mathematics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS25C09",
+    "subjectName": "Java Programming",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS25C11",
+    "subjectName": "Operating Systems",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "CS25C13",
+    "subjectName": "Database Management Systems",
+    "credits": 5,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "IT25401",
+    "subjectName": "Standards in Information Technology",
+    "credits": 1,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "IT",
+    "semester": 4,
+    "subjectCode": "MA25C13",
+    "subjectName": "Probability and Statistics",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "CS25C02",
+    "subjectName": "Computer Programming: Python",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "CY25C01",
+    "subjectName": "Applied Chemistry – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "EN25C01",
+    "subjectName": "English Essentials – I",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "MA25C01",
+    "subjectName": "Applied Calculus",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "ME25C01",
+    "subjectName": "Engineering Drawing",
+    "credits": 4,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "ME25C03",
+    "subjectName": "Introduction to Mechanical Engineering",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "ME25C04",
+    "subjectName": "Makerspace",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "PH25C01",
+    "subjectName": "Applied Physics – I",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "UC25A01",
+    "subjectName": "Life Skills for Engineers – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "UC25A02",
+    "subjectName": "Physical Education – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 1,
+    "subjectCode": "UC25H01",
+    "subjectName": "Heritage of Tamils",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "CY25C03",
+    "subjectName": "Applied Chemistry (ME) – II",
+    "credits": 2,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "EE25C01",
+    "subjectName": "Basic Electrical and Electronics Engineering",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "EN25C02",
+    "subjectName": "English Essentials – II",
+    "credits": 2,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "MA25C02",
+    "subjectName": "Linear Algebra",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "ME25C02",
+    "subjectName": "Engineering Mechanics",
+    "credits": 4,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "ME25C05",
+    "subjectName": "Re-Engineering for Innovation",
+    "credits": 2,
+    "category": "SD"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "PH25C05",
+    "subjectName": "Applied Physics (ME) – II",
+    "credits": 3,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "UC25A03",
+    "subjectName": "Life Skills for Engineers – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "UC25A04",
+    "subjectName": "Physical Education – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 2,
+    "subjectCode": "UC25H02",
+    "subjectName": "Tamils and Technology",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "CE25C11",
+    "subjectName": "Strength of Materials",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "EC25C17",
+    "subjectName": "Embedded Systems",
+    "credits": 3,
+    "category": "ES (G)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "EN25C03",
+    "subjectName": "English Communication Skills Laboratory – I",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "MA25C09",
+    "subjectName": "Computational Differential Equations",
+    "credits": 4,
+    "category": "BS"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME25301",
+    "subjectName": "Engineering Thermodynamics",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME25C07",
+    "subjectName": "Applied Engineering Mechanics",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 3,
+    "subjectCode": "ME25C08",
+    "subjectName": "Metallurgy and Materials Science",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "CE25C12",
+    "subjectName": "Fluid Mechanics and Machinery",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "CS25C16",
+    "subjectName": "Applied Data Science",
+    "credits": 3,
+    "category": "ES (ET)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "EN25C04",
+    "subjectName": "English Communication Skills Laboratory – II",
+    "credits": 1,
+    "category": "HUM"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME25401",
+    "subjectName": "Thermal Engineering – I",
+    "credits": 3,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME25402",
+    "subjectName": "Manufacturing Processes– I",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME25C09",
+    "subjectName": "Kinematics and Dynamics of Machines",
+    "credits": 4,
+    "category": "ES (PC)"
+  },
+  {
+    "regulation": "2025",
+    "department": "MECH",
+    "semester": 4,
+    "subjectCode": "ME25C10",
+    "subjectName": "Standards in Mechanical Engineering",
+    "credits": 1,
+    "category": "ES (PC)"
   }
 ]

@@ -183,10 +183,11 @@ public class CurriculumLookupServiceImpl implements CurriculumLookupService {
         if (dept == null) {
             return false;
         }
-        if ("2021".equals(regulationYear)) {
+        if ("2021".equals(regulationYear) || "2025".equals(regulationYear)) {
             return SUPPORTED_DEPARTMENTS.contains(dept);
         }
-        // Regulation 2017 data currently covers CSE only.
-        return "2017".equals(regulationYear) && "CSE".equals(dept);
+        // Regulation 2017 has no AIML programme; the other six departments
+        // are covered from official Anna University curriculum PDFs.
+        return "2017".equals(regulationYear) && !"AIML".equals(dept);
     }
 }

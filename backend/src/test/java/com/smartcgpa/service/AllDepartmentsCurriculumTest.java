@@ -92,6 +92,7 @@ class AllDepartmentsCurriculumTest {
         assertTrue(lookup.lookupSubject(null, "ECE", "EC3551").isEmpty());
         assertFalse(lookup.isCurriculumSupported("Anna University", "2021", "Aeronautical Engineering"));
         assertTrue(lookup.isCurriculumSupported("Anna University", "2021", "Mechanical Engineering"));
-        assertFalse(lookup.isCurriculumSupported("Anna University", "2017", "ECE"));
+        assertTrue(lookup.isCurriculumSupported("Anna University", "2017", "ECE"));
+        assertFalse(lookup.isCurriculumSupported("Anna University", "2017", "AIML"));
     }
 }
