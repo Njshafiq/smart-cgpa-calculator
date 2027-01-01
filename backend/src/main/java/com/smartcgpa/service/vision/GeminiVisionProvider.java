@@ -29,7 +29,8 @@ import java.util.*;
  *
  * <p>Configuration is via environment variables / Spring properties:
  * <ul>
- *   <li>{@code GEMINI_API_KEY} / {@code app.vision.gemini.api-key}</li>
+ *   <li>{@code GEMINI_API_KEYS} (comma-separated pool, takes precedence) or
+ *       {@code GEMINI_API_KEY} (single-key fallback)</li>
  *   <li>{@code app.vision.gemini.model} (default: gemini-3.5-flash-lite)</li>
  *   <li>{@code app.vision.gemini.timeout-seconds} (default: 30)</li>
  * </ul>
@@ -40,12 +41,19 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     private static final Logger log = LoggerFactory.getLogger(GeminiVisionProvider.class);
     private static final String PROVIDER_ID = "gemini-vision";
 
-    public record HttpResponseWrapper(int statusCode, String body) {}
+    public record HttpResponseWrapper(int statusCode, String body, Long retryAfterSeconds) {
+        public HttpResponseWrapper(int statusCode, String body) {
+            this(statusCode, body, null);
+        }
+    }
 
     @FunctionalInterface
     public interface HttpPostSender {
-        HttpResponseWrapper sendPost(String url, String requestBody, int timeoutSeconds) throws Exception;
+        HttpResponseWrapper sendPost(String url, String requestBody, int timeoutSeconds, String apiKey) throws Exception;
     }
+
+    @Value("${app.vision.gemini.api-keys:${GEMINI_API_KEYS:}}")
+    private String apiKeysConfig;
 
     @Value("${app.vision.gemini.api-key:${GEMINI_API_KEY:}}")
     private String apiKey;
@@ -62,8 +70,12 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     private HttpPostSender httpPostSender;
     private boolean configured = false;
     private List<String> apiKeys = new ArrayList<>();
-    private final java.util.concurrent.atomic.AtomicInteger currentKeyIndex = new java.util.concurrent.atomic.AtomicInteger(0);
-    private final java.util.concurrent.atomic.AtomicReference<String> currentActiveKey = new java.util.concurrent.atomic.AtomicReference<>();
+    /** Round-robin cursor: each Gemini request starts at the next key. */
+    private final java.util.concurrent.atomic.AtomicInteger nextKeyIndex = new java.util.concurrent.atomic.AtomicInteger(0);
+    /** Per-key cooldown deadline (nanoTime) after HTTP 429; index-only, never key material. */
+    private volatile java.util.concurrent.atomic.AtomicLongArray keyCooldownUntilNanos =
+            new java.util.concurrent.atomic.AtomicLongArray(0);
+    static final long DEFAULT_QUOTA_COOLDOWN_SECONDS = 60L;
 
     @Autowired
     public GeminiVisionProvider(VisionCircuitBreaker circuitBreaker) {
@@ -74,8 +86,15 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
     /** Constructor for unit testing with injected HTTP sender. */
     GeminiVisionProvider(VisionCircuitBreaker circuitBreaker, String apiKey, String modelName,
                          int timeoutSeconds, HttpPostSender httpPostSender) {
+        this(circuitBreaker, null, apiKey, modelName, timeoutSeconds, httpPostSender);
+    }
+
+    /** Constructor for unit testing pool precedence with injected HTTP sender. */
+    GeminiVisionProvider(VisionCircuitBreaker circuitBreaker, String apiKeysConfig, String apiKey,
+                         String modelName, int timeoutSeconds, HttpPostSender httpPostSender) {
         this.circuitBreaker = circuitBreaker;
         this.objectMapper = new ObjectMapper();
+        this.apiKeysConfig = apiKeysConfig;
         this.apiKey = apiKey;
         this.modelName = modelName;
         this.timeoutSeconds = timeoutSeconds;
@@ -106,19 +125,64 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         return key.trim().replaceAll("^['\"]+|['\"]+$", "").trim();
     }
 
+    /**
+     * Parse the key pool. {@code GEMINI_API_KEYS} (comma-separated) takes
+     * precedence when it contains at least one usable key; otherwise the
+     * single {@code GEMINI_API_KEY} is used. Duplicates are dropped so one
+     * key pasted twice cannot take two round-robin slots.
+     */
+    static List<String> parseApiKeys(String apiKeysConfig, String singleApiKey) {
+        List<String> pool = splitKeys(apiKeysConfig);
+        return !pool.isEmpty() ? pool : splitKeys(singleApiKey);
+    }
+
+    private static List<String> splitKeys(String config) {
+        if (config == null || config.isBlank()) return List.of();
+        return Arrays.stream(config.split(","))
+                .map(GeminiVisionProvider::sanitizeApiKey)
+                .filter(k -> !k.isBlank())
+                .distinct()
+                .toList();
+    }
+
     private void initKeys() {
         this.modelName = sanitizeModelName(this.modelName);
-        if (apiKey != null && !apiKey.isBlank()) {
-            this.apiKeys = Arrays.stream(apiKey.split(","))
-                    .map(GeminiVisionProvider::sanitizeApiKey)
-                    .filter(k -> !k.isBlank())
-                    .toList();
-            this.configured = !this.apiKeys.isEmpty();
-            if (this.configured) {
-                this.currentActiveKey.set(this.apiKeys.get(0));
-            }
-        } else {
-            this.configured = false;
+        this.apiKeys = parseApiKeys(apiKeysConfig, apiKey);
+        this.keyCooldownUntilNanos = new java.util.concurrent.atomic.AtomicLongArray(apiKeys.size());
+        this.configured = !apiKeys.isEmpty();
+    }
+
+    private boolean isKeyCoolingDown(int idx) {
+        return idx < keyCooldownUntilNanos.length()
+                && keyCooldownUntilNanos.get(idx) > System.nanoTime();
+    }
+
+    private boolean anyKeyAvailable() {
+        for (int i = 0; i < apiKeys.size(); i++) {
+            if (!isKeyCoolingDown(i)) return true;
+        }
+        return false;
+    }
+
+    private void coolDownKey(int idx, Long retryAfterSeconds) {
+        long seconds = retryAfterSeconds != null && retryAfterSeconds > 0
+                ? Math.min(retryAfterSeconds, 3600L)
+                : DEFAULT_QUOTA_COOLDOWN_SECONDS;
+        if (idx < keyCooldownUntilNanos.length()) {
+            keyCooldownUntilNanos.set(idx, System.nanoTime() + Duration.ofSeconds(seconds).toNanos());
+        }
+        log.warn("Gemini API key #{} of {} quota-limited (HTTP 429); cooling down {}s, next requests use other keys",
+                idx + 1, apiKeys.size(), seconds);
+    }
+
+    /** Retry-After delta-seconds only; HTTP-date form falls back to default cooldown. */
+    static Long parseRetryAfterSeconds(String headerValue) {
+        if (headerValue == null || headerValue.isBlank()) return null;
+        try {
+            long seconds = Long.parseLong(headerValue.trim());
+            return seconds > 0 ? seconds : null;
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
@@ -135,18 +199,19 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     httpClient = HttpClient.newBuilder()
                             .connectTimeout(Duration.ofSeconds(timeoutSeconds))
                             .build();
-                    httpPostSender = (url, body, timeout) -> {
+                    httpPostSender = (url, body, timeout, keyToUse) -> {
                         HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
                                 .uri(URI.create(url))
                                 .header("Content-Type", "application/json")
                                 .timeout(Duration.ofSeconds(timeout))
                                 .POST(HttpRequest.BodyPublishers.ofString(body));
-                        String keyToUse = currentActiveKey.get();
                         if (keyToUse != null && !keyToUse.isBlank()) {
                             reqBuilder.header("x-goog-api-key", keyToUse);
                         }
                         HttpResponse<String> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
-                        return new HttpResponseWrapper(resp.statusCode(), resp.body());
+                        Long retryAfter = parseRetryAfterSeconds(
+                                resp.headers().firstValue("Retry-After").orElse(null));
+                        return new HttpResponseWrapper(resp.statusCode(), resp.body(), retryAfter);
                     };
                     log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
                 } catch (Exception e) {
@@ -157,7 +222,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                 log.info("GeminiVisionProvider configured with {} key(s), model={}, timeout={}s", apiKeys.size(), modelName, timeoutSeconds);
             }
         } else {
-            log.warn("GeminiVisionProvider disabled: GEMINI_API_KEY is not configured; extraction will fall back to OCR/manual review. The rest of the application is unaffected.");
+            log.warn("GeminiVisionProvider disabled: GEMINI_API_KEYS/GEMINI_API_KEY is not configured; extraction will fall back to OCR/manual review. The rest of the application is unaffected.");
         }
     }
 
@@ -168,7 +233,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
 
     @Override
     public boolean isAvailable() {
-        return configured && circuitBreaker.allowRequest();
+        return configured && anyKeyAvailable() && circuitBreaker.allowRequest();
     }
 
     @Override
@@ -180,6 +245,9 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         // so an expired cooldown reports available, matching allowRequest().
         if (circuitBreaker.getState() == VisionCircuitBreaker.State.OPEN) {
             return "circuit-open";
+        }
+        if (!anyKeyAvailable()) {
+            return "all-keys-cooling-down";
         }
         return "available";
     }
@@ -233,7 +301,17 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     : configuredBudgetSeconds;
             long deadlineNanos = System.nanoTime() + Duration.ofSeconds(totalBudgetSeconds).toNanos();
             HttpResponseWrapper lastResponse = null;
-            for (int attempt = 0; attempt < apiKeys.size(); attempt++) {
+            // Round-robin per request (not per user count): quota is
+            // per-minute/per-day per key, so consecutive requests must
+            // spread evenly across the pool.
+            int startIdx = Math.floorMod(nextKeyIndex.getAndIncrement(), apiKeys.size());
+            int tried = 0;
+            for (int offset = 0; offset < apiKeys.size(); offset++) {
+                int idx = (startIdx + offset) % apiKeys.size();
+                if (isKeyCoolingDown(idx)) {
+                    continue;
+                }
+                int attempt = tried++;
                 long remainingNanos = deadlineNanos - System.nanoTime();
                 long remainingSeconds = (remainingNanos + 999_999_999L) / 1_000_000_000L;
                 if (attempt > 0 && remainingSeconds <= 0) {
@@ -241,12 +319,10 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                     break;
                 }
                 int attemptTimeoutSeconds = (int) Math.max(1, Math.min(totalBudgetSeconds, remainingSeconds));
-                int idx = (currentKeyIndex.get() + attempt) % apiKeys.size();
                 String activeKey = apiKeys.get(idx);
-                currentActiveKey.set(activeKey);
 
                 try {
-                    lastResponse = httpPostSender.sendPost(url, requestBody, attemptTimeoutSeconds);
+                    lastResponse = httpPostSender.sendPost(url, requestBody, attemptTimeoutSeconds, activeKey);
                 } catch (java.net.http.HttpTimeoutException e) {
                     log.warn("Gemini Vision request timed out after {}s; not failing over to another key", attemptTimeoutSeconds);
                     circuitBreaker.recordFailure();
@@ -263,14 +339,23 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                 }
 
                 if (lastResponse.statusCode() == 200) {
-                    currentKeyIndex.set(idx);
                     return handleResponse(lastResponse);
                 }
 
+                if (lastResponse.statusCode() == 429) {
+                    coolDownKey(idx, lastResponse.retryAfterSeconds());
+                }
                 boolean failoverEligible = lastResponse.statusCode() == 429
                         || lastResponse.statusCode() == 401
                         || lastResponse.statusCode() == 403;
-                if (failoverEligible && attempt + 1 < apiKeys.size()) {
+                boolean anotherKeyMayWork = false;
+                for (int o = offset + 1; o < apiKeys.size(); o++) {
+                    if (!isKeyCoolingDown((startIdx + o) % apiKeys.size())) {
+                        anotherKeyMayWork = true;
+                        break;
+                    }
+                }
+                if (failoverEligible && anotherKeyMayWork) {
                     log.warn("Gemini API key #{} of {} returned HTTP {}. Failing over to next key...",
                             idx + 1, apiKeys.size(), lastResponse.statusCode());
                     continue;
@@ -283,6 +368,11 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
                 return handleResponse(lastResponse);
             }
 
+            if (tried == 0) {
+                log.warn("All {} Gemini API key(s) are cooling down after quota limits; falling back to OCR/manual review",
+                        apiKeys.size());
+                return errorResult("All Gemini API keys are cooling down after quota limits. Falling back to OCR/manual review.");
+            }
             circuitBreaker.recordQuotaExhaustion();
             return errorResult("All configured Gemini API keys exhausted quota. Falling back to OCR/manual review.");
 
@@ -366,7 +456,7 @@ public class GeminiVisionProvider implements VisionExtractionProvider {
         }
         if (statusCode == 401 || statusCode == 403) {
             circuitBreaker.recordFailure();
-            return errorResult("Gemini API authentication failed (HTTP " + statusCode + "). Check GEMINI_API_KEY.");
+            return errorResult("Gemini API authentication failed (HTTP " + statusCode + "). Check GEMINI_API_KEYS/GEMINI_API_KEY.");
         }
         if (statusCode == 400) {
             // Bad request (malformed payload / unsupported image / invalid

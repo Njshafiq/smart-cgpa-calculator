@@ -224,7 +224,7 @@ class GeminiVisionProviderTest {
 
     @Test
     void timeoutRecordsFailureAndReturnsError() {
-        GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to) -> {
+        GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to, key) -> {
             throw new java.net.http.HttpTimeoutException("request timed out");
         };
         provider = new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-3.5-flash-lite",
@@ -243,7 +243,7 @@ class GeminiVisionProviderTest {
     @Test
     void timeoutDoesNotFailOverToNextKey() {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
-        GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to) -> {
+        GeminiVisionProvider.HttpPostSender timeoutSender = (url, body, to, key) -> {
             calls.incrementAndGet();
             throw new java.net.http.HttpTimeoutException("request timed out");
         };
@@ -259,7 +259,7 @@ class GeminiVisionProviderTest {
     @Test
     void serverErrorDoesNotFailOverToNextKey() {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
-        GeminiVisionProvider.HttpPostSender sender = (url, body, to) -> {
+        GeminiVisionProvider.HttpPostSender sender = (url, body, to, key) -> {
             calls.incrementAndGet();
             return new GeminiVisionProvider.HttpResponseWrapper(500, "Internal Server Error");
         };
@@ -278,7 +278,7 @@ class GeminiVisionProviderTest {
         for (int failoverStatus : new int[]{429, 401, 403}) {
             VisionCircuitBreaker breaker = new VisionCircuitBreaker(3, Duration.ofMillis(100), Duration.ofMillis(200));
             java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
-            GeminiVisionProvider.HttpPostSender sender = (url, body, to) ->
+            GeminiVisionProvider.HttpPostSender sender = (url, body, to, key) ->
                     calls.incrementAndGet() == 1
                             ? new GeminiVisionProvider.HttpResponseWrapper(failoverStatus, "")
                             : new GeminiVisionProvider.HttpResponseWrapper(200, successBody);
@@ -292,12 +292,100 @@ class GeminiVisionProviderTest {
         }
     }
 
+
+    // ---------- Key pool: parsing, round-robin, cooldown ----------
+
+    @Test
+    void apiKeysPoolTakesPrecedenceOverSingleKeyAndDedupes() {
+        assertEquals(java.util.List.of("pool-one", "pool-two"),
+                GeminiVisionProvider.parseApiKeys(" pool-one, 'pool-two' ,pool-one,,", "single-key"));
+        assertEquals(java.util.List.of("single-key"),
+                GeminiVisionProvider.parseApiKeys(" , ,", "single-key"));
+        assertEquals(java.util.List.of(),
+                GeminiVisionProvider.parseApiKeys(null, "  "));
+    }
+
+    @Test
+    void roundRobinPerRequestSpreadsAcrossKeys() throws JsonProcessingException {
+        String successBody = buildGeminiApiResponse("{\"subjects\":[]}");
+        java.util.List<String> usedKeys = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        GeminiVisionProvider.HttpPostSender sender = (url, body, to, key) -> {
+            usedKeys.add(key);
+            return new GeminiVisionProvider.HttpResponseWrapper(200, successBody);
+        };
+        provider = new GeminiVisionProvider(circuitBreaker, "key-one,key-two,key-three",
+                "gemini-3.5-flash-lite", 30, sender);
+
+        for (int i = 0; i < 4; i++) {
+            assertTrue(provider.extractFromImage(new byte[]{1}, "image/png", null).success());
+        }
+        assertEquals(java.util.List.of("key-one", "key-two", "key-three", "key-one"), usedKeys);
+    }
+
+    @Test
+    void quotaLimitedKeyCoolsDownAndIsSkipped() throws JsonProcessingException {
+        String successBody = buildGeminiApiResponse("{\"subjects\":[]}");
+        java.util.List<String> usedKeys = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        GeminiVisionProvider.HttpPostSender sender = (url, body, to, key) -> {
+            usedKeys.add(key);
+            return calls.incrementAndGet() == 1
+                    ? new GeminiVisionProvider.HttpResponseWrapper(429, "", 120L)
+                    : new GeminiVisionProvider.HttpResponseWrapper(200, successBody);
+        };
+        provider = new GeminiVisionProvider(circuitBreaker, "key-one,key-two",
+                "gemini-3.5-flash-lite", 30, sender);
+
+        // Request 1: key-one 429 -> same request fails over to key-two.
+        assertTrue(provider.extractFromImage(new byte[]{1}, "image/png", null).success());
+        // Request 2: round-robin starts at key-two.
+        assertTrue(provider.extractFromImage(new byte[]{1}, "image/png", null).success());
+        // Request 3: round-robin would start at key-one, but it is cooling
+        // down (Retry-After 120s), so key-two is used again.
+        assertTrue(provider.extractFromImage(new byte[]{1}, "image/png", null).success());
+        assertEquals(java.util.List.of("key-one", "key-two", "key-two", "key-two"), usedKeys);
+    }
+
+    @Test
+    void allKeysCoolingDownReturnsFriendlyErrorWithoutCallingApi() {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        GeminiVisionProvider.HttpPostSender sender = (url, body, to, key) -> {
+            calls.incrementAndGet();
+            return new GeminiVisionProvider.HttpResponseWrapper(429, "", 300L);
+        };
+        provider = new GeminiVisionProvider(circuitBreaker, "key-one,key-two",
+                "gemini-3.5-flash-lite", 30, sender);
+
+        RawVisionObservationDto first = provider.extractFromImage(new byte[]{1}, "image/png", null);
+        assertFalse(first.success());
+        assertEquals(2, calls.get(), "each key tried at most once per request");
+        assertFalse(first.errorMessage().contains("key-one"));
+        assertFalse(first.errorMessage().contains("key-two"));
+
+        // Breaker quota cooldown in this test config is 200ms; wait it out
+        // so the per-key cooldown (300s) is what blocks the next request.
+        try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        RawVisionObservationDto second = provider.extractFromImage(new byte[]{1}, "image/png", null);
+        assertFalse(second.success());
+        assertTrue(second.errorMessage().contains("cooling down"));
+        assertEquals(2, calls.get(), "no API call while every key is cooling down");
+        assertEquals("all-keys-cooling-down", provider.availabilityDetail());
+    }
+
+    @Test
+    void retryAfterParsing() {
+        assertEquals(45L, GeminiVisionProvider.parseRetryAfterSeconds("45"));
+        assertNull(GeminiVisionProvider.parseRetryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT"));
+        assertNull(GeminiVisionProvider.parseRetryAfterSeconds(null));
+        assertNull(GeminiVisionProvider.parseRetryAfterSeconds("-5"));
+    }
+
     // ---------- Provider unavailable (no API key) ----------
 
     @Test
     void providerWithoutApiKeyReturnsUnavailable() {
         provider = new GeminiVisionProvider(circuitBreaker, "", "gemini-3.5-flash-lite",
-                30, (url, body, to) -> new GeminiVisionProvider.HttpResponseWrapper(200, ""));
+                30, (url, body, to, key) -> new GeminiVisionProvider.HttpResponseWrapper(200, ""));
 
         assertFalse(provider.isAvailable());
 
@@ -392,7 +480,7 @@ class GeminiVisionProviderTest {
         // deadline) must clamp the per-attempt HTTP timeout to <=3s.
         java.util.concurrent.atomic.AtomicInteger seenTimeout =
                 new java.util.concurrent.atomic.AtomicInteger(-1);
-        GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout) -> {
+        GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout, key) -> {
             seenTimeout.set(timeout);
             return new GeminiVisionProvider.HttpResponseWrapper(500, "err");
         };
@@ -408,7 +496,7 @@ class GeminiVisionProviderTest {
     // ========== Test helpers ==========
 
     private GeminiVisionProvider createProviderWithMockedResponse(int statusCode, String body) {
-        GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout) ->
+        GeminiVisionProvider.HttpPostSender sender = (url, reqBody, timeout, key) ->
                 new GeminiVisionProvider.HttpResponseWrapper(statusCode, body);
         return new GeminiVisionProvider(circuitBreaker, "test-api-key", "gemini-3.5-flash-lite",
                 30, sender);
