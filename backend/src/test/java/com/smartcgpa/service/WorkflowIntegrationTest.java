@@ -116,7 +116,8 @@ class WorkflowIntegrationTest {
     @Test
     @DisplayName("Workflow 1 & 10: Digital PDF marksheet extracts MX3089 and attaches verified curriculum evidence")
     void testDigitalMarksheetWithCurriculumEvidence() throws Exception {
-        String content = "Register: 311521104001\n" +
+        String content = "Department: Computer Science and Engineering\n" +
+                "Register: 311521104001\n" +
                 "Semester: 6\n" +
                 "MX3089 Industrial Safety 0.0 A+\n" +
                 "CCS341 Data Warehousing 3.0 B+\n";

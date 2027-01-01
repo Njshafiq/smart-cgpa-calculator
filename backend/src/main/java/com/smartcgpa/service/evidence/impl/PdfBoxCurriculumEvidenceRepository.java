@@ -201,18 +201,22 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
         }
 
         String code = subjectCode.trim().toUpperCase(Locale.ROOT);
-        String reg = (regulation != null && !regulation.isBlank()) ? regulation.trim() : "2021";
-        String dept = (department != null && !department.isBlank()) ? department.trim().toUpperCase(Locale.ROOT) : "CSE";
+        if (regulation == null || regulation.isBlank()) {
+            return Optional.empty();
+        }
+        String reg = regulation.trim();
+        String dept = CurriculumLookupService.normalizeDepartment(department);
+        if (dept == null) {
+            return Optional.empty();
+        }
         String uni = (university != null && !university.isBlank()) ? university.trim() : "Anna University";
 
+        // Page-image evidence PDFs are bundled only for CSE and IT. Other
+        // departments get no page evidence (their subjects still resolve
+        // from curriculumData.json) instead of wrong CSE evidence.
         String targetDoc = determineSourceDocument(reg, dept);
         if (targetDoc == null || !hasDocument(targetDoc)) {
-            // If primary department doc not found, try fallback R2021_CSE_Revised.pdf if regulation 2021
-            if ("2021".equals(reg) && hasDocument("R2021_CSE_Revised.pdf")) {
-                targetDoc = "R2021_CSE_Revised.pdf";
-            } else {
-                return Optional.empty();
-            }
+            return Optional.empty();
         }
 
         // Negative cache: known-absent codes return immediately. Previously
@@ -249,10 +253,12 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
 
     private String determineSourceDocument(String regulation, String department) {
         if ("2021".equals(regulation)) {
-            if (department.contains("IT")) {
+            if ("IT".equals(department)) {
                 return "R2021_IT.pdf";
             }
-            return "R2021_CSE_Revised.pdf";
+            if ("CSE".equals(department)) {
+                return "R2021_CSE_Revised.pdf";
+            }
         }
         return null;
     }
@@ -290,7 +296,7 @@ public class PdfBoxCurriculumEvidenceRepository implements CurriculumEvidenceRep
                         if (!map.containsKey(matchedCode)) {
                             // Lookup official info from catalog
                             Optional<CurriculumLookupService.SubjectInfo> catalogInfo =
-                                    curriculumLookupService.lookupSubject("2021", matchedCode);
+                                    curriculumLookupService.lookupSubject("2021", documentFilename.contains("_IT") ? "IT" : "CSE", matchedCode);
 
                             String subjectName = catalogInfo.map(CurriculumLookupService.SubjectInfo::subjectName)
                                     .orElseGet(() -> extractNameFromLine(holder.lineText, matchedCode));

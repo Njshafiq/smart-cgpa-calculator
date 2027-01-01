@@ -8,6 +8,7 @@ import {
   rowsNeedingConfirmation,
 } from '../../utils/calculator';
 import { visibleExtractionWarnings } from '../../utils/extractionResult';
+import { DEPARTMENTS, normalizeDepartmentCode } from '../../utils/departments';
 import { guestStorage } from '../../services/storage/guestStorage';
 import { authService } from '../../services/authService';
 import { apiUrl } from '../../config/api';
@@ -125,7 +126,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
   const [studentName, setStudentName] = useState(extractionData.studentName || '');
   const [registerNumber, setRegisterNumber] = useState(extractionData.registerNumber || '');
   const [institutionName, setInstitutionName] = useState(extractionData.institutionName || '');
-  const [department, setDepartment] = useState(extractionData.department || '');
+  const [department, setDepartment] = useState(normalizeDepartmentCode(extractionData.department));
   const [degree, setDegree] = useState(extractionData.degree || 'B.E.');
   const [academicYear, setAcademicYear] = useState(extractionData.academicYear || '');
   const [examinationPeriod, setExaminationPeriod] = useState(extractionData.examinationPeriod || '');
@@ -164,7 +165,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       setStudentName(extractionData.studentName || '');
       setRegisterNumber(extractionData.registerNumber || '');
       setInstitutionName(extractionData.institutionName || '');
-      setDepartment(extractionData.department || '');
+      setDepartment(normalizeDepartmentCode(extractionData.department));
       setDegree(extractionData.degree || 'B.E.');
       setAcademicYear(extractionData.academicYear || '');
       setExaminationPeriod(extractionData.examinationPeriod || '');
@@ -270,7 +271,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         const res = await fetch(
           apiUrl(`/api/curriculum/search?query=${encodeURIComponent(autocompleteQuery.trim())}&regulation=${encodeURIComponent(
             regulation || '2021'
-          )}&department=${encodeURIComponent(department || 'CSE')}`)
+          )}&department=${encodeURIComponent(department)}`)
         );
         if (res.ok && active) {
           const data: SubjectSearchResult[] = await res.json();
@@ -321,7 +322,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
               const res = await fetch(
                 apiUrl(`/api/curriculum/evidence?regulation=${encodeURIComponent(
                   regulation || '2021'
-                )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(
+                )}&department=${encodeURIComponent(department)}&subjectCode=${encodeURIComponent(
                   s.subjectCode
                 )}`)
               );
@@ -383,7 +384,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       try {
         const res = await fetch(
           apiUrl(`/api/curriculum/evidence?regulation=${regulation || '2021'}&department=${encodeURIComponent(
-            department || 'CSE'
+            department
           )}&subjectCode=${encodeURIComponent(selectedSubject.subjectCode)}`)
         );
         if (res.ok && isMounted) {
@@ -434,7 +435,7 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
       const res = await fetch(
         apiUrl(`/api/curriculum/evidence?regulation=${encodeURIComponent(
           regulation || '2021'
-        )}&department=${encodeURIComponent(department || 'CSE')}&subjectCode=${encodeURIComponent(cleanCode)}`)
+        )}&department=${encodeURIComponent(department)}&subjectCode=${encodeURIComponent(cleanCode)}`)
       );
       // A deletion since this fetch started shifted row indexes; applying
       // by the old index would overwrite the wrong subject.
@@ -992,14 +993,17 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
                   onChange={(e) => setDegree(e.target.value)}
                   className="w-16 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                 />
-                <input
-                  type="text"
+                <select
                   aria-label="Department or branch"
                   value={department}
-                  placeholder="Department / Branch"
                   onChange={(e) => setDepartment(e.target.value)}
                   className="flex-1 min-w-0 text-xs border rounded px-2 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
-                />
+                >
+                  <option value="">Department / Branch</option>
+                  {DEPARTMENTS.map((d) => (
+                    <option key={d.code} value={d.code}>{d.label}</option>
+                  ))}
+                </select>
               </div>
             </div>
             <div>

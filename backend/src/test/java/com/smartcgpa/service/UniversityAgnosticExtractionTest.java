@@ -212,7 +212,7 @@ public class UniversityAgnosticExtractionTest {
     @Test
     @DisplayName("Anna University regression: official curriculum verification works when Anna University is confirmed")
     void testAnnaUniversityCurriculumVerification() {
-        when(curriculumLookupService.lookupSubject("2021", "CS3251"))
+        when(curriculumLookupService.lookupSubject("2021", "CSE", "CS3251"))
                 .thenReturn(Optional.of(new CurriculumLookupService.SubjectInfo("CS3251", "Programming in C", new BigDecimal("3.0"), true)));
 
         ExtractedSubjectDto unverifiedSubject = new ExtractedSubjectDto(
