@@ -1,5 +1,6 @@
 import {
   parseBrowserOcrText,
+  mergeBrowserOcrResults,
   decideBrowserOcrRoute,
   normalizeSubjectCode,
 } from '../utils/browserOcrParse';
@@ -117,5 +118,73 @@ assert(lookupClientCurriculum(entries, '2021', 'CSE', 'XX9999') === null, 'unkno
 const enriched = enrichSubjectsWithClientCurriculum(parsed.subjects, entries, '2021', 'CSE');
 assert(enriched[0].credits === 4 && enriched[0].creditSource === 'VERIFIED', 'enriched subject verified client-side');
 assert(enriched[2].credits === null && enriched[2].creditSource === 'UNVERIFIED', 'missing subject credits not guessed');
+
+// Real Anna screenshot layout (measured 2027-01-01): semester column,
+// code, grade, PASS/RA — with the grade-column misreads seen in the
+// wild (At, Bt, Cc, 8, Le]) and arrear-clear rows keeping semester 01.
+const annaSheet = parseBrowserOcrText(
+  [
+    'Semester Subject Code Grade Result',
+    '02 BE3254 B PASS',
+    '02 EC3251 Bt PASS',
+    '02 EC3271 Le] PASS',
+    '02 GE3251 U RA',
+    '02 GE3272 At PASS',
+    '01 GE3151 Cc PASS',
+    '07 MA3151 8 PASS',
+    '01 PH3151 B PASS',
+  ].join('\n'),
+  { meanConfidence: 89 },
+);
+assert(annaSheet.subjects.length === 8, `anna rows parsed (got ${annaSheet.subjects.length})`);
+assert(annaSheet.subjects[1].grade === 'B+', 'Bt normalised to B+');
+assert(annaSheet.subjects[2].grade === 'O', 'Le] before PASS normalised to O');
+assert(annaSheet.subjects[4].grade === 'A+', 'At normalised to A+');
+assert(annaSheet.subjects[5].grade === 'C', 'Cc normalised to C');
+assert(annaSheet.subjects[6].grade === 'B', '8 normalised to B');
+assert(annaSheet.subjects[3].grade === 'U' && annaSheet.subjects[3].isBacklog, 'U arrear kept');
+assert(annaSheet.semesterNumber === 2, 'sheet semester is row-semester mode, not default 1');
+assert(annaSheet.subjects[5].semesterNumber === 1, 'arrear clear keeps original semester');
+assert(decideBrowserOcrRoute(annaSheet).route === 'browser', 'anna sheet stays on phone');
+
+// College format: serial number is not a semester; arrear section
+// prints S.No + Semester before the code.
+const collegeSheet = parseBrowserOcrText(
+  [
+    'Current Semester Result - Semester 6',
+    '1 CCS341 Data Warehousing B+ Pass',
+    '2 CCS345 Ethics and AI Bt Pass',
+    '3 CCS354 network Security B+ Pass',
+    'Arrear Result',
+    '1 3 CS3352 Foundations of Data Science B+ Pass',
+    '2 5 CB3491 Cryptography and Cyber Security B+ Pass',
+  ].join('\n'),
+  { meanConfidence: 90 },
+);
+assert(collegeSheet.subjects.length === 5, 'college rows parsed');
+assert(collegeSheet.semesterNumber === 6, 'college semester from heading');
+assert(collegeSheet.subjects[3].semesterNumber === 3, 'college arrear semester kept');
+assert(collegeSheet.subjects[4].semesterNumber === 5, 'college arrear semester 5 kept');
+
+// Multi-pass merge: union by code, better read wins.
+const passA = parseBrowserOcrText(['05 EC3561 Le] PASS', '05 EC3551 B PASS'].join('\n'), { meanConfidence: 88 });
+const passB = parseBrowserOcrText(['05 EC3561 Oo PASS', '05 NM1063 0 PASS'].join('\n'), { meanConfidence: 86 });
+const merged = mergeBrowserOcrResults([passA, passB]);
+assert(merged.subjects.length === 3, 'merged passes union rows');
+assert(merged.semesterNumber === 5, 'merged semester from rows');
+
+// Enrich: official name replaces truncated OCR name; unique edit-1
+// code correction (3E3171 -> GE3171) resolves credits.
+const eceEntries: ClientCurriculumEntry[] = [
+  { regulation: '2021', department: 'ECE', semester: 1, subjectCode: 'GE3171', subjectName: 'Problem Solving and Python Programming', credits: 3 },
+  { regulation: '2021', department: 'ECE', semester: 4, subjectCode: 'EC3461', subjectName: 'Communication Networks', credits: 3 },
+];
+const garbled = parseBrowserOcrText(
+  ['01 3E3171 A PASS', '04 EC3461 Le] PASS'].join('\n'),
+  { meanConfidence: 87 },
+);
+const garbledEnriched = enrichSubjectsWithClientCurriculum(garbled.subjects, eceEntries, '2021', 'ECE');
+const corrected = garbledEnriched.find((x) => x.subjectCode === 'GE3171');
+assert(!!corrected && corrected.credits === 3, 'edit-1 code correction fills credits');
 
 console.log(`Browser OCR tests passed: ${passed}`);
