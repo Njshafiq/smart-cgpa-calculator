@@ -312,8 +312,15 @@ export const ReviewCorrection: React.FC<ReviewCorrectionProps> = ({
         const updated = await Promise.all(
           subjects.map(async (s) => {
             if (!s.subjectCode) return s;
-            // If already verified and has evidence with credits, preserve
-            if (s.evidence && s.credits !== null && s.credits !== undefined && !isNaN(Number(s.credits))) {
+            // If already verified and has evidence with credits, preserve.
+            // Browser-OCR subjects enriched from the static client
+            // curriculum arrive VERIFIED with official credits and no
+            // backend evidence object — skip the evidence call for them
+            // too, so a clean guest screenshot flow stays zero-backend.
+            if (
+              s.credits !== null && s.credits !== undefined && !isNaN(Number(s.credits)) &&
+              (s.evidence || s.creditSource === 'VERIFIED')
+            ) {
               return s;
             }
 

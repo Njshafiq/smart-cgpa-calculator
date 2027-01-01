@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node node_modules/jiti/lib/jiti-cli.mjs src/test/parityCalculation.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/featuresAudit.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/multiDocumentReview.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/functionalDefectsFix.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/wakeRetry.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/parseTimeout.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/busyRetry.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/reviewSubjectDelete.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/imageCompress.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/theme.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/noDummyData.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/printExport.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/liveIssuesFix.test.ts",
+    "test": "node node_modules/jiti/lib/jiti-cli.mjs src/test/parityCalculation.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/featuresAudit.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/multiDocumentReview.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/functionalDefectsFix.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/wakeRetry.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/parseTimeout.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/busyRetry.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/reviewSubjectDelete.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/imageCompress.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/theme.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/noDummyData.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/printExport.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/liveIssuesFix.test.ts && node node_modules/jiti/lib/jiti-cli.mjs src/test/browserOcr.test.ts",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:curriculum": "node scripts/sync-client-curriculum.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",
@@ -16,7 +17,8 @@
     "lucide-react": "^1.65.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.8.0",
