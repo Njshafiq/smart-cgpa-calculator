@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   UploadCloud,
   AlertCircle,
@@ -27,7 +27,10 @@ import {
   serverWakeFinalMessage,
   SERVER_BUSY_MESSAGE,
   SERVER_WAKING_MESSAGE,
+  wakeBackendOnce,
 } from '../../config/api';
+import { runBrowserOcr, cancelBrowserOcr, BrowserOcrCancelledError } from '../../utils/browserOcr';
+import { loadClientCurriculum, enrichSubjectsWithClientCurriculum } from '../../utils/clientCurriculum';
 import { shouldRejectExtractionResult } from '../../utils/extractionResult';
 import { compressImageForUpload } from '../../utils/imageCompress';
 
@@ -60,7 +63,19 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
   // unchecked. The student opts in, then grants consent.
   const [useAiExtraction, setUseAiExtraction] = useState(false);
   const [aiConsentGranted, setAiConsentGranted] = useState(false);
+  // Hybrid extraction: printed marksheets / result screenshots are read
+  // on the student's phone first (browser OCR, no server load); weak
+  // results, handwriting and PDFs use the existing server parse queue.
+  const [documentKind, setDocumentKind] = useState<'printed' | 'handwritten'>('printed');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Result-day spike rule: the printed/screenshot guest flow must need
+  // zero backend calls when phone OCR is confident, so the backend is
+  // woken only when the student picks the handwritten/PDF path (which
+  // always uses the server) — not on upload-screen open.
+  useEffect(() => {
+    if (documentKind === 'handwritten') wakeBackendOnce();
+  }, [documentKind]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return bytes + ' B';
@@ -152,6 +167,88 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
     try {
       if (useAiExtraction && !aiConsentGranted) {
         throw new Error('AI extraction blocked: student consent was not granted for Google Gemini processing.');
+      }
+      // Phone-first path for printed marksheets / result screenshots.
+      // A clear result never reaches the server; a weak one falls
+      // through to the server parse below with a plain message.
+      const isImageFile = pendingItem.file.type.startsWith('image/');
+      if (documentKind === 'printed' && isImageFile) {
+        const setPhoneStage = (statusMessage: string) =>
+          setFileQueue((prev) =>
+            prev.map((item) => (item.id === pendingItem.id ? { ...item, statusMessage } : item))
+          );
+        setPhoneStage('Phone-laye read pandren… (first time konjam download aagum)');
+        try {
+          const outcome = await runBrowserOcr(pendingItem.file, ({ progress }) => {
+            const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+            setPhoneStage(`Phone-laye read pandren… ${pct}%`);
+          });
+          if (outcome.decision.route === 'browser') {
+            const r = outcome.result;
+            // Official names/credits from the static CDN curriculum —
+            // still zero backend calls. Failure leaves credits null
+            // and review falls back to the evidence endpoint.
+            let enrichedSubjects;
+            try {
+              const entries = await loadClientCurriculum();
+              enrichedSubjects = enrichSubjectsWithClientCurriculum(
+                r.subjects, entries, r.regulationYear, r.department,
+              );
+            } catch {
+              enrichedSubjects = r.subjects.map((sub) => ({
+                ...sub, credits: null, creditSource: 'UNVERIFIED' as const,
+              }));
+            }
+            const extractedPayload = {
+              isAcademicDocument: true,
+              needsManualReview: true,
+              timedOut: false,
+              semesterNumber: r.semesterNumber || 1,
+              regulationYear: r.regulationYear || '2021',
+              registerNumber: r.registerNumber || '',
+              department: r.department || '',
+              universityName: 'Anna University',
+              overallConfidence:
+                r.meanConfidence !== null ? r.meanConfidence / 100 : null,
+              extractionWarnings: [
+                'Subjects were read on your phone (browser OCR) — please check each subject and grade before saving. Credits are filled from the official curriculum in review.',
+              ],
+              rawText: r.rawText,
+              extractionSource: 'BROWSER_OCR',
+              browserOcrElapsedMs: outcome.elapsedMs,
+              id: pendingItem.id,
+              uploadId: pendingItem.id,
+              fileName: pendingItem.file.name,
+              fileSize: pendingItem.file.size,
+              subjects: enrichedSubjects.map((sub) => ({
+                ...sub,
+                originalCredits: sub.credits,
+              })),
+              uploadedFile: pendingItem.file,
+              fileUrl: URL.createObjectURL(pendingItem.file),
+              fileType: pendingItem.file.type,
+              isSaved: false,
+            };
+            setFileQueue((prev) => {
+              const updated = prev.map((item) =>
+                item.id === pendingItem.id
+                  ? { ...item, status: 'completed' as const, statusMessage: undefined, data: extractedPayload }
+                  : item
+              );
+              setTimeout(() => processNextInQueue(updated), 100);
+              return updated;
+            });
+            return;
+          }
+          setPhoneStage('Phone-la clear-ah read aagala, server queue-ku anupuren — konjam wait pannu, crash aagadhu…');
+        } catch (ocrErr) {
+          if (ocrErr instanceof BrowserOcrCancelledError) {
+            throw new Error('Cancelled. Tap Retry when you are ready.');
+          }
+          // Engine/download/timeout failure: server parse below is the
+          // safety net, never a dead end for the student.
+          setPhoneStage('Phone OCR mudiyala, server-ku anupuren — konjam wait pannu…');
+        }
       }
       // Downscale large phone photos before upload (<=1800px JPEG);
       // PDFs pass through unchanged, failures keep the original file.
@@ -425,6 +522,46 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
           </div>
         )}
 
+        {/* Document kind: phone OCR first for printed/screenshots */}
+        <div
+          role="radiogroup"
+          aria-label="Document type"
+          className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200/90 dark:border-slate-700 bg-transparent p-2"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={documentKind === 'printed'}
+            onClick={() => setDocumentKind('printed')}
+            className={`rounded-xl px-3 py-2.5 text-left text-xs sm:text-sm font-semibold transition ${
+              documentKind === 'printed'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
+            }`}
+          >
+            Printed / result screenshot
+            <span className={`block text-[11px] font-medium mt-0.5 ${documentKind === 'printed' ? 'text-amber-50' : 'text-slate-500 dark:text-slate-400'}`}>
+              Phone-laye fast-ah read aagum, server wait illa
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={documentKind === 'handwritten'}
+            onClick={() => setDocumentKind('handwritten')}
+            className={`rounded-xl px-3 py-2.5 text-left text-xs sm:text-sm font-semibold transition ${
+              documentKind === 'handwritten'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
+            }`}
+          >
+            Handwritten / PDF
+            <span className={`block text-[11px] font-medium mt-0.5 ${documentKind === 'handwritten' ? 'text-amber-50' : 'text-slate-500 dark:text-slate-400'}`}>
+              Server read pannum, konjam wait aagalam
+            </span>
+          </button>
+        </div>
+
         {/* AI Privacy & Consent Notice */}
         <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 rounded-2xl p-4 space-y-3">
           <div className="flex items-start gap-3">
@@ -599,9 +736,19 @@ export const MarksheetUploader: React.FC<MarksheetUploaderProps> = ({
                       )}
 
                       {item.status === 'uploading' && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400 px-2 py-0.5">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing...
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 px-2 py-0.5">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Parsing...
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => cancelBrowserOcr()}
+                            aria-label={`Cancel phone OCR for ${item.file.name}`}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition"
+                          >
+                            Cancel
+                          </button>
+                        </>
                       )}
 
                       {item.status === 'error' && (

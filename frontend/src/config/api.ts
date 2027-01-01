@@ -564,3 +564,22 @@ export function serverWakeFinalMessage(status: number | null): string {
   const detail = status !== null ? ` (server returned ${status})` : '';
   return `Server is still waking up or unreachable${detail}. Free-tier servers can take a minute to start — please tap Retry in a moment.`;
 }
+
+let backendWakeStarted = false;
+
+/**
+ * Wake the free-tier backend as soon as the upload screen opens, so a
+ * sleeping instance boots while the student is still choosing a file
+ * instead of after they tap upload. Fire-and-forget, once per page
+ * load, errors ignored — the parse paths keep their own wake retries.
+ * This is a real user opening the upload screen, not a keep-alive ping.
+ */
+export function wakeBackendOnce(fetchImpl: typeof fetch = fetch): void {
+  if (backendWakeStarted) return;
+  backendWakeStarted = true;
+  try {
+    void fetchImpl(apiUrl('/actuator/health'), { method: 'GET' }).catch(() => {});
+  } catch {
+    // A wake attempt must never break the upload screen.
+  }
+}
