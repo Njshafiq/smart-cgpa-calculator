@@ -31,7 +31,7 @@ class GeminiVisionRound3Test {
 
     private GeminiVisionProvider provider(String apiKey, int status, String body) {
         return new GeminiVisionProvider(circuitBreaker, apiKey, "gemini-3.5-flash-lite", 30,
-                (url, reqBody, timeout) -> new GeminiVisionProvider.HttpResponseWrapper(status, body));
+                (url, reqBody, timeout, key) -> new GeminiVisionProvider.HttpResponseWrapper(status, body));
     }
 
     private static byte[] pngBytes(int w, int h) throws Exception {
@@ -85,7 +85,7 @@ class GeminiVisionRound3Test {
         String[] seenBody = new String[1];
         GeminiVisionProvider provider = new GeminiVisionProvider(
                 circuitBreaker, "test-key", "gemini-3.5-flash-lite", 30,
-                (url, reqBody, timeout) -> {
+                (url, reqBody, timeout, key) -> {
                     seenBody[0] = reqBody;
                     return new GeminiVisionProvider.HttpResponseWrapper(500, "err");
                 });

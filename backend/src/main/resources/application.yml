@@ -139,6 +139,8 @@ app:
     datapath: ${TESSDATA_PREFIX:}
   vision:
     gemini:
+      # Comma-separated pool takes precedence; single key is fallback.
+      api-keys: ${GEMINI_API_KEYS:}
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
       timeout-seconds: ${GEMINI_TIMEOUT:30}
